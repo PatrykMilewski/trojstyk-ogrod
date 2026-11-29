@@ -4320,13 +4320,19 @@ function iconPhotovoltaicHardware(THREE,array,width,length,depth) {
  return {frames,cells,rails,feet,clamps};
 }
 
-function iconRoofPhotovoltaics({THREE,group}) {
- const array=new THREE.Group();array.name='icon-193-photovoltaics';group.add(array);
+function iconRoofPhotovoltaics({THREE,group,house}) {
+ const is191=house?.metadata?.parcel==='191';
+ const array=new THREE.Group();array.name=is191?'icon-191-photovoltaics':'icon-193-photovoltaics';group.add(array);
  const width=1.134,depth=.030,gap=.030,clear=.090,seamPitch=.52;
  const {frames,cells,rails,feet,clamps}=iconPhotovoltaicHardware(THREE,array,width,1.961,depth);
  const tilt=Math.atan2(4.23,4.25),cosine=Math.cos(tilt),pose=new THREE.Object3D();
  let panel=0,rail=0,foot=0,clip=0;
- const fields=[
+ // Na /191 (obrót 90° względem /193) połacie słoneczne to SE (133,5°, x>4.25) i SW (223,5°, skrzydło y>8.46) — 12 SE + 8 SW = 10 kWp bez paneli na NW
+ const fields=is191?[
+  {ridge:[4.25,18.13,8.3],rotation:Math.PI,first:1.56,rows:4,columns:2,setback:.70},
+  {ridge:[4.25,4.21,8.3],rotation:Math.PI,first:1.04,rows:2,columns:2,setback:.64},
+  {ridge:[0,8.46,8.3],rotation:-Math.PI/2,first:10.92,rows:4,columns:2,setback:.70}
+ ]:[
   {ridge:[4.25,0,8.3],rotation:0,first:4.16,rows:2,columns:6,setback:.64},
   {ridge:[0,8.46,8.3],rotation:-Math.PI/2,first:10.92,rows:4,columns:2,setback:.70}
  ];
@@ -4356,6 +4362,7 @@ function iconRoofPhotovoltaics({THREE,group}) {
    }
   }
  }
+ rails.count=rail;clamps.count=clip;
 }
 
 function iconInteriorLightingAndRoof(context) {
