@@ -163,7 +163,7 @@ def add_street_entry(plot, garden, house):
         clipped = surface(lawn).difference(walk)
         lawn.update(ring=list(clipped.exterior.coords), holes=[list(r.coords) for r in clipped.interiors])
         lawn_area += clipped.area
-    garden['polygons'].append(dict(id='street-walk-193', kind='paving', name='Szara kostka granitowa od furtki',
+    garden['polygons'].append(dict(id='street-walk-193', kind='paving', name='Chodnik z kamienia polnego od furtki',
                                    ring=list(walk.exterior.coords), holes=[], color='#b9b9b5', z=.035))
     garden['metadata']['areasM2'].update(lawn=lawn_area, streetWalk=walk.area)
     return garden

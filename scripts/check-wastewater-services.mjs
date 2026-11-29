@@ -321,3 +321,134 @@ test('tank boundary labels measure the lid edge and the rotated rain tank footpr
     assert(close(Math.hypot(gap.start[0]-gap.end[0],gap.start[1]-gap.end[1]),gap.length));
   }
 });
+
+test('Compost chambers sit against the street fence beside the bins with paved access and clear service openings', async () => {
+  const {compost193, createCompost193} = await import('../src/model/compost.js');
+  const bin = createCompost193(THREE);
+  assert.equal(bin.userData.chambers, 2);
+  assert.ok(bin.getObjectByName('compost-lid-1') && bin.getObjectByName('compost-lid-2'));
+  assert.deepEqual(clipping.difference([compost193.serviceArea.ring], neighbors.parcels['193'].coordinates), []);
+  const {binShelterSite} = await import('../src/model/bin-shelter-site.js');
+  const site = binShelterSite([...garden.polygons, ...neighbors.gardenAdditions.polygons].find(p => p.id === 'street-walk-193'));
+  const pen = [site.footprint];
+  assert.deepEqual(clipping.intersection([compost193.footprint], pen), []);
+  const {binShelterPoint} = await import('../src/model/bin-shelter.js');
+  const [origin, along] = [binShelterPoint(0, 0), binShelterPoint(1, 0)];
+  const alongStreet = p => (p[0]-origin[0])*(along[0]-origin[0]) + (p[1]-origin[1])*(along[1]-origin[1]);
+  assert.ok(compost193.footprint.every(p => alongStreet(p) < -1.65), 'On the marked side of the enclosure');
+  assert.deepEqual(clipping.difference([compost193.footprint], neighbors.parcels['193'].coordinates), []);
+  for (const corner of compost193.footprint.slice(2)) {
+    const gap = clearance(corner, compost193.backingFootprint);
+    assert.ok(gap >= .025 && gap <= .065, 'Clearance to the existing street fence');
+  }
+  assert.deepEqual(clipping.difference([compost193.approachRing],[site.gardenPath]),[],
+    'The shared paving serves both compost hatches');
+  for (const access of wastewaterServiceAccess193()) {
+    assert.deepEqual(clipping.intersection([compost193.serviceArea.ring], [access.ring]), [], access.id);
+  }
+});
+
+test('Both compost top lids and extraction doors open and close independently', async () => {
+  const {createCompost193} = await import('../src/model/compost.js');
+  const compost = createCompost193(THREE);
+  for (const kind of ['lids', 'hatches']) {
+    for (const index of [0, 1]) {
+      const parts = compost.pickables.filter(p => p.userData.compostAction === kind+'-'+(index+1));
+      const pivot = parts[0].parent;
+      const closed = pivot.quaternion.clone();
+      assert.ok(parts.length >= 2, 'Panel and handle are both clickable');
+      assert.ok(compost.interact(parts[0]));
+      assert.ok(closed.angleTo(pivot.quaternion) > 1);
+      assert.equal(compost.userData.state[kind][index], true);
+      assert.equal(Object.values(compost.userData.state).flat().filter(Boolean).length, 1);
+      assert.ok(compost.interact(parts.at(-1)));
+      assert.ok(closed.angleTo(pivot.quaternion) < .001);
+    }
+  }
+  assert.equal(compost.interact({}), false);
+});
+
+test('Five Konstal hatches lift from the garden and only their own docked lid follows', async () => {
+  const {addBinShelter,binCollectionLayout,binShelterPoint}=await import('../src/model/bin-shelter.js');
+  const shelter=addBinShelter({THREE,scene:new THREE.Scene()});
+  const {parking,frontInset,rear,width,depth,overallWidth,overallDepth,height}=binCollectionLayout;
+  assert.deepEqual([width,depth,overallWidth,overallDepth,height],[3.25,.8,3.31,.86,1.25]);
+  const pick=name=>shelter.pickables.find(part=>part.userData.binShelterAction===name);
+  const act=(name,u,v)=>shelter.interact(pick(name),[...binShelterPoint(u,v),1.70]);
+  assert.deepEqual(shelter.getState().bays.map(b=>b.occupied),[true,true,true,true,false]);
+  for(const [i,x] of parking.entries()){
+    assert.equal(act('hatch-'+i,x,0),false);
+    assert.ok(act('hatch-'+i,x,rear+.6));
+    assert.equal(shelter.getState().streetLocked,true);
+    const states=shelter.getState().bays;
+    assert.deepEqual(states.map(b=>b.hatchOpen),parking.map((_,j)=>i===j));
+    assert.equal(states[i].lidOpen,i<4);
+    const hatch=shelter.group.getObjectByName('garden-hatch-'+i);
+    assert.ok(hatch.rotation.x>1);
+    assert.ok(shelter.ceilingHeight(binShelterPoint(x,rear-.12))>1.70);
+    if(i<4){
+      const bin=shelter.group.getObjectByName('bin-shelter-wheelie-'+i);
+      assert.ok(bin.getObjectByName('hinged-bin-lid').rotation.x>1);
+      const body=bin.getObjectByName('tapered-bin-body');
+      assert.equal(body.material.color.getHexString(),['474d50','376d9a','dda92d','428257'][i]);
+      assert.equal(bin.getObjectByName('fraction-label').userData.text,
+        ['ZMIESZANE','PAPIER','METALE I TWORZYWA SZTUCZNE','SZKŁO'][i]);
+    }
+    assert.ok(act('hatch-'+i,x,rear+.6));
+    assert.ok(shelter.ceilingHeight(binShelterPoint(x,rear-.12))<height);
+    assert.equal(shelter.ceilingHeight(binShelterPoint(x,frontInset-.5)),Infinity);
+  }
+});
+
+test('Five keyed doors align with the street fence and swing over the road for bin collection', async () => {
+  const {addBinShelter,binCollectionLayout,binShelterPoint}=await import('../src/model/bin-shelter.js');
+  const shelter=addBinShelter({THREE,scene:new THREE.Scene()});
+  const {parking,frontInset,rear}=binCollectionLayout;
+  const pick=name=>shelter.pickables.find(part=>part.userData.binShelterAction===name);
+  const act=(name,i,v=-1.30)=>shelter.interact(pick(name),[...binShelterPoint(parking[i],v),1.70]);
+  const projectToBoundary=world=>shelter.group.worldToLocal(world).y;
+  for(const [i,x] of parking.entries()){
+    const door=shelter.group.getObjectByName('street-door-'+i);
+    const latchPoint=()=>projectToBoundary(door.localToWorld(new THREE.Vector3(.602,0,.5)));
+    assert.ok(close(latchPoint(),0),'closed leaf aligns with the parcel boundary');
+    assert.equal(act('door-'+i,i),false);
+    assert.equal(act('lock-'+i,i,rear+.5),false);
+    assert.ok(act('lock-'+i,i));
+    assert.equal(act('bin-'+i,i),false);
+    assert.equal(act('door-'+i,i,frontInset-.20),false,'protect a walker in the door swing');
+    assert.ok(act('door-'+i,i));
+    assert.equal(act('lock-'+i,i),false);
+    assert.ok(close(door.rotation.z,-Math.PI/2));
+    assert.ok(close(latchPoint(),-.602),'open leaf extends 60.2 cm over the street');
+    if(i===4) continue;
+    const bin=shelter.group.getObjectByName('bin-shelter-wheelie-'+i);
+    assert.ok(act('hatch-'+i,i,rear+.5));
+    assert.equal(act('bin-'+i,i),false);
+    assert.ok(act('hatch-'+i,i,rear+.5));
+    assert.ok(act('bin-'+i,i));
+    assert.equal(act('door-'+i,i),false);
+    shelter.update(null,performance.now()+1800);
+    assert.ok(shelter.getState().bays[i].pulledOut);
+    assert.ok(projectToBoundary(bin.getWorldPosition(new THREE.Vector3()))<0);
+    assert.ok(act('lid-'+i,i));
+    assert.ok(bin.getObjectByName('hinged-bin-lid').rotation.x>1);
+    assert.equal(shelter.getState().bays[i].hatchOpen,false);
+    assert.equal(act('bin-'+i,i),false,'a bin with its lid open stays on the pavement');
+    assert.ok(act('hatch-'+i,i,rear+.5));
+    assert.ok(act('hatch-'+i,i,rear+.5));
+    assert.ok(shelter.getState().bays[i].lidOpen,'the empty bay hatch cannot drive an undocked lid');
+    assert.ok(act('lid-'+i,i));
+    assert.equal(shelter.getState().bays[i].lidOpen,false);
+  }
+  assert.deepEqual(shelter.getState().bays.map(b=>b.pulledOut),[true,true,true,true,false]);
+  for(const [i] of parking.entries()){
+    if(i<4){
+      assert.ok(act('bin-'+i,i));
+      shelter.update(null,performance.now()+1800);
+      assert.equal(shelter.getState().bays[i].pulledOut,false);
+    }
+    assert.ok(act('door-'+i,i));
+    assert.ok(act('lock-'+i,i));
+  }
+  assert.ok(shelter.getState().streetLocked);
+});

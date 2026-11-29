@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "modelVersion": "2026-11-27.6",
+  "modelVersion": "2026-11-29.7",
   "title": "Stały rejestr wymiarów — trzy domy i trójstyk",
   "units": {
     "length": "m",
@@ -24,7 +24,8 @@
     "Zboże: 0,8–1 m wysokości, na polach wyznaczonych orientacyjnie z ortofotomapy; bez dróg i zabudowy. Nie oznacza rzeczywistego stanu upraw.",
     "Pięć drzew przy /41: 11, 10,5, 10, 9 i 9 m. Wysokości przyjęte według użytkownika; pozycje i korony orientacyjne na podstawie zdjęcia lotniczego.",
     "Odtwarzanie słońca domyślnie 1 godzina na 3 sekundy, regulacja 1–15 sekund. Rozpoczęcie sterowania cieniem przełącza podkład na brak mapy.",
-    "Układ wspólnego ogrodu zsynchronizowany z dokładnym plikiem moj-ogrod (1).json. Zachowano ostrzeżenie o piasku poza płotem (około 0,23 m²); geometria nie jest automatycznie przycinana."
+    "Układ wspólnego ogrodu zsynchronizowany z dokładnym plikiem moj-ogrod (1).json. Zachowano ostrzeżenie o piasku poza płotem (około 0,23 m²); geometria nie jest automatycznie przycinana.",
+    "Na /193 zabudowa pięciostanowiskowa na wzór Konstal ma korpus 3,25 × 0,80 m, pokrycie 3,31 × 0,86 m i wysokość 1,25 m. Cztery pojemniki 120 l i wolne stanowisko mają niezależne klapy od ogrodu oraz zamykane drzwiczki od drogi. Zamknięte fronty stoją w linii ogrodzenia. Otwarte skrzydła sięgają 0,60 m nad drogę na działce 775/133. Obie komory kompostownika 1,20 × 0,64 m są dostępne z kamiennego chodnika między zabudową a furtką. Tył skrzyni dzieli około 5 cm od desek istniejącego płotu."
   ],
   "sources": {
     "catalogue-193": "https://projektstodola.pl/produkt/projekt-stodola-icon/",
@@ -1783,11 +1784,11 @@
   "sharedAreaM2": 156.18903025919093,
   "integrity": {
     "geometryBaselineCommit": "3dc4fefce08a22fc9edbc84a297002ebad27caeb",
-    "inputsSha256": "6046ffe65e14c1ca9675a586aa9bd1ef0dc1998925b335a6df3447663ba324b1",
-    "proceduralCodeSha256": "85251c4355fbf162d6577ebe94231ec4dfd942488ea17a21c99746e1dec4a46c",
+    "inputsSha256": "ca0437e83f258d87d93345c552d690bdca762e121b162ef41d2a2671487fdf23",
+    "proceduralCodeSha256": "67e5e429df37967c4a5f1cca4a128d5270e8a6633702b78813ab56d37b785c2e",
     "scope": "Hash danych obejmuje granice, powierzchnie, wszystkie siatki domów i ustawienie wyposażenia. Hash kodu obejmuje proceduralne wyposażenie, rośliny, ludzi i psy; jest celowo czuły także na inne zmiany tego kodu.",
     "planSha256": "540241237e002da82936696f65dca416836a0c88eaf340b7899f8e246433c9b7",
-    "runtimeSha256": "3e6d2c8fbad101447d8e624b59193ff34f6a9d14c13435d09647be6dbf52461a"
+    "runtimeSha256": "caec67aa5fabad769b560120e813702fa6aade6d3c9e1eb5e69e69355d72400c"
   },
   "revisionNotes": [
     "Domy /190 i /191 odbito względem rzeczywistego modelu 2026-11-16.2, bez zmiany skali.",

@@ -8,6 +8,8 @@ const THREE = await import(`data:text/javascript;base64,${Buffer.from(core).toSt
 const source = await readFile(new URL('../src/model/walk.js', import.meta.url), 'utf8');
 assert(html.includes(source.replaceAll('export ', '')), 'Walking source must match the published runtime');
 const { createWalkGyroscope, createOrbitDepthGuard, createWalkCollision, createWalkMotion, walkHouseFootprints, setupWalk } = await import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
+const viewSource = await readFile(new URL('../src/model/view-ui.js', import.meta.url), 'utf8');
+const { alignViewToNorth, bindModelTap } = await import(`data:text/javascript;base64,${Buffer.from(viewSource).toString('base64')}`);
 const marker = 'const [source,garden,house,neighbors]=';
 const start = html.indexOf(marker) + marker.length;
 const [, , house, neighbors] = JSON.parse(html.slice(start, html.indexOf(';\nconst landscaping=', start)));
@@ -280,10 +282,8 @@ test('joystick and camera use independent fingers and release stale input on int
   }
 });
 
-test('two canvas fingers change the lens without moving, turning or tapping the projector', async t => {
+test('two canvas fingers change the lens without moving, turning or tapping the projector', t => {
   const { walk, canvas, touch, tick } = joystickHarness(t);
-  const viewSource = await readFile(new URL('../src/model/view-ui.js', import.meta.url), 'utf8');
-  const { bindModelTap } = await import(`data:text/javascript;base64,${Buffer.from(viewSource).toString('base64')}`);
   canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 390, height: 844 });
   let taps = 0; bindModelTap(canvas, () => { taps++; });
   touch(canvas, 'pointerdown', 1, 80, 100); touch(canvas, 'pointerup', 1, 80, 100); assert.equal(taps, 1);
@@ -299,6 +299,50 @@ test('two canvas fingers change the lens without moving, turning or tapping the 
   touch(canvas, 'pointercancel', 2); touch(canvas, 'pointermove', 1, 90, 105);
   nearAngle(walk.getState().yaw, .04); nearAngle(walk.getState().pitch, -.02);
   nearAngle(walk.getState().fov, initial.fov); touch(canvas, 'pointerup', 1, 90, 105); assert.equal(taps, 1);
+});
+
+test('north snap after rotation retains the orbit centre, distance, tilt and zoom, including the top preset', async () => {
+  const orbitSource = Buffer.from(imports.orbit.split(',')[1], 'base64').toString('utf8')
+    .replace("'three'", `'${imports['three/core']}'`);
+  const { OrbitControls } = await import(`data:text/javascript;base64,${Buffer.from(orbitSource).toString('base64')}`);
+  const camera = new THREE.OrthographicCamera(-42,42,30,-30,.1,1000);
+  camera.up.set(0,0,1);
+  const controls = new OrbitControls(camera);
+  controls.minPolarAngle = .001;
+  const convergence = .3584748670196551, center = new THREE.Vector3(-45, 32, 5);
+  for (const offset of [[5, -10, 12], [0, -.001, 170]]) {
+    controls.target.copy(center);
+    camera.position.copy(center).add(new THREE.Vector3(...offset)); camera.zoom = 3;
+    controls.update(); controls.rotateLeft(1.2);
+    const distance = camera.position.distanceTo(center), tilt = controls.getPolarAngle();
+    for (let click = 0; click < 2; click++) {
+      alignViewToNorth(camera, controls, {}, convergence);
+      camera.updateMatrixWorld(true);
+      const [rightX, rightY] = camera.matrixWorld.elements;
+      assert.ok(Math.abs(Math.atan2(-rightY, rightX) + convergence * Math.PI / 180) < 1e-10);
+      assert.ok(controls.target.distanceTo(center) < 1e-10);
+      assert.ok(Math.abs(controls.getPolarAngle() - tilt) < 1e-10);
+      assert.ok(Math.abs(camera.position.distanceTo(center) - distance) < 1e-10);
+      assert.equal(camera.zoom, 3);
+    }
+  }
+});
+
+test('north snap after a walking drag preserves position, pitch and lens and aligns forward movement', t => {
+  const { walk, canvas, touch } = joystickHarness(t);
+  walk.move(1, 1, .2);
+  touch(canvas, 'pointerdown', 1, 100, 100); touch(canvas, 'pointermove', 1, 170, 132); touch(canvas, 'pointerup', 1);
+  const before = walk.getState(), convergence = .3584748670196551;
+  alignViewToNorth(walk.camera, null, walk, convergence);
+  const after = walk.getState(), yaw = -convergence * Math.PI / 180;
+  assert.ok(Math.abs(after.yaw - yaw) < 1e-12);
+  assert.deepEqual(after.position, before.position);
+  assert.equal(after.pitch, before.pitch); assert.equal(after.fov, before.fov);
+  const direction = walk.camera.getWorldDirection(new THREE.Vector3());
+  assert.ok(Math.abs(Math.atan2(direction.x, direction.y) - yaw) < 1e-12);
+  walk.move(1, 0, .2);
+  const [x, y] = walk.getState().position;
+  nearAngle(Math.atan2(x - after.position[0], y - after.position[1]), yaw);
 });
 
 test('trackpad zoom prevents browser zoom only in walk mode and respects lens limits', t => {

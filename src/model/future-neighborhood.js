@@ -49,9 +49,12 @@ export function addFutureNeighborhood(THREE, scene, data, gardenData) {
   addFutureFences(THREE, group, fences, data.homes);
   const {lawns, plantings, terraceObstacles} = addFutureGardens(THREE, group, gardenData, scene.getObjectByName('context-grass-192').material);
   scene.add(group);
-  const obstacles = [...data.homes.flatMap(h => [futureHouseFootprint(h), ...futureHousePorchObstacles(h), futureGarageFootprint(h)].filter(Boolean)
-    .map(ring => ({parcel:h.parcel, footprint:{coordinates:[ring]}}))),
-    ...terraceObstacles, ...neighborhoodFenceObstacles(fences), ...gardenWalkObstacles(gardenData.lots)].map(item => ({...item, enabled: () => group.visible}));
+  const buildingObstacles = data.homes.flatMap(home =>
+    [futureHouseFootprint(home), ...futureHousePorchObstacles(home), futureGarageFootprint(home)]
+      .filter(Boolean).map(ring => ({parcel:home.parcel, footprint:{coordinates:[ring]}})));
+  const enabled = () => group.visible;
+  const obstacles = [...buildingObstacles, ...terraceObstacles, ...neighborhoodFenceObstacles(fences), ...gardenWalkObstacles(gardenData.lots)]
+    .map(item => ({...item, enabled}));
   return {group, gardens:lawns, plantings, fences, gardenData, data, obstacles};
 }
 
