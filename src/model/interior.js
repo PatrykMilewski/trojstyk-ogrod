@@ -9,13 +9,13 @@ export function addIconInterior(options) {
  iconInteriorOfficeBacking(context);
  iconInteriorFurnishings(context);
  const robotCabinet=iconKitchenRobotControl(context);
- iconPlantOutdoorUnit(context);
+ if(options.includeOutdoorEquipment!==false)iconPlantOutdoorUnit(context);
  iconSeatedLounge(context);
  options.fitGarage?.(context);
  const projector=iconLivingProjector(context);
  const appliances=iconApplianceControls(context);
  const officeWindow=iconOfficeWindowControl(context);
- const garageDoor=iconSectionalGarageDoor(context);
+ const garageDoor=iconSectionalGarageDoor(context, Boolean(options.garageDoorAutoOpen));
  iconLivingWallSconce(context);
  iconLivingMediaAccessories(context);
  iconInteriorLightingAndRoof(context);
@@ -26,7 +26,7 @@ export function addIconInterior(options) {
  const exteriorLights=iconExteriorLighting(context);
  const driveGate=iconSlidingDriveGate(context,options.siteGate);
  const intercom=iconVideoIntercom(context,options.siteWicket);
- const sitePower=iconSitePowerEquipment(context,driveGate);
+ const sitePower=options.includeSiteEquipment===false?null:iconSitePowerEquipment(context,driveGate);
  const updateHallDoors=iconHallDoorMotion(context);
  const {group,navigation,data,world} = context;
  return {group,navigation,rooms:data.rooms,metadata:data.metadata,localToWorld:world,updateHallDoors,projector,appliances,officeWindow,exteriorLights,sitePower,driveGate,intercom,robotCabinet,garageDoor};
@@ -67,8 +67,8 @@ function iconAtticSection(data) {
  return {roof,ceiling,closed,ridge,pitch,wallDepth:eaveToFinishedWallFaceM};
 }
 
-function iconInteriorSetup({THREE,scene,house,data,cutRoof=geometry=>geometry}) {
- const group = new THREE.Group(); group.name = 'icon-193-interior';
+function iconInteriorSetup({THREE,scene,house,data,cutRoof=geometry=>geometry,parcel='193',facadeColor='#343b35'}) {
+ const group = new THREE.Group(); group.name = 'icon-'+parcel+'-interior';
  const md = house.metadata, M = md.matrix, t = md.translation;
  group.matrixAutoUpdate = false;
  group.matrix.set(-M[0][0],M[0][1],0,M[0][0]*14.64+t[0],-M[1][0],M[1][1],0,M[1][0]*14.64+t[1],0,0,1,0,0,0,0,1);
@@ -78,7 +78,7 @@ function iconInteriorSetup({THREE,scene,house,data,cutRoof=geometry=>geometry}) 
  const navigation = {obstacles:[],floors:[],ramps:[],entry:world([data.entry.position[0],data.entry.position[1]+.59,0]),entryDirection:[M[0][1],M[1][1]]};
  const material = (color,extra={}) => new THREE.MeshStandardMaterial({color,roughness:.78,side:THREE.DoubleSide,...extra});
  const mats = {wall:material('#e9e3d7'),ceiling:material('#ede8de'),oak:material('#b4936e'),tile:material('#bfb9ac'),dark:material('#343b35'),wood:material('#8a684b'),linen:material('#d9d0bd'),sofa:material('#c2bda9'),counter:material('#d1c8b7'),white:material('#f1ede5'),metal:material('#2f3534',{metalness:.45,roughness:.35}),glass:material('#b9d1ce',{transparent:true,opacity:.16,depthWrite:false,roughness:.08}),rug:material('#a99e86'),lamp:material('#fff0cd',{emissive:'#ffdf99',emissiveIntensity:.7})};
- mats.charredBoards=material('#343b35',{name:'Charred timber boards'});
+ mats.charredBoards=material(facadeColor,{name:facadeColor==='#343b35'?'Charred timber boards':'Beige facade boards'});
  mats.charredBoards.userData.surfaceProfile='facade';
  mats.gardenFrame=material('#121314',{name:'Satin black garden glazing surround',roughness:.54,metalness:.26});
  mats.gardenFrame.userData.surfaceProfile='blackGlazing';
@@ -831,7 +831,7 @@ function iconGaragePanel(context,opening,index,height,{steel,finish,inner},last)
  return {panel,pose};
 }
 
-function iconSectionalGarageDoor(context){
+function iconSectionalGarageDoor(context, autoOpenOnApproach = false){
  const {THREE,data,group,box,mats}=context,facade=data.facades.find(f=>f.id==='facade-garage');
  const opening=facade.openings[0],frontY=facade.a[1]+iconGroundFacadeDepth(facade);
  const track=iconGarageTrackPath(frontY+.075,opening.top,.30),travel=track.bendEnd+.085;
@@ -860,6 +860,15 @@ function iconSectionalGarageDoor(context){
   }
  }
  function update(now,camera){
+  if(autoOpenOnApproach){
+   let near=false;
+   if(camera?.isPerspectiveCamera){
+    group.worldToLocal(camera.getWorldPosition(eye));
+    near=eye.z>=opening.bottom-.2&&eye.z<data.levels.groundCeiling&&Math.abs(eye.y-track.at(0).y)<3.6&&eye.x>opening.start-1.0&&eye.x<opening.end+1.0;
+   }
+   const targetGoal=near?travel:0;
+   if(targetGoal!==goal){origin=distance;goal=targetGoal;since=now;moving=true;}
+  }
   if(!moving)return false;
   const span=Math.abs(goal-origin),step=Math.min(span,Math.max(0,now-since)*.00085);
   const value=step===span?goal:origin+Math.sign(goal-origin)*step;

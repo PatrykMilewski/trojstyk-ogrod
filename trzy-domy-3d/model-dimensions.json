@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "modelVersion": "2026-11-27.6",
+  "modelVersion": "2026-11-29.1",
   "title": "Stały rejestr wymiarów — trzy domy i trójstyk",
   "units": {
     "length": "m",
@@ -91,8 +91,8 @@
     },
     {
       "parcel": "191",
-      "name": "Dom w felicjach 6 (G2) — odbicie modelu 2026-11-16.2",
-      "source": "catalogue-191",
+      "name": "Dom w felicjach 6 (G2) — wariant domyślny; alternatywnie Stodoła Icon z działki 193",
+      "source": "catalogue-191 (wariant domyślny); catalogue-193 (wariant Stodoła)",
       "catalogueEnvelopeM": {
         "width": 15.3,
         "depth": 16.94
@@ -1784,12 +1784,13 @@
   "integrity": {
     "geometryBaselineCommit": "3dc4fefce08a22fc9edbc84a297002ebad27caeb",
     "inputsSha256": "6046ffe65e14c1ca9675a586aa9bd1ef0dc1998925b335a6df3447663ba324b1",
-    "proceduralCodeSha256": "85251c4355fbf162d6577ebe94231ec4dfd942488ea17a21c99746e1dec4a46c",
+    "proceduralCodeSha256": "d17753fa98b201f14f031195a5fc7bcad978a5eab7054358cfab26c37fd45458",
     "scope": "Hash danych obejmuje granice, powierzchnie, wszystkie siatki domów i ustawienie wyposażenia. Hash kodu obejmuje proceduralne wyposażenie, rośliny, ludzi i psy; jest celowo czuły także na inne zmiany tego kodu.",
     "planSha256": "540241237e002da82936696f65dca416836a0c88eaf340b7899f8e246433c9b7",
-    "runtimeSha256": "3e6d2c8fbad101447d8e624b59193ff34f6a9d14c13435d09647be6dbf52461a"
+    "runtimeSha256": "8066f94fa866097c7b7f6dde7b77fb052c583512e94f1a548cbad69cf77de83a"
   },
   "revisionNotes": [
+    "Dom w Felicjach /191: wycięte otwory okienne w ścianach (szyby widoczne z obu stron), wnętrze parteru i poddasza wg rzutów Archon (m2c12360405540): ścianki, strop, schody, meble, nawigacja spaceru; obrys budynku, granice i powierzchnie działek bez zmian.",
     "Domy /190 i /191 odbito względem rzeczywistego modelu 2026-11-16.2, bez zmiany skali.",
     "Środek /191 przesunięto o 3,320441 m na zachód i 3,084201 m na północ siatki EPSG:2177; rzeczywiste minimum od SE wynosi 13,598287 m, wymagane minimum 10,5 m.",
     "Odbicie /190 zmienia stronę garażu przy zachowaniu skrajnego położenia. Oba garaże nadal mają wjazd od dotychczasowej drogi.",

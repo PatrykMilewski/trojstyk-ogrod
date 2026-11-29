@@ -1,0 +1,1071 @@
+{
+  "format_version": 1,
+  "project": {
+    "name": "Dom w Felicjach (G2)",
+    "purpose": "Dane pomocnicze do modelu 3D wnętrza",
+    "source_images": {
+      "parter": "/tmp/rzut-parteru.png",
+      "parter_original": "/Users/maciejnawrocki/IdeaProjects/trojstyk-ogrod/trzy-domy-3d/felicje-rzut-parteru.gif",
+      "poddasze": "/tmp/rzut-poddasza.png",
+      "poddasze_original": "/Users/maciejnawrocki/IdeaProjects/trojstyk-ogrod/trzy-domy-3d/felicje-rzut-poddasza.gif"
+    }
+  },
+  "units": {
+    "geometry": "m",
+    "raw_dimension_strings": "cm; najczęściej w kolejności szerokość/wysokość, a inne oznaczenia opisano w danym polu",
+    "areas": "m2"
+  },
+  "model_assumptions": {
+    "axis_x": "w prawo",
+    "axis_y": "w dół",
+    "street_side": "dolna krawędź rysunku",
+    "garden_side": "górna krawędź rysunku",
+    "exterior_wall_thickness_m": 0.30,
+    "interior_wall_thickness_m": 0.12,
+    "certainty_key": {
+      "ok.": "wartość przybliżona lub odczyt niepewny; nadaje się do modelu koncepcyjnego",
+      "readable": "odczyt wyraźny"
+    }
+  },
+  "plans": {
+    "parter": {
+      "coordinate_system": {
+        "origin": "zewnętrzny lewy górny narożnik obrysu wymiarowego",
+        "pixel_origin": [198, 189],
+        "px_per_m": 34.31,
+        "orientation": {
+          "street": "dół",
+          "garden": "góra"
+        }
+      },
+      "outer_envelope": {
+        "type": "polygon",
+        "points": [
+          [0.00, 0.00],
+          [10.10, 0.00],
+          [10.10, 2.25],
+          [14.40, 2.25],
+          [14.40, 16.00],
+          [7.58, 16.00],
+          [7.58, 11.22],
+          [4.46, 11.22],
+          [0.00, 11.22]
+        ],
+        "overall_width_m": 14.40,
+        "overall_height_m": 16.00,
+        "note": "Obrys obejmuje pas tarasu/pergoli i wysunięcie garażu; nie jest to obrys samej części ogrzewanej."
+      },
+      "dimension_strings_cm": {
+        "horizontal": [453, 304, 683, 1440],
+        "vertical": [224, 900, 476, 1600],
+        "opening_and_equipment_labels": [
+          "460/480",
+          "260/230",
+          "180/230",
+          "360/230",
+          "220/140",
+          "100/140",
+          "160/130",
+          "260/130",
+          "145/210",
+          "70/210",
+          "105/210",
+          "500/225"
+        ]
+      },
+      "zones": [
+        {
+          "id": "taras_pergola",
+          "name": "Taras / pergola",
+          "geometry": {
+            "type": "rectangle",
+            "x0": 0.20,
+            "y0": 0.00,
+            "x1": 7.60,
+            "y1": 2.25
+          },
+          "outside_heated_volume": true,
+          "certainty": "readable"
+        }
+      ],
+      "rooms": [
+        {
+          "id": "salon_jadalnia",
+          "name": "Salon + Jadalnia",
+          "catalogue_area_m2": 41.19,
+          "geometry": {
+            "type": "polygon",
+            "points": [
+              [0.30, 2.25],
+              [10.10, 2.25],
+              [10.10, 5.40],
+              [4.30, 5.40],
+              [4.30, 7.10],
+              [0.30, 7.10]
+            ]
+          },
+          "exterior_walls": ["north", "west"],
+          "notes": "Częściowo otwarta granica z kuchnią i holem. Górna krawędź jest ścianą ogrodową."
+        },
+        {
+          "id": "kuchnia",
+          "name": "Kuchnia",
+          "catalogue_area_m2": 17.18,
+          "geometry": {
+            "type": "rectangle",
+            "x0": 0.30,
+            "y0": 6.40,
+            "x1": 4.20,
+            "y1": 11.20
+          },
+          "exterior_walls": ["west", "south"],
+          "notes": "Otwarte/ szerokie połączenie z salonem od północy."
+        },
+        {
+          "id": "spizarnia",
+          "name": "Spiżarnia",
+          "catalogue_area_m2": 2.10,
+          "geometry": {
+            "type": "rectangle",
+            "x0": 4.00,
+            "y0": 7.90,
+            "x1": 5.00,
+            "y1": 10.00
+          },
+          "exterior_walls": [],
+          "notes": "Bez okna; regały oznaczone kreskowaniem."
+        },
+        {
+          "id": "hol",
+          "name": "Hol",
+          "catalogue_area_m2": 13.30,
+          "catalogue_area_secondary_m2": 16.12,
+          "geometry": {
+            "type": "rectangle",
+            "x0": 4.90,
+            "y0": 5.40,
+            "x1": 9.70,
+            "y1": 7.90
+          },
+          "exterior_walls": [],
+          "notes": "Strefa schodów wchodzi w obrys. Granice mogą być lekko otwarte/przechodnie."
+        },
+        {
+          "id": "wiatrolap",
+          "name": "Wiatrołap",
+          "catalogue_area_m2": 5.68,
+          "geometry": {
+            "type": "rectangle",
+            "x0": 5.60,
+            "y0": 7.80,
+            "x1": 7.80,
+            "y1": 10.30
+          },
+          "exterior_walls": ["south"],
+          "notes": "Drzwi wejściowe od ulicy."
+        },
+        {
+          "id": "pokoj_parter",
+          "name": "Pokój",
+          "catalogue_area_m2": 10.08,
+          "geometry": {
+            "type": "rectangle",
+            "x0": 10.30,
+            "y0": 2.70,
+            "x1": 14.10,
+            "y1": 5.40
+          },
+          "exterior_walls": ["north", "east"],
+          "notes": "Pokój od strony wschodniej."
+        },
+        {
+          "id": "lazienka_parter",
+          "name": "Łazienka",
+          "catalogue_area_m2": 3.83,
+          "geometry": {
+            "type": "rectangle",
+            "x0": 7.30,
+            "y0": 7.50,
+            "x1": 9.70,
+            "y1": 9.10
+          },
+          "exterior_walls": [],
+          "notes": "Wnętrze bez ścian zewnętrznych."
+        },
+        {
+          "id": "kotlownia",
+          "name": "Kotłownia",
+          "catalogue_area_m2": 7.72,
+          "geometry": {
+            "type": "rectangle",
+            "x0": 10.40,
+            "y0": 5.60,
+            "x1": 13.80,
+            "y1": 8.00
+          },
+          "exterior_walls": ["east"],
+          "notes": "Katalog PDF bywa podawany jako 7,67 m2; przyjęto wartość z zadania."
+        },
+        {
+          "id": "garaz",
+          "name": "Garaż",
+          "catalogue_area_m2": 35.58,
+          "geometry": {
+            "type": "rectangle",
+            "x0": 8.50,
+            "y0": 9.30,
+            "x1": 14.10,
+            "y1": 15.70
+          },
+          "exterior_walls": ["east", "south", "part_west"],
+          "notes": "Wysunięta część od strony ulicy; brama w ścianie południowej."
+        }
+      ],
+      "openings": [
+        {
+          "id": "salon_terasa_260",
+          "type": "window_or_terrace_opening",
+          "room": "salon_jadalnia",
+          "geometry": {
+            "type": "line_segment",
+            "start": [1.10, 2.25],
+            "end": [3.70, 2.25]
+          },
+          "size": {"width_m": 2.60, "height_m": 2.30},
+          "operation": "szerokie przeszklenie / przesuwne, do tarasu",
+          "certainty": "ok."
+        },
+        {
+          "id": "salon_terasa_180",
+          "type": "terrace_door",
+          "room_from": "outside_garden",
+          "room_to": "salon_jadalnia",
+          "geometry": {
+            "type": "line_segment",
+            "start": [4.30, 2.25],
+            "end": [6.10, 2.25]
+          },
+          "size": {"width_m": 1.80, "height_m": 2.30},
+          "swing": "do salonu",
+          "certainty": "ok."
+        },
+        {
+          "id": "salon_okno_zachodnie_360",
+          "type": "window",
+          "room": "salon_jadalnia",
+          "geometry": {
+            "type": "line_segment",
+            "start": [0.30, 3.20],
+            "end": [0.30, 6.80]
+          },
+          "size": {"width_m": 3.60, "height_m": 2.30},
+          "certainty": "ok."
+        },
+        {
+          "id": "kuchnia_okno_zachodnie_160",
+          "type": "window",
+          "room": "kuchnia",
+          "geometry": {
+            "type": "line_segment",
+            "start": [0.30, 9.20],
+            "end": [0.30, 10.70]
+          },
+          "size": {"width_m": 1.60, "height_m": 1.30},
+          "certainty": "ok."
+        },
+        {
+          "id": "kuchnia_okno_poludniowe_260",
+          "type": "window",
+          "room": "kuchnia",
+          "geometry": {
+            "type": "line_segment",
+            "start": [1.40, 11.20],
+            "end": [3.80, 11.20]
+          },
+          "size": {"width_m": 2.60, "height_m": 1.30},
+          "certainty": "ok."
+        },
+        {
+          "id": "pokoj_okno_polnocne_220",
+          "type": "window",
+          "room": "pokoj_parter",
+          "geometry": {
+            "type": "line_segment",
+            "start": [11.30, 2.70],
+            "end": [13.50, 2.70]
+          },
+          "size": {"width_m": 2.20, "height_m": 1.40},
+          "certainty": "readable"
+        },
+        {
+          "id": "pokoj_okno_wschodnie_100",
+          "type": "window",
+          "room": "pokoj_parter",
+          "geometry": {
+            "type": "line_segment",
+            "start": [14.10, 3.00],
+            "end": [14.10, 4.00]
+          },
+          "size": {"width_m": 1.00, "height_m": 1.40},
+          "certainty": "readable"
+        },
+        {
+          "id": "kotlownia_otwor_wschodni_105",
+          "type": "window_or_service_opening",
+          "room": "kotlownia",
+          "geometry": {
+            "type": "line_segment",
+            "start": [14.10, 6.60],
+            "end": [14.10, 7.70]
+          },
+          "size": {"width_m": 1.05, "height_m": 2.10},
+          "certainty": "ok."
+        },
+        {
+          "id": "wejscie_glowne_145",
+          "type": "entrance_door",
+          "room_from": "outside_street",
+          "room_to": "wiatrolap",
+          "geometry": {
+            "type": "line_segment",
+            "start": [5.80, 10.30],
+            "end": [7.25, 10.30]
+          },
+          "size": {"width_m": 1.45, "height_m": 2.10},
+          "swing": "do wiatrołapu, zawiasy od zachodu",
+          "certainty": "readable"
+        },
+        {
+          "id": "brama_garazowa_500",
+          "type": "garage_door",
+          "room_from": "outside_street",
+          "room_to": "garaz",
+          "geometry": {
+            "type": "line_segment",
+            "start": [8.80, 15.70],
+            "end": [13.80, 15.70]
+          },
+          "size": {"width_m": 5.00, "height_m": 2.25},
+          "certainty": "readable"
+        },
+        {
+          "id": "garaz_otwor_boczny_70_a",
+          "type": "small_window_or_vent",
+          "room": "garaz",
+          "geometry": {
+            "type": "line_segment",
+            "start": [8.50, 10.30],
+            "end": [8.50, 11.10]
+          },
+          "size": {"width_m": 0.70, "height_m": 2.10},
+          "certainty": "ok."
+        },
+        {
+          "id": "garaz_otwor_boczny_70_b",
+          "type": "small_window_or_vent",
+          "room": "garaz",
+          "geometry": {
+            "type": "line_segment",
+            "start": [8.50, 11.30],
+            "end": [8.50, 12.10]
+          },
+          "size": {"width_m": 0.70, "height_m": 2.10},
+          "certainty": "ok."
+        },
+        {
+          "id": "kuchnia_spizarnia",
+          "type": "door",
+          "room_from": "kuchnia",
+          "room_to": "spizarnia",
+          "geometry": {
+            "type": "line_segment",
+            "start": [4.20, 8.25],
+            "end": [4.20, 8.95]
+          },
+          "size": {"width_m": 0.70, "height_m": 2.10},
+          "swing": "do spiżarni",
+          "certainty": "ok."
+        },
+        {
+          "id": "hol_wiatrolap",
+          "type": "door",
+          "room_from": "hol",
+          "room_to": "wiatrolap",
+          "geometry": {
+            "type": "line_segment",
+            "start": [6.15, 7.80],
+            "end": [7.20, 7.80]
+          },
+          "size": {"width_m": 0.95, "height_m": 2.10},
+          "swing": "do wiatrołapu",
+          "certainty": "ok."
+        },
+        {
+          "id": "hol_pokoj_parter",
+          "type": "door",
+          "room_from": "hol",
+          "room_to": "pokoj_parter",
+          "geometry": {
+            "type": "line_segment",
+            "start": [10.10, 4.55],
+            "end": [10.10, 5.35]
+          },
+          "size": {"width_m": 0.85, "height_m": 2.10},
+          "swing": "do pokoju",
+          "certainty": "ok."
+        },
+        {
+          "id": "hol_lazienka_parter",
+          "type": "door",
+          "room_from": "hol",
+          "room_to": "lazienka_parter",
+          "geometry": {
+            "type": "line_segment",
+            "start": [8.00, 7.50],
+            "end": [8.90, 7.50]
+          },
+          "size": {"width_m": 0.80, "height_m": 2.10},
+          "swing": "ok.; do holu lub przedsionka łazienki",
+          "certainty": "ok."
+        },
+        {
+          "id": "hol_kotlownia",
+          "type": "door",
+          "room_from": "hol",
+          "room_to": "kotlownia",
+          "geometry": {
+            "type": "line_segment",
+            "start": [10.40, 6.30],
+            "end": [10.40, 7.10]
+          },
+          "size": {"width_m": 0.80, "height_m": 2.10},
+          "swing": "do kotłowni",
+          "certainty": "ok."
+        },
+        {
+          "id": "komunikacja_garaz",
+          "type": "door_or_passage",
+          "room_from": "hol_or_wiatrolap",
+          "room_to": "garaz",
+          "geometry": {
+            "type": "line_segment",
+            "start": [8.30, 9.30],
+            "end": [8.60, 10.00]
+          },
+          "size": {"width_m": 0.80, "height_m": 2.10},
+          "swing": "ok.; prawdopodobne drzwi do garażu",
+          "certainty": "ok."
+        }
+      ],
+      "stairs": [
+        {
+          "id": "schody_parter",
+          "geometry": {
+            "type": "rectangle",
+            "x0": 5.45,
+            "y0": 5.45,
+            "x1": 7.30,
+            "y1": 6.95
+          },
+          "first_flight_direction": "od zachodu na wschód",
+          "width_m": 1.00,
+          "landing": "górne wyjście po stronie wschodniej; łączy się z poddaszem",
+          "certainty": "ok."
+        }
+      ],
+      "furniture": [
+        {
+          "id": "stol_jadalniany",
+          "room": "salon_jadalnia",
+          "geometry": {"type": "rectangle", "x0": 1.55, "y0": 3.35, "x1": 4.10, "y1": 4.90},
+          "note": "Krzesła po dłuższych bokach."
+        },
+        {
+          "id": "sofa_salon",
+          "room": "salon_jadalnia",
+          "geometry": {"type": "rectangle", "x0": 6.30, "y0": 2.45, "x1": 9.45, "y1": 3.45}
+        },
+        {
+          "id": "kominek_salon",
+          "room": "salon_jadalnia",
+          "geometry": {"type": "rectangle", "x0": 9.35, "y0": 4.45, "x1": 10.10, "y1": 5.35}
+        },
+        {
+          "id": "wyspa_kuchenna",
+          "room": "kuchnia",
+          "geometry": {"type": "rectangle", "x0": 2.45, "y0": 6.45, "x1": 3.60, "y1": 8.75},
+          "equipment": ["cooktop"]
+        },
+        {
+          "id": "kuchnia_ciag_zachodni",
+          "room": "kuchnia",
+          "geometry": {"type": "rectangle", "x0": 0.30, "y0": 6.50, "x1": 0.70, "y1": 11.00}
+        },
+        {
+          "id": "kuchnia_ciag_poludniowy",
+          "room": "kuchnia",
+          "geometry": {"type": "rectangle", "x0": 0.70, "y0": 10.60, "x1": 3.80, "y1": 11.00},
+          "equipment": ["sink"]
+        },
+        {
+          "id": "prysznic_lazienka_parter",
+          "room": "lazienka_parter",
+          "geometry": {"type": "rectangle", "x0": 7.35, "y0": 7.55, "x1": 8.05, "y1": 8.60}
+        },
+        {
+          "id": "wc_lazienka_parter",
+          "room": "lazienka_parter",
+          "geometry": {"type": "rectangle", "x0": 8.80, "y0": 7.55, "x1": 9.20, "y1": 8.00}
+        },
+        {
+          "id": "umywalka_lazienka_parter",
+          "room": "lazienka_parter",
+          "geometry": {"type": "rectangle", "x0": 9.25, "y0": 8.00, "x1": 9.60, "y1": 8.45}
+        },
+        {
+          "id": "kotlownia_piece",
+          "room": "kotlownia",
+          "geometry": {"type": "rectangle", "x0": 11.60, "y0": 7.50, "x1": 12.60, "y1": 7.95},
+          "equipment": ["boiler_or_solid_fuel_stove"]
+        },
+        {
+          "id": "zlew_kotlownia",
+          "room": "kotlownia",
+          "geometry": {"type": "rectangle", "x0": 10.45, "y0": 7.60, "x1": 10.85, "y1": 7.95}
+        },
+        {
+          "id": "auto_garaz_1",
+          "room": "garaz",
+          "geometry": {"type": "rectangle", "x0": 9.00, "y0": 9.70, "x1": 10.60, "y1": 14.80}
+        },
+        {
+          "id": "auto_garaz_2",
+          "room": "garaz",
+          "geometry": {"type": "rectangle", "x0": 11.20, "y0": 9.70, "x1": 13.10, "y1": 14.80}
+        }
+      ],
+      "features": [
+        "Taras z pergolą po stronie ogrodowej.",
+        "Pas zieleni przy ścianie zachodniej.",
+        "Zadaszenie wejściowe / podcień od strony ulicznej.",
+        "Garaż wyraźnie wysunięty w kierunku ulicy.",
+        "Obrys wymiarowy obejmuje taras/pergolę i garaż, dlatego nie jest prostokątem."
+      ]
+    },
+    "poddasze": {
+      "coordinate_system": {
+        "origin": "zewnętrzny lewy górny narożnik głównego obrysu poddasza",
+        "pixel_origin": [174, 216],
+        "px_per_m": 34.31,
+        "orientation": {
+          "street": "dół",
+          "garden": "góra"
+        },
+        "alignment_to_parter": {
+          "add_to_local_y_m": 2.25,
+          "note": "Lokalne y=0 poddasza odpowiada mniej więcej y=2,25 na parterze, bo nad częścią ogrodową jest pas tarasu/dachu/pergoli."
+        }
+      },
+      "outer_envelope": {
+        "type": "polygon",
+        "points": [
+          [0.00, 0.00],
+          [14.40, 0.00],
+          [14.40, 13.75],
+          [7.70, 13.75],
+          [7.70, 9.00],
+          [0.00, 9.00]
+        ],
+        "main_width_m": 14.40,
+        "main_depth_m": 9.00,
+        "south_projection_width_m": 6.40,
+        "south_projection_to_local_y_m": 13.75,
+        "note": "Górny pas dachu/pergoli może powodować, że na rysunku widać dodatkowe linie do ok. y=14,1-15,2; traktować jako obrys połaci/okapu, nie zawsze jako ścianę kolizyjną."
+      },
+      "dimension_strings_cm": {
+        "height_or_slope_labels": [140, 220, 220, 140],
+        "windows_and_roof_windows": [
+          "180/230",
+          "180/230",
+          "180/240",
+          "94/118",
+          "78/118",
+          "78/118",
+          "55/78",
+          "78/140",
+          "584/270"
+        ]
+      },
+      "rooms": [
+        {
+          "id": "pustka_nad_salonem",
+          "name": "Pustka nad salonem",
+          "geometry": {
+            "type": "rectangle",
+            "x0": 4.50,
+            "y0": 0.30,
+            "x1": 9.50,
+            "y1": 3.20
+          },
+          "is_void": true,
+          "notes": "Otwarta przestrzeń nad salonem; nie jest zwykłym pomieszczeniem."
+        },
+        {
+          "id": "antresola",
+          "name": "Antresola",
+          "catalogue_area_m2": 13.20,
+          "catalogue_area_secondary_m2": 17.09,
+          "geometry": {
+            "type": "rectangle",
+            "x0": 4.75,
+            "y0": 0.30,
+            "x1": 9.50,
+            "y1": 3.15
+          },
+          "notes": "Częściowo nad/obok pustki; granica pustka/antresola jest na rysunku zacieniona i orientacyjna. Prostokąt oznacza strefę poziomą z rzutu, nie pełny obrys użytkowy."
+        },
+        {
+          "id": "schody_poddasze",
+          "name": "Schody",
+          "catalogue_area_m2": 4.21,
+          "geometry": {
+            "type": "rectangle",
+            "x0": 5.35,
+            "y0": 3.20,
+            "x1": 9.35,
+            "y1": 4.15
+          },
+          "notes": "Bieg ujęty jako strefa komunikacji; szerokość i lądowanie podano osobno."
+        },
+        {
+          "id": "korytarz_glowny",
+          "name": "Korytarz",
+          "catalogue_area_m2": 9.49,
+          "geometry": {
+            "type": "rectangle",
+            "x0": 3.05,
+            "y0": 4.10,
+            "x1": 5.80,
+            "y1": 6.80
+          },
+          "exterior_walls": [],
+          "notes": "Główna komunikacja przy pokojach lewych i łazience."
+        },
+        {
+          "id": "pokoj_lewy_gorny",
+          "name": "Pokój",
+          "catalogue_area_m2": 11.96,
+          "catalogue_area_secondary_m2": 15.33,
+          "geometry": {
+            "type": "rectangle",
+            "x0": 0.30,
+            "y0": 1.35,
+            "x1": 4.45,
+            "y1": 4.95
+          },
+          "exterior_walls": ["west", "north"],
+          "notes": "Połacie dachu zmniejszają powierzchnię użytkową."
+        },
+        {
+          "id": "pokoj_lewy_dolny",
+          "name": "Pokój",
+          "catalogue_area_m2": 11.69,
+          "catalogue_area_secondary_m2": 15.05,
+          "geometry": {
+            "type": "rectangle",
+            "x0": 0.30,
+            "y0": 5.15,
+            "x1": 4.45,
+            "y1": 8.65
+          },
+          "exterior_walls": ["west", "south"],
+          "notes": "Połacie dachu zmniejszają powierzchnię użytkową."
+        },
+        {
+          "id": "lazienka_poddasze",
+          "name": "Łazienka",
+          "catalogue_area_m2": 7.63,
+          "catalogue_area_secondary_m2": 11.39,
+          "geometry": {
+            "type": "rectangle",
+            "x0": 3.10,
+            "y0": 6.75,
+            "x1": 8.10,
+            "y1": 8.75
+          },
+          "exterior_walls": [],
+          "notes": "Brak klasycznych ścian zewnętrznych; jest pod połacią."
+        },
+        {
+          "id": "garderoba_poddasze",
+          "name": "Garderoba",
+          "catalogue_area_m2": 3.16,
+          "catalogue_area_secondary_m2": 5.92,
+          "geometry": {
+            "type": "rectangle",
+            "x0": 10.40,
+            "y0": 1.30,
+            "x1": 14.10,
+            "y1": 3.30
+          },
+          "exterior_walls": ["north", "east"],
+          "notes": "Zabudowa garderobiana zmniejsza powierzchnię użytkową."
+        },
+        {
+          "id": "pokoj_prawy_srodkowy",
+          "name": "Pokój",
+          "catalogue_area_m2": 12.56,
+          "geometry": {
+            "type": "rectangle",
+            "x0": 10.30,
+            "y0": 3.50,
+            "x1": 14.10,
+            "y1": 6.50
+          },
+          "exterior_walls": ["east"],
+          "notes": "Połacie dachu nad górną i dolną częścią."
+        },
+        {
+          "id": "korytarz_boczny",
+          "name": "Korytarz",
+          "catalogue_area_m2": 4.22,
+          "catalogue_area_secondary_m2": 4.82,
+          "geometry": {
+            "type": "rectangle",
+            "x0": 8.10,
+            "y0": 6.30,
+            "x1": 9.40,
+            "y1": 8.75
+          },
+          "exterior_walls": [],
+          "notes": "Łączy łazienkę, pokój prawy i pralnię."
+        },
+        {
+          "id": "pralnia",
+          "name": "Pralnia",
+          "catalogue_area_m2": 4.07,
+          "catalogue_area_secondary_m2": 5.53,
+          "geometry": {
+            "type": "rectangle",
+            "x0": 9.50,
+            "y0": 7.00,
+            "x1": 12.40,
+            "y1": 8.70
+          },
+          "exterior_walls": [],
+          "notes": "Pod połacią dachu."
+        },
+        {
+          "id": "strych_ocieplony",
+          "name": "Strych ocieplony",
+          "catalogue_area_m2": 15.24,
+          "catalogue_area_secondary_m2": 26.67,
+          "geometry": {
+            "type": "rectangle",
+            "x0": 7.70,
+            "y0": 8.80,
+            "x1": 14.10,
+            "y1": 13.75
+          },
+          "exterior_walls": ["east", "south"],
+          "notes": "Wysunięta część nad garażem/frontem; obrys jest większy niż powierzchnia użytkowa przez połacie."
+        }
+      ],
+      "openings": [
+        {
+          "id": "pokoj_lewy_gorny_okno_zachodnie",
+          "type": "window",
+          "room": "pokoj_lewy_gorny",
+          "geometry": {
+            "type": "line_segment",
+            "start": [0.30, 3.00],
+            "end": [0.30, 4.80]
+          },
+          "size": {"width_m": 1.80, "height_m": 2.30},
+          "certainty": "readable"
+        },
+        {
+          "id": "pokoj_lewy_dolny_okno_zachodnie",
+          "type": "window",
+          "room": "pokoj_lewy_dolny",
+          "geometry": {
+            "type": "line_segment",
+            "start": [0.30, 5.80],
+            "end": [0.30, 7.60]
+          },
+          "size": {"width_m": 1.80, "height_m": 2.30},
+          "certainty": "readable"
+        },
+        {
+          "id": "pokoj_prawy_okno_wschodnie",
+          "type": "window",
+          "room": "pokoj_prawy_srodkowy",
+          "geometry": {
+            "type": "line_segment",
+            "start": [14.10, 4.55],
+            "end": [14.10, 5.40]
+          },
+          "size": {"width_m": 1.80, "height_m": 2.40},
+          "certainty": "readable"
+        },
+        {
+          "id": "pokoj_lewy_gorny_okno_dachowe",
+          "type": "roof_window",
+          "room": "pokoj_lewy_gorny",
+          "geometry": {
+            "type": "rectangle",
+            "x0": 2.40,
+            "y0": 1.40,
+            "x1": 3.60,
+            "y1": 2.40
+          },
+          "size": {"width_m": 0.94, "height_m": 1.18},
+          "certainty": "readable"
+        },
+        {
+          "id": "pokoj_lewy_dolny_okno_dachowe",
+          "type": "roof_window",
+          "room": "pokoj_lewy_dolny",
+          "geometry": {
+            "type": "rectangle",
+            "x0": 2.40,
+            "y0": 7.70,
+            "x1": 3.60,
+            "y1": 8.60
+          },
+          "size": {"width_m": 0.94, "height_m": 1.18},
+          "certainty": "readable"
+        },
+        {
+          "id": "garderoba_okno_dachowe",
+          "type": "roof_window",
+          "room": "garderoba_poddasze",
+          "geometry": {
+            "type": "rectangle",
+            "x0": 11.90,
+            "y0": 1.60,
+            "x1": 12.70,
+            "y1": 2.20
+          },
+          "size": {"width_m": 0.78, "height_m": 1.18},
+          "certainty": "ok."
+        },
+        {
+          "id": "lazienka_poddasze_okno_dachowe",
+          "type": "roof_window",
+          "room": "lazienka_poddasze",
+          "geometry": {
+            "type": "rectangle",
+            "x0": 5.90,
+            "y0": 8.55,
+            "x1": 6.80,
+            "y1": 9.10
+          },
+          "size": {"width_m": 0.78, "height_m": 1.18},
+          "certainty": "readable"
+        },
+        {
+          "id": "pralnia_okno_dachowe",
+          "type": "roof_window_or_vent",
+          "room": "pralnia",
+          "geometry": {
+            "type": "rectangle",
+            "x0": 10.90,
+            "y0": 8.55,
+            "x1": 11.65,
+            "y1": 8.90
+          },
+          "size": {"width_m": 0.55, "height_m": 0.78},
+          "certainty": "ok."
+        },
+        {
+          "id": "strych_okno_dachowe",
+          "type": "roof_window",
+          "room": "strych_ocieplony",
+          "geometry": {
+            "type": "rectangle",
+            "x0": 8.30,
+            "y0": 10.40,
+            "x1": 9.40,
+            "y1": 11.20
+          },
+          "size": {"width_m": 0.78, "height_m": 1.40},
+          "certainty": "readable"
+        },
+        {
+          "id": "pokoj_lewy_gorny_drzwi",
+          "type": "door",
+          "room_from": "korytarz_glowny",
+          "room_to": "pokoj_lewy_gorny",
+          "geometry": {
+            "type": "line_segment",
+            "start": [4.45, 3.35],
+            "end": [4.45, 4.15]
+          },
+          "size": {"width_m": 0.85, "height_m": 2.10},
+          "swing": "do pokoju",
+          "certainty": "ok."
+        },
+        {
+          "id": "pokoj_lewy_dolny_drzwi",
+          "type": "door",
+          "room_from": "korytarz_glowny",
+          "room_to": "pokoj_lewy_dolny",
+          "geometry": {
+            "type": "line_segment",
+            "start": [4.45, 5.65],
+            "end": [4.45, 6.45]
+          },
+          "size": {"width_m": 0.85, "height_m": 2.10},
+          "swing": "do pokoju",
+          "certainty": "ok."
+        },
+        {
+          "id": "lazienka_poddasze_drzwi",
+          "type": "door",
+          "room_from": "korytarz_glowny",
+          "room_to": "lazienka_poddasze",
+          "geometry": {
+            "type": "line_segment",
+            "start": [6.35, 6.75],
+            "end": [7.15, 6.75]
+          },
+          "size": {"width_m": 0.80, "height_m": 2.10},
+          "swing": "do łazienki",
+          "certainty": "ok."
+        },
+        {
+          "id": "garderoba_poddasze_drzwi",
+          "type": "door",
+          "room_from": "antresola_or_korytarz",
+          "room_to": "garderoba_poddasze",
+          "geometry": {
+            "type": "line_segment",
+            "start": [10.40, 2.70],
+            "end": [10.40, 3.30]
+          },
+          "size": {"width_m": 0.85, "height_m": 2.10},
+          "swing": "do garderoby",
+          "certainty": "ok."
+        },
+        {
+          "id": "pokoj_prawy_drzwi",
+          "type": "door",
+          "room_from": "korytarz_boczny_or_communication",
+          "room_to": "pokoj_prawy_srodkowy",
+          "geometry": {
+            "type": "line_segment",
+            "start": [10.30, 4.80],
+            "end": [10.30, 5.60]
+          },
+          "size": {"width_m": 0.85, "height_m": 2.10},
+          "swing": "do pokoju",
+          "certainty": "ok."
+        },
+        {
+          "id": "pralnia_drzwi",
+          "type": "door",
+          "room_from": "korytarz_boczny",
+          "room_to": "pralnia",
+          "geometry": {
+            "type": "line_segment",
+            "start": [9.50, 7.15],
+            "end": [9.50, 7.95]
+          },
+          "size": {"width_m": 0.85, "height_m": 2.10},
+          "swing": "do pralni",
+          "certainty": "ok."
+        }
+      ],
+      "stairs": [
+        {
+          "id": "schody_poddasze_bieg",
+          "geometry": {
+            "type": "rectangle",
+            "x0": 5.35,
+            "y0": 3.20,
+            "x1": 9.35,
+            "y1": 4.15
+          },
+          "arrival_direction": "bieg widoczny od zachodu do wschodu; strzałka na wschód",
+          "width_m": 0.90,
+          "landing": "po stronie wschodniej, łączy się z korytarzem i antresolą",
+          "certainty": "ok."
+        }
+      ],
+      "furniture": [
+        {
+          "id": "antresola_sofa",
+          "room": "antresola",
+          "geometry": {"type": "rectangle", "x0": 7.20, "y0": 0.30, "x1": 9.30, "y1": 1.20}
+        },
+        {
+          "id": "antresola_stolik",
+          "room": "antresola",
+          "geometry": {"type": "rectangle", "x0": 5.60, "y0": 1.45, "x1": 7.10, "y1": 2.20}
+        },
+        {
+          "id": "garderoba_zabudowa",
+          "room": "garderoba_poddasze",
+          "geometry": {"type": "rectangle", "x0": 10.40, "y0": 1.40, "x1": 13.90, "y1": 3.20},
+          "equipment": ["wardrobes"]
+        },
+        {
+          "id": "pokoj_lewy_lozko_strefa",
+          "room": "pokoj_lewy_gorny",
+          "geometry": {"type": "rectangle", "x0": 0.55, "y0": 1.60, "x1": 1.45, "y1": 2.85},
+          "equipment": ["bed_head_area"]
+        },
+        {
+          "id": "pokoj_lewy_dolny_lozko_strefa",
+          "room": "pokoj_lewy_dolny",
+          "geometry": {"type": "rectangle", "x0": 0.55, "y0": 7.70, "x1": 1.45, "y1": 8.60},
+          "equipment": ["bed_head_area"]
+        },
+        {
+          "id": "pokoj_prawy_lozko",
+          "room": "pokoj_prawy_srodkowy",
+          "geometry": {"type": "rectangle", "x0": 10.90, "y0": 4.20, "x1": 13.30, "y1": 5.80},
+          "equipment": ["bed"]
+        },
+        {
+          "id": "pokoj_prawy_zabudowa",
+          "room": "pokoj_prawy_srodkowy",
+          "geometry": {"type": "rectangle", "x0": 10.80, "y0": 5.90, "x1": 13.20, "y1": 6.40},
+          "equipment": ["cabinets"]
+        },
+        {
+          "id": "lazienka_poddasze_kapiel",
+          "room": "lazienka_poddasze",
+          "geometry": {"type": "rectangle", "x0": 3.30, "y0": 7.00, "x1": 4.20, "y1": 8.40},
+          "equipment": ["bathtub_or_shower_zone"]
+        },
+        {
+          "id": "lazienka_poddasze_wc_strefa",
+          "room": "lazienka_poddasze",
+          "geometry": {"type": "rectangle", "x0": 4.60, "y0": 7.80, "x1": 5.60, "y1": 8.40},
+          "equipment": ["two_wc_or_basins"]
+        },
+        {
+          "id": "lazienka_poddasze_umywalki",
+          "room": "lazienka_poddasze",
+          "geometry": {"type": "rectangle", "x0": 7.10, "y0": 6.90, "x1": 8.00, "y1": 8.20},
+          "equipment": ["washbasins"]
+        },
+        {
+          "id": "pralnia_agd",
+          "room": "pralnia",
+          "geometry": {"type": "rectangle", "x0": 9.80, "y0": 7.05, "x1": 11.90, "y1": 7.65},
+          "equipment": ["washer", "dryer"]
+        }
+      ],
+      "features": [
+        "Pustka nad salonem i antresola tworzą centralną otwartą przestrzeń.",
+        "Liczne połacie dachu; prostokąty pokoi są uproszczeniem, wysokość ścian jest zmienna.",
+        "Strych ocieplony jest oddzielną, niższą partią nad garażem/frontem.",
+        "Etykiety 140/220 cm oznaczają wysokości / połacie dachu, nie zwykłe okna ścienne.",
+        "Linie okapu i dachu mogą sięgać dalej niż konstrukcyjna ściana; nie należy traktować ich bezkrytycznie jako ścian."
+      ]
+    }
+  }
+}

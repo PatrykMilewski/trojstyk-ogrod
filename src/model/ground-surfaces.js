@@ -3,9 +3,15 @@ export function interiorGroundRings(house, neighbors) {
     .map(mesh => mesh.vertices[0].slice(0, 2));
   const floryda = neighbors.houses.find(model => model.parcel === '190')
     ?.meshes.find(mesh => mesh.id === 'ground-storey');
+  const icon191 = neighbors.houses.find(model => model.parcel === '191' && model.metadata?.model?.startsWith('Stodoła Icon'))
+    ?.meshes.filter(mesh => /^ground-wall-\d+$/.test(mesh.id));
   const minimum = floryda ? Math.min(...floryda.vertices.map(point => point[2])) : 0;
-  return [{parcel: '193', ring: icon}, ...(floryda ? [{parcel: '190', ring: floryda.vertices
-    .filter(point => Math.abs(point[2] - minimum) < 1e-6).map(point => point.slice(0, 2))}] : [])];
+  return [
+    {parcel: '193', ring: icon},
+    ...(floryda ? [{parcel: '190', ring: floryda.vertices
+      .filter(point => Math.abs(point[2] - minimum) < 1e-6).map(point => point.slice(0, 2))}] : []),
+    ...(icon191?.length ? [{parcel: '191', ring: icon191.map(mesh => mesh.vertices[0].slice(0, 2))}] : [])
+  ];
 }
 
 function groundRingContains(point, ring) {
