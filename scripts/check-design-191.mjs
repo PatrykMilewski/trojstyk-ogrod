@@ -8,7 +8,8 @@ const {addIconInterior}=await load(await read('../src/model/interior.js'));
 const {addStodola191Interior,createPergolaFabric191}=await load(await read('../src/model/stodola-191.js'));
 const {cutRoofGeometry,roofWindowOpenings,iconPlanPoint}=await load(await read('../src/model/roof-windows.js'));
 const {createWalkCollision}=await load(await read('../src/model/walk.js'));
-const {addFelicje4Model,createFelicje4Frame,FELICJE4_SPEC}=await load(await read('../src/model/felicje4.js'));
+const {addFelicje191Model,createFelicje191Frame,FELICJE_191_SPEC}=await load(await read('../src/model/felicje-191.js'));
+const {addFelicjeAdaptacja191Model}=await load(await read('../src/model/felicje-adaptacja-191.js'));
 const interiorData=JSON.parse(await read('../trzy-domy-3d/interior-data.json'));
 const stodola191InteriorData=JSON.parse(await read('../trzy-domy-3d/stodola-191-data.json'));
 const scene=new THREE.Scene();
@@ -23,7 +24,7 @@ const inside=runInNewContext(section('function inside(p,ring)','\n')+'\ninside')
 const model191=neighbors.houses.find(h=>h.parcel==='191');
 const {felicje191GroundRing,stodola191GroundRing}=runInNewContext(
  section('const stodola191GroundRing=','for(const [id,geometry] of Object.entries(neighbors.parcels)')+
- '\n({felicje191GroundRing,stodola191GroundRing})',{model191,stodola191,FELICJE4_SPEC,createFelicje4Frame});
+ '\n({felicje191GroundRing,stodola191GroundRing})',{model191,stodola191,FELICJE_191_SPEC,createFelicje191Frame});
 const driveway=neighbors.surfaces.find(item=>item.parcel==='191'&&item.kind==='driveway');
 const {stodola191DrivewayPts,yaris191StodolaPose,terrace191Mesh,terrace191StodolaMesh,terrace191StodolaRing}=runInNewContext(
  section('let driveway191FelicjeMesh=','region(plot.terrace,')+
@@ -62,7 +63,7 @@ test('Stodoła walkers pass through removed furniture and meet the replacement f
 test('design changes keep the selector, house navigation, shelter and terrace in sync',()=>{
  const group=()=>new THREE.Group();
  const model=()=>({group:group(),shellGroup:group(),roofWindowsGroup:group(),navigation:{floors:[]}});
- const felicje=addFelicje4Model({THREE,scene:new THREE.Scene(),house:model191});
+ const felicje=addFelicje191Model({THREE,scene:new THREE.Scene(),house:model191});
  const originalMaterial=new THREE.MeshStandardMaterial({color:'#c4ad98'});
  const terrace191Mesh={material:originalMaterial,visible:true};
  const terrace191StodolaMesh={visible:false};
@@ -131,7 +132,7 @@ test('Stodoła modules face SE and SW, supported by roof clear of skylights',()=
 });
 
 test('each driveway reaches its garage and road edge with room for the Yaris',()=>{
- const frame=createFelicje4Frame(model191);
+ const frame=createFelicje191Frame(model191);
  const [a,b,c,d]=driveway.geometry.coordinates[0].map(p=>frame.worldToCat(p));
  assert.ok(a[0]<9.21&&b[0]>14.21&&Math.abs(a[1]-17.50)<.001&&Math.abs(b[1]-17.50)<.001);
  assert.ok(Math.abs(b[0]-c[0])<.001&&Math.abs(a[0]-d[0])<.001);
@@ -209,7 +210,12 @@ test('switching the design cuts every map background and utility overlay to its 
 
 test('constructing Stodoła /191 uses isolated module/data and preserves /193 house & garden piers',async()=>{
  assert.equal(await read('../src/model/stodola-191.js'),await read('../trzy-domy-3d/stodola-191.js'));
+ assert.equal(await read('../src/model/felicje-191.js'),await read('../trzy-domy-3d/felicje-191.js'));
+ assert.equal(await read('../src/model/felicje-adaptacja-191.js'),await read('../trzy-domy-3d/felicje-adaptacja-191.js'));
  assert.notEqual(stodola191InteriorData,interiorData);
+ const adaptScene=new THREE.Scene();
+ const adaptModel=addFelicjeAdaptacja191Model({THREE,scene:adaptScene,house:model191});
+ assert.ok(adaptModel.shellGroup.children.length>0);
  const site=new THREE.Scene();
  const siding=new THREE.MeshStandardMaterial({color:'#343b35',side:THREE.DoubleSide});
  const piers=house.meshes.filter(part=>/^garden-pier-\d+-wall-\d+$/.test(part.id)).map(spec=>{
