@@ -218,7 +218,7 @@ function createOutdoorEquipment({THREE, addMesh, beam, box, cylinder, mat, mats,
     for(const [start,end,count] of ranges)for(let i=0;i<count;i++){
       const bw=(end-start)/count,y0=start+i*bw+.0025,y1=y0+bw-.005;
       for(const side of [-1,1]){
-        const bottom=side<0&&start>=-.4&&end<=.4?1.90:0;
+        const bottom=side>0&&start>=-.4&&end<=.4?1.90:0;
         const top=y=>2+d/2-Math.abs(y);
         const geo=new THREE.BufferGeometry(),positions=[];
         for(const x of [side*(w/2-.018),side*w/2])
@@ -6604,9 +6604,9 @@ const sharedHedge191Segs=[
    }
   }
  };
- // Ścieżka z /191 przez wejście w żywopłocie (22.89, 2.53) do strefy wspólnej + odnoga prosto do drzwi sauny
+ // Ścieżka z /191 przez wejście w żywopłocie (22.89, 2.53) do strefy wspólnej + odnoga prosto do drzwi sauny z drugiej strony
  addFlagstonePath('flagstone-191-new',[[26.64,-4.00],[27.20,-2.60],[25.35,0.40],[23.55,2.05],[22.89,2.53],[21.25,1.45]]);
- addFlagstonePath('flagstone-sauna-new',[[22.89,2.53],[23.75,3.25],[24.75,4.15],[25.25,4.72]]);
+ addFlagstonePath('flagstone-sauna-new',[[22.89,2.53],[21.95,3.85],[22.05,5.30],[22.65,6.55]]);
  const saunaObj=landscaping.objects.find(o=>o.id==='item-4'||o.kind==='sauna');
  if(saunaObj){
   if(saunaObj.center)saunaObj.center=[saunaObj.center[0]+saunaShift191[0],saunaObj.center[1]+saunaShift191[1]];
@@ -6861,11 +6861,11 @@ function saunaOpenings(g,w,d){
   }
   box(0,depth,bottom+rail,width-.11,.012,height-.11,glass,0,group).castShadow=false;
  }
- const door=new THREE.Group();door.name='sauna-entry-door';door.position.set(-w/2-.035,0,0);door.rotation.z=Math.PI/2;g.add(door);
+ const door=new THREE.Group();door.name='sauna-entry-door';door.position.set(w/2+.035,0,0);door.rotation.z=-Math.PI/2;g.add(door);
  glazedFrame(door,.8,1.85,.05,0);
  box(.27,.08,.87,.035,.045,.31,mats.wood,0,door);
  for(const z of [.91,1.14])box(.27,.053,z,.024,.035,.021,mats.frame,0,door);
- door.userData={kind:'door',widthM:.8,heightM:1.85,wall:'gable',side:'-x',faces:'podest'};
+ door.userData={kind:'door',widthM:.8,heightM:1.85,wall:'gable',side:'+x',faces:'shared'};
  const window=new THREE.Group();window.name='sauna-window';g.add(window);
  const y=d/2+.035;
  glazedFrame(window,2,1.4,.4,y);
@@ -6879,13 +6879,13 @@ for(const o of landscaping.objects){const g=localGroup(o),w=o.w,d=o.d,h=o.height
   const interior=new THREE.Group();g.add(interior);
   box(0,0,0,w-.02,d-.02,.05,mats.wood,0,interior);
   box(0,-d/2+.04,.05,w-.04,.07,1.95,mats.wood,0,interior);
-  box(w/2-.04,0,.05,.07,d-.06,1.95,mats.wood,0,interior);
+  box(-w/2+.04,0,.05,.07,d-.06,1.95,mats.wood,0,interior);
   const doorJambWidth=(d-.8)/2,windowJambWidth=(w-2)/2;
   for(const side of [-1,1]){
-   box(-w/2+.052,side*(.4+doorJambWidth/2),0,.07,doorJambWidth,2,mats.wood,0,interior);
+   box(w/2-.052,side*(.4+doorJambWidth/2),0,.07,doorJambWidth,2,mats.wood,0,interior);
    box(side*(1+windowJambWidth/2),d/2-.052,0,windowJambWidth,.07,2,mats.wood,0,interior);
   }
-  box(-w/2+.052,0,1.90,.07,.8,.10,mats.wood,0,interior);
+  box(w/2-.052,0,1.90,.07,.8,.10,mats.wood,0,interior);
   box(0,d/2-.052,0,2,.07,.4,mats.wood,0,interior);
   box(0,d/2-.052,1.8,2,.07,.2,mats.wood,0,interior);
   for(let j=0;j<5;j++){
