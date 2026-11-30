@@ -638,7 +638,7 @@ export function setupWalk({ THREE, scene, house, neighbors, camera, controls, re
     if (changed) { perspective.position.set(...motion.getState().position); view.updateLook(); }
   }
   const input = walkInput({ canvas, panel, isActive: () => active, move, look: view.look, widen: view.widen,
-    jump, togglePosture, clearSprint: motion.clearSprint, exit: () => exit() });
+    jump, togglePosture, clearSprint: () => motion.clearSprint(), exit: () => exit() });
   function tick(now) {
     frame = null; if (!active) return;
     input.tick(Math.min(.1, Math.max(0, (now - last) / 1000))); last = now; frame = requestAnimationFrame(tick);

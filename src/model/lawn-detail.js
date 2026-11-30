@@ -107,6 +107,8 @@ export function createLawnDetail(THREE,landscaping,neighbors,plot,interiorRings)
   let seed=18673;
   const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
   for (const [id,polygon] of Object.entries(neighbors.parcels)) {
+    // Preserve the existing /193 planting pattern independently of changes to the other parcels.
+    if (id === '193') seed = 427552756;
     for (const parcel of regions(polygon)) {
       const samples=[];
       // Jittered 24 cm cells give each short specimen an independent root and orientation.

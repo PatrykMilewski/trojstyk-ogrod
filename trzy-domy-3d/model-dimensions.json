@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "modelVersion": "2026-11-30.2",
+  "modelVersion": "2026-11-30.3",
   "title": "Stały rejestr wymiarów — trzy domy i trójstyk",
   "units": {
     "length": "m",
@@ -1840,12 +1840,13 @@
   "integrity": {
     "geometryBaselineCommit": "3dc4fefce08a22fc9edbc84a297002ebad27caeb",
     "inputsSha256": "ca0437e83f258d87d93345c552d690bdca762e121b162ef41d2a2671487fdf23",
-    "proceduralCodeSha256": "67aa49dcd3e617d1ae8fa9ec6cf01af2e1939443e664c60a79229124260486b8",
+    "proceduralCodeSha256": "e905728a39afc92f038f57f113b707e552a1219bda252625cbe95578b03a6b17",
     "scope": "Hash danych obejmuje granice, powierzchnie, wszystkie siatki domów i ustawienie wyposażenia. Hash kodu obejmuje proceduralne wyposażenie, rośliny, ludzi i psy; jest celowo czuły także na inne zmiany tego kodu.",
     "planSha256": "540241237e002da82936696f65dca416836a0c88eaf340b7899f8e246433c9b7",
-    "runtimeSha256": "86eceff537d2b04421bfc1518589c6784a8903fdae771166bfd197b13bdd956e"
+    "runtimeSha256": "01e41607311bc3355f8674ca5a8318c6e1aad680814443a8aa69979061ec7df5"
   },
   "revisionNotes": [
+    "Na /193 zachowano źródłowy obrys piasku i rozmieszczenie kępek trawy. Na /191 dodano furtkę w żywopłocie, podest przy wejściu do sauny oraz taras z trawertynu i pergolę przy Stodole.",
     "Przywrócono drewnianą okładzinę obu filarów przy przeszkleniu ogrodowym /193 nad cokołem 0,30 m.",
     "Na /191 można wybrać Stodołę Icon lub jedną z dwóch wersji Domu w felicjach 4 (G2), me122419a0b30c. Wymiary i odsunięcia ścian dla aktualnych domów zawiera parcel191Designs. Wspólny ogród w modelu 3D ma odrębny wariant po stronie /191.",
     "Domy /190 i /191 odbito względem rzeczywistego modelu 2026-11-16.2, bez zmiany skali.",

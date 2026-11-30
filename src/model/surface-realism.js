@@ -171,6 +171,19 @@ const surfaceProfiles = {
     surfaceMasonry(u, v, n, g, {columns: 8, rows: 12, stagger: true, joint: .030})},
   tile: {tile: [2.4, 2.4], gain: 1.14, bump: .012, roughness: .69, sample: (u, v, n, g) =>
     surfaceMasonry(u, v, n, g, {columns: 4, rows: 4, stagger: false, joint: .014})},
+  travertine: {tile: [2.4, 2.4], size: 512, gain: 1.05, bump: .015, roughness: .74, sample: (u, v, n, g) => {
+    const cols = 3, rows = 4;
+    const row = Math.floor(v * rows), shift = (row % 2) * .5;
+    const col = Math.floor((u * cols + shift) % cols);
+    const fu = surfaceUnit(u * cols + shift), fv = surfaceUnit(v * rows);
+    const j = Math.min(fu, 1 - fu) < .009 || Math.min(fv, 1 - fv) < .012;
+    const tone = surfaceHash(col, row, 43);
+    const vein = n(3, 22, 17) * .6 + n(7, 46, 59) * .4;
+    const pores = n(24, 92, 83) > .78 ? -.055 : 0;
+    const base = .82 + (tone - .5) * .09 + (vein - .5) * .11 + pores + (g - .5) * .025;
+    if (j) return [.64 + (g - .5) * .04, .22, [.98, .96, .91]];
+    return [base, .60 + (vein - .5) * .12 + pores * 2.2, [1.02, .99, .93]];
+  }},
   terrace: {tile: [1.28, 3.6], gain: 1.15, bump: .028, roughness: .86, sample: (u, v, n, g) =>
     surfaceWood(u, v, n, g, {courses: 8, joints: 2})},
   oak: {tile: [1.44, 3.6], gain: 1.13, bump: .014, roughness: .64, sample: (u, v, n, g) =>
@@ -228,7 +241,7 @@ function surfaceTexturePair(THREE, name, profile, anisotropy) {
 }
 
 const surfaceGroundProfiles = {
-  road: 'asphalt', terrace: 'terrace', entry: 'pavers', driveway: 'pavers', entryPaving: 'pavers',
+  road: 'asphalt', terrace: 'terrace', travertine: 'travertine', entry: 'pavers', driveway: 'pavers', entryPaving: 'pavers',
   conceptCanopyDeck: 'terrace', shared_boundary: 'grass', shared_path: 'pavers',
   sand: 'sand', podest: 'terrace', baza: 'terrace', gravel: 'gravel',
   paving: 'pavers', path: 'pavers', flagstone: 'stone', planting: 'planting', lawn: 'grass',
@@ -490,7 +503,7 @@ export async function applyRealisticSurfaces({THREE, scene, mats, renderer, scan
     const type = types.find(Boolean);
     if (!type) return;
     const sitePaving = type === 'fieldstone';
-    const angle = sitePaving || /^surface-(driveway|entry|terrace)$/.test(object.name) ? siteRotation : 0;
+    const angle = sitePaving || /^surface-(driveway|entry|terrace|travertine)$/.test(object.name) ? siteRotation : 0;
     const projectionType = types.find(t => t === 'facade' || t === houseCladding) ?? type;
     const metres = scans[projectionType] && scannedSurfaces[projectionType].metres;
     const tile = metres ? [metres, metres] : (surfaceProfiles[projectionType] ?? scannedSurfaces[projectionType]).tile;
