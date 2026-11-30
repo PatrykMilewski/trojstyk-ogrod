@@ -6575,12 +6575,38 @@ scene.add(createIconGraniteCurbs(THREE,plot,landscaping.lines.find(l=>l.kind==='
 // Context at the three-parcel junction is limited to the actual shared garden.
 const polyColors={shared_boundary:'#a5b58c',shared_path:'#dbd6c7',sand:'#e4d2a5',podest:'#a89173',baza:'#a89173',gravel:'#d4c5a9',paving:'#bcbdb1',path:'#d5d1c1',planting:'#6f7758',lawn:'#9db286'};
 // Strefa wspólna na części działki /191: przesunięcie sauny i granicy o 2 m w stronę drogi/wjazdu /191,
-// bez ogrodzenia za sauną (sauna stanowi ogrodzenie), reszta granicy na /191 jako żywopłot z krzewów
+// bez ogrodzenia za sauną (sauna stanowi ogrodzenie), żywopłot z wejściem 2 m od sauny do 2,5 m od /193, równolegle do /193 i do narożnika /193
 const saunaShift191=[1.36,1.46]; // +2,0 m wzdłuż granicy /190–/191 w stronę drogi /191
 const sharedHedge191Segs=[
- [[24.25,4.00],[21.73,1.29],[26.43,-3.07],[24.7321495,-4.9051331]]
+ [[24.25,4.00],[23.30,2.97]],
+ [[22.48,2.10],[21.73,1.29],[26.43,-3.07],[24.7321495,-4.9051331]]
 ];
 {
+ // Usuń stare kamienie ścieżki prowadzące do dawnej furtki i ułóż nową ścieżkę przez wejście (2 m od sauny) oraz do drzwi sauny
+ const dropStone=id=>/^flagstone-191-0(6[2-9]|7[0-6])$/.test(id)||/^flagstone-shared-0(4[6-9]|5[0-7])$/.test(id);
+ landscaping.polygons=landscaping.polygons.filter(p=>!dropStone(p.id||''));
+ const addFlagstonePath=(prefix,pts)=>{
+  let idx=0;
+  for(let j=0;j<pts.length-1;j++){
+   const [ax,ay]=pts[j],[bx,by]=pts[j+1],dx=bx-ax,dy=by-ay,L=Math.hypot(dx,dy);
+   const n=Math.max(1,Math.round(L/0.52)),nx=-dy/(L||1),ny=dx/(L||1);
+   for(let i=0;i<n;i++){
+    const t=(i+0.5)/n,side=(idx%2?1:-1)*0.14;
+    const cx=ax+dx*t+nx*side,cy=ay+dy*t+ny*side;
+    const ang=Math.atan2(dy,dx)+((idx%3)-1)*0.12,rx=0.21,ry=0.16;
+    const ring=[];
+    for(let k=0;k<8;k++){
+     const a=k*Math.PI/4,lx=Math.cos(a)*rx,ly=Math.sin(a)*ry;
+     ring.push([cx+lx*Math.cos(ang)-ly*Math.sin(ang),cy+lx*Math.sin(ang)+ly*Math.cos(ang)]);
+    }
+    ring.push(ring[0]);
+    landscaping.polygons.push({id:`${prefix}-${++idx}`,kind:'flagstone',z:0.012,ring});
+   }
+  }
+ };
+ // Ścieżka z /191 przez wejście w żywopłocie (22.89, 2.53) do strefy wspólnej + odnoga prosto do drzwi sauny
+ addFlagstonePath('flagstone-191-new',[[26.64,-4.00],[27.20,-2.60],[25.35,0.40],[23.55,2.05],[22.89,2.53],[21.25,1.45]]);
+ addFlagstonePath('flagstone-sauna-new',[[22.89,2.53],[23.75,3.25],[24.75,4.15],[25.25,4.72]]);
  const saunaObj=landscaping.objects.find(o=>o.id==='item-4'||o.kind==='sauna');
  if(saunaObj){
   if(saunaObj.center)saunaObj.center=[saunaObj.center[0]+saunaShift191[0],saunaObj.center[1]+saunaShift191[1]];
