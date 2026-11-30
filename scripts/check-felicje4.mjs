@@ -1,21 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { html, load, neighbors, read, THREE } from './model-191-fixture.mjs';
 
-const html = await readFile(new URL('../trzy-domy-3d/index.html', import.meta.url), 'utf8');
-const imports = JSON.parse(html.split('<script type="importmap">')[1].split('</script>')[0]).imports;
-const core = Buffer.from(imports.three.split(',')[1], 'base64').toString('utf8').replaceAll("'three/core'", `'${imports['three/core']}'`);
-const THREE = await import(`data:text/javascript;base64,${Buffer.from(core).toString('base64')}`);
-
-const f4Source = await readFile(new URL('../src/model/felicje4.js', import.meta.url), 'utf8');
+const f4Source = await read('../src/model/felicje4.js');
 assert(html.includes(f4Source.replaceAll('export ', '')), 'felicje4.js source must match the published runtime in trzy-domy-3d/index.html');
-const { FELICJE4_SPEC, createFelicje4RoofMath, addFelicje4Model } = await import(`data:text/javascript;base64,${Buffer.from(f4Source).toString('base64')}`);
-const walkSource = await readFile(new URL('../src/model/walk.js', import.meta.url), 'utf8');
-const { createWalkCollision, createWalkMotion } = await import(`data:text/javascript;base64,${Buffer.from(walkSource).toString('base64')}`);
-
-const marker = 'const [source,garden,house,neighbors]=';
-const start = html.indexOf(marker) + marker.length;
-const [, , , neighbors] = JSON.parse(html.slice(start, html.indexOf(';\nconst landscaping=', start)));
+const { FELICJE4_SPEC, createFelicje4RoofMath, addFelicje4Model } = await load(f4Source);
+const { createWalkCollision, createWalkMotion } = await load(await read('../src/model/walk.js'));
 const model191 = neighbors.houses.find((h) => h.parcel === '191');
 
 test('Dom w Felicjach 4 (G2) — wymiary katalogowe i geometria dachu 40°', () => {
@@ -151,4 +141,86 @@ test('Dom w Felicjach 4 — wariant adaptacji stodołowej (dach bezokapowy na r�
   assert.ok(adapt.shellGroup.children.some((m) => m.name.startsWith('seam-')), 'Brak rąbków stojących blachy');
   assert.equal(adapt.shellGroup.children.filter((m) => m.name.startsWith('felicje-191-chimney-fireplace')).length, 1);
   assert.equal(adapt.shellGroup.children.filter((m) => /chimney-(vent|boiler)/.test(m.name)).length, 0);
+});
+
+for (const variant of ['catalogue', 'stodola-adapt']) {
+  test(`Felicje (${variant}) — clear skylight openings and supported photovoltaic modules`, () => {
+    const scene = new THREE.Group();
+    const model = addFelicje4Model({ THREE, scene, house: model191, variant });
+    scene.updateMatrixWorld(true);
+    const shell = model.shellGroup.children;
+    const roofFaces = shell.filter(m => m.name.startsWith('roof-'));
+    const lining = model.interiorGroup.children.filter(m => m.userData.kind === 'roof-lining');
+    const seams = shell.filter(m => m.name.startsWith('seam-'));
+    const ray = new THREE.Raycaster(new THREE.Vector3(), new THREE.Vector3(0, 0, -1));
+    const rayAt = (x, y, meshes) => {
+      const [wx, wy] = model.frame.toWorld(x, y);
+      ray.ray.origin.set(wx, wy, model.roof.zMainRidgeOut + 1);
+      return ray.intersectObjects(meshes, false);
+    };
+    const catBounds = mesh => {
+      const p = mesh.geometry.attributes.position;
+      const corners = Array.from({ length: p.count }, (_, i) => model.frame.worldToCat([p.getX(i), p.getY(i)]));
+      const xs = corners.map(c => c[0]), ys = corners.map(c => c[1]);
+      return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+    };
+    const windows = model.roofWindowsGroup.children.filter(m => m.userData.kind === 'roof-window');
+    assert.equal(windows.length, 5);
+    for (const window of windows) {
+      const { x0, x1, y0, y1 } = catBounds(window);
+      for (const xf of [0.12, 0.5, 0.88]) {
+        for (const yf of [0.12, 0.5, 0.88]) {
+          const x = x0 + (x1 - x0) * xf, y = y0 + (y1 - y0) * yf;
+          assert.ok(rayAt(x, y, [window]).length, window.name);
+          assert.equal(rayAt(x, y, [...roofFaces, ...lining]).length, 0, window.name);
+        }
+      }
+      for (const x of [x0 - 0.10, x1 + 0.10]) {
+        assert.ok(rayAt(x, (y0 + y1) / 2, roofFaces).length, window.name);
+        assert.ok(rayAt(x, (y0 + y1) / 2, lining).length, window.name);
+      }
+      for (const seam of seams) {
+        const rib = catBounds(seam);
+        assert.ok(rib.x1 <= x0 + 1e-4 || rib.x0 >= x1 - 1e-4 ||
+          rib.y1 <= y0 + 1e-4 || rib.y0 >= y1 - 1e-4, `${seam.name} crosses ${window.name}`);
+      }
+    }
+
+    for (const [id, face, count] of [
+      ['sw-', 'roof-main-north', 10], ['se-gar-', 'roof-garage-west', 4], ['se-sal-', 'roof-salon-west', 3],
+    ]) {
+      const panels = shell.filter(m => m.name.startsWith('felicje4-pv-' + id) && m.name.endsWith('-frame'));
+      assert.equal(panels.length, count);
+      for (const panel of panels) {
+        const { x0, x1, y0, y1 } = catBounds(panel);
+        const xs = [x0, x1, model.roof.salonRidgeX, model.roof.garageRidgeX].filter(x => x >= x0 && x <= x1);
+        for (const x of xs) {
+          for (const y of [y0, y1]) {
+            assert.equal(rayAt(x, y, roofFaces)[0]?.object.name, face, panel.name);
+          }
+        }
+      }
+    }
+  });
+}
+
+test('Otwory elewacji pozostają widoczne, a ściana nad drzwiami zatrzymuje spacer', () => {
+  for (const variant of ['catalogue', 'stodola-adapt']) {
+    const scene = new THREE.Group();
+    const model = addFelicje4Model({ THREE, scene, house: model191, variant });
+    const eyeZ = model.roof.zG + 1.6;
+    const fromCat = (x, y) => new THREE.Vector3(...model.frame.toWorld(x, y), eyeZ);
+    const rayTo = (eye, target) => new THREE.Raycaster(eye, target.clone().sub(eye).normalize(), 0, eye.distanceTo(target));
+    model.updateHallDoors(fromCat(15.6, 7.775));
+    scene.updateMatrixWorld(true);
+    const shell = model.shellGroup.children;
+    assert.equal(rayTo(fromCat(16, 7.775), fromCat(14.8, 7.775)).intersectObjects(shell).length, 0, variant);
+    const sidelight = rayTo(fromCat(6.77, 12.5), fromCat(6.77, 11.8)).intersectObjects(shell);
+    assert.ok(sidelight.length && sidelight.every(hit => hit.object.name === 'felicje-191-entry-sidelight-glass'), variant);
+
+    const atHeight = z => createWalkCollision(model.navigation.obstacles.filter(w => w.minZ < z && w.maxZ > z));
+    const entry = model.frame.toWorld(7.47, 12.03);
+    assert.equal(atHeight(eyeZ).blocked(entry), false);
+    assert.equal(atHeight(model.roof.zG + 2.4).blocked(entry), true);
+  }
 });

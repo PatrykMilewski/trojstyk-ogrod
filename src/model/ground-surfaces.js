@@ -31,9 +31,9 @@ export function groundSurfaceGeometry(THREE, {ring, holes = [], exclusions = []}
   return new THREE.ShapeGeometry(shape);
 }
 
-export function mapGroundGeometry(THREE, bounds, exclusions = []) {
+export function mapGroundGeometry(THREE, bounds, exclusions = [], parcelRing) {
   const [left, bottom, right, top] = bounds;
-  const geometry = groundSurfaceGeometry(THREE, {ring: [[left,bottom],[right,bottom],[right,top],[left,top]], exclusions});
+  const geometry = groundSurfaceGeometry(THREE, {ring: parcelRing ?? [[left,bottom],[right,bottom],[right,top],[left,top]], exclusions});
   const positions = geometry.getAttribute('position'), uv = geometry.getAttribute('uv');
   for (let i = 0; i < positions.count; i++) uv.setXY(i,
     (positions.getX(i) - left) / (right - left), (positions.getY(i) - bottom) / (top - bottom));

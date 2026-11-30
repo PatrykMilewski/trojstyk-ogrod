@@ -68,12 +68,12 @@ function plainMapGround(THREE, scene, geometry) {
   return ground;
 }
 
-async function setupMapLayers({THREE, scene, requestDraw, container, camera, controls, data, terrain, groundExclusions = [], onChange = () => {}}) {
+async function setupMapLayers({THREE, scene, requestDraw, container, camera, controls, data, terrain, groundExclusions = [], designParcel, onChange = () => {}}) {
   const geometries = new Map();
   function geometryAt(bounds) {
     const key = bounds.join(',');
     if (!geometries.has(key)) {
-      const flat = mapGroundGeometry(THREE,bounds,groundExclusions);
+      const flat = mapGroundGeometry(THREE,bounds,designParcel ? [...groundExclusions,designParcel] : groundExclusions);
       const surface = terrain ? terrain.drape(flat) : flat;
       if (terrain) flat.dispose();
       geometries.set(key,surface);
@@ -89,6 +89,31 @@ async function setupMapLayers({THREE, scene, requestDraw, container, camera, con
   ]);
   const boundary = utilityCircle(THREE, scene, data.utilityCenter, data.utilityRadiusM, terrain);
   const plain = plainMapGround(THREE, scene, geometryAt(data.orthoBounds));
+  // Keep the large terrain rasters shared. Only the parcel patch changes with the house.
+  const patches = designParcel ? [
+    [plain,data.orthoBounds],[ortho,data.orthoBounds],[height,terrain?.bounds ?? data.heightBounds ?? data.orthoBounds],
+    [water,data.utilityBounds],[electricity,data.utilityBounds]
+  ].map(([parent,bounds])=>{
+    const patch=new THREE.Mesh(parent.geometry,parent.material);
+    patch.visible=false;
+    patch.name='design-parcel-map';patch.receiveShadow=parent.receiveShadow;
+    parent.add(patch);
+    return {patch,bounds};
+  }) : [];
+  const parcelGeometries=new Map();
+  function setParcelFootprint(footprint){
+    if(!parcelGeometries.has(footprint))parcelGeometries.set(footprint,new Map());
+    const byBounds=parcelGeometries.get(footprint);
+    for(const {patch,bounds} of patches){
+      const key=bounds.join(',');
+      if(!byBounds.has(key)){
+        const flat=mapGroundGeometry(THREE,bounds,[footprint],designParcel);
+        byBounds.set(key,terrain ? terrain.drape(flat) : flat);
+        if(terrain)flat.dispose();
+      }
+      patch.geometry=byBounds.get(key);patch.visible=true;
+    }
+  }
   let state, syncControls;
   function apply(next) {
     state = {...state,...next}; next=state;
@@ -113,5 +138,5 @@ async function setupMapLayers({THREE, scene, requestDraw, container, camera, con
   }
   const metadata = terrain ? {...data,heightRangeLabel: terrain.range.map(v=>v.toFixed(2)).join('–')+' m n.p.m. · PL-EVRF2007-NH'} : data;
   syncControls = mapControls(container, apply, focus, metadata);
-  return {getState: () => ({...state}), setState: apply, focus, meshes: {ortho,height,water,electricity,boundary,plain}};
+  return {getState: () => ({...state}), setState: apply, setParcelFootprint, focus, meshes: {ortho,height,water,electricity,boundary,plain}};
 }

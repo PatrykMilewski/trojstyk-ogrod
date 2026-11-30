@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "modelVersion": "2026-11-29.1",
+  "modelVersion": "2026-11-30.2",
   "title": "Stały rejestr wymiarów — trzy domy i trójstyk",
   "units": {
     "length": "m",
@@ -24,11 +24,13 @@
     "Zboże: 0,8–1 m wysokości, na polach wyznaczonych orientacyjnie z ortofotomapy; bez dróg i zabudowy. Nie oznacza rzeczywistego stanu upraw.",
     "Pięć drzew przy /41: 11, 10,5, 10, 9 i 9 m. Wysokości przyjęte według użytkownika; pozycje i korony orientacyjne na podstawie zdjęcia lotniczego.",
     "Odtwarzanie słońca domyślnie 1 godzina na 3 sekundy, regulacja 1–15 sekund. Rozpoczęcie sterowania cieniem przełącza podkład na brak mapy.",
-    "Układ wspólnego ogrodu zsynchronizowany z dokładnym plikiem moj-ogrod (1).json. Zachowano ostrzeżenie o piasku poza płotem (około 0,23 m²); geometria nie jest automatycznie przycinana."
+    "Układ wspólnego ogrodu zsynchronizowany z dokładnym plikiem moj-ogrod (1).json. Zachowano ostrzeżenie o piasku poza płotem (około 0,23 m²); geometria nie jest automatycznie przycinana.",
+    "Na /193 zabudowa pięciostanowiskowa na wzór Konstal ma korpus 3,25 × 0,80 m, pokrycie 3,31 × 0,86 m i wysokość 1,25 m. Cztery pojemniki 120 l i wolne stanowisko mają niezależne klapy od ogrodu oraz zamykane drzwiczki od drogi. Zamknięte fronty stoją w linii ogrodzenia. Otwarte skrzydła sięgają 0,60 m nad drogę na działce 775/133. Obie komory kompostownika 1,20 × 0,64 m są dostępne z kamiennego chodnika między zabudową a furtką. Tył skrzyni dzieli około 5 cm od desek istniejącego płotu."
   ],
   "sources": {
     "catalogue-193": "https://projektstodola.pl/produkt/projekt-stodola-icon/",
     "catalogue-190": "https://www.mgprojekt.com.pl/willa-floryda-6",
+    "felicje4-191": "https://www.archon.pl/projekty-domow/projekt-dom-w-felicjach-4-g2-me122419a0b30c",
     "catalogue-191": "https://www.archon.pl/projekty-domow/projekt-dom-w-felicjach-6-g2-mcf528419ecef9",
     "shared-plan": "https://patrykmilewski.github.io/trojstyk-ogrod/",
     "model": "Uzgodniona koncepcja 3D: pomiar geometrii i parametry renderera, 16.11.2026.",
@@ -91,8 +93,8 @@
     },
     {
       "parcel": "191",
-      "name": "Dom w felicjach 6 (G2) — wariant domyślny; alternatywnie Stodoła Icon z działki 193",
-      "source": "catalogue-191 (wariant domyślny); catalogue-193 (wariant Stodoła)",
+      "name": "Dom w felicjach 6 (G2) — geometria referencyjna do ustawienia domu /191",
+      "source": "catalogue-191",
       "catalogueEnvelopeM": {
         "width": 15.3,
         "depth": 16.94
@@ -100,6 +102,53 @@
       "modelMinZM": 0.15,
       "modelMaxZM": 8.45,
       "heightBasis": "Wysokość faktycznych wierzchołków modelu nad jego poziomem Z=0, nie automatyczne doliczenie cokołu."
+    }
+  ],
+  "parcel191Designs": [
+    {
+      "id": "stodola",
+      "name": "Stodoła Icon (domyślnie)",
+      "source": "catalogue-193",
+      "catalogueEnvelopeM": {
+        "width": 14.64,
+        "depth": 18.13
+      },
+      "modelMaxZM": 8.3,
+      "wallSetbacksM": {
+        "southeast": 12.465646,
+        "northwest": 5.777025,
+        "road": 5.26011
+      }
+    },
+    {
+      "id": "felicje",
+      "name": "Dom w felicjach 4 (G2) z pompą ciepła i rekuperacją",
+      "source": "felicje4-191",
+      "catalogueEnvelopeM": {
+        "width": 15.4,
+        "depth": 17.5
+      },
+      "modelMaxZM": 8.893526,
+      "wallSetbacksM": {
+        "southeast": 13.461588,
+        "northwest": 4,
+        "road": 5
+      }
+    },
+    {
+      "id": "felicje-adaptacja",
+      "name": "Dom w felicjach 4 (G2) — adaptacja bezokapowa",
+      "source": "felicje4-191",
+      "catalogueEnvelopeM": {
+        "width": 15.4,
+        "depth": 17.5
+      },
+      "modelMaxZM": 8.893526,
+      "wallSetbacksM": {
+        "southeast": 13.461588,
+        "northwest": 4,
+        "road": 5
+      }
     }
   ],
   "objects": [
@@ -1780,17 +1829,25 @@
       ]
     }
   },
+  "sharedGardenVariant191": {
+    "areaM2": 155.830758,
+    "saunaTranslationM": [
+      1.36,
+      1.46
+    ]
+  },
   "sharedAreaM2": 156.18903025919093,
   "integrity": {
     "geometryBaselineCommit": "3dc4fefce08a22fc9edbc84a297002ebad27caeb",
-    "inputsSha256": "6046ffe65e14c1ca9675a586aa9bd1ef0dc1998925b335a6df3447663ba324b1",
-    "proceduralCodeSha256": "d17753fa98b201f14f031195a5fc7bcad978a5eab7054358cfab26c37fd45458",
+    "inputsSha256": "ca0437e83f258d87d93345c552d690bdca762e121b162ef41d2a2671487fdf23",
+    "proceduralCodeSha256": "67aa49dcd3e617d1ae8fa9ec6cf01af2e1939443e664c60a79229124260486b8",
     "scope": "Hash danych obejmuje granice, powierzchnie, wszystkie siatki domów i ustawienie wyposażenia. Hash kodu obejmuje proceduralne wyposażenie, rośliny, ludzi i psy; jest celowo czuły także na inne zmiany tego kodu.",
     "planSha256": "540241237e002da82936696f65dca416836a0c88eaf340b7899f8e246433c9b7",
-    "runtimeSha256": "8066f94fa866097c7b7f6dde7b77fb052c583512e94f1a548cbad69cf77de83a"
+    "runtimeSha256": "86eceff537d2b04421bfc1518589c6784a8903fdae771166bfd197b13bdd956e"
   },
   "revisionNotes": [
-    "Dom w Felicjach /191: wycięte otwory okienne w ścianach (szyby widoczne z obu stron), wnętrze parteru i poddasza wg rzutów Archon (m2c12360405540): ścianki, strop, schody, meble, nawigacja spaceru; obrys budynku, granice i powierzchnie działek bez zmian.",
+    "Przywrócono drewnianą okładzinę obu filarów przy przeszkleniu ogrodowym /193 nad cokołem 0,30 m.",
+    "Na /191 można wybrać Stodołę Icon lub jedną z dwóch wersji Domu w felicjach 4 (G2), me122419a0b30c. Wymiary i odsunięcia ścian dla aktualnych domów zawiera parcel191Designs. Wspólny ogród w modelu 3D ma odrębny wariant po stronie /191.",
     "Domy /190 i /191 odbito względem rzeczywistego modelu 2026-11-16.2, bez zmiany skali.",
     "Środek /191 przesunięto o 3,320441 m na zachód i 3,084201 m na północ siatki EPSG:2177; rzeczywiste minimum od SE wynosi 13,598287 m, wymagane minimum 10,5 m.",
     "Odbicie /190 zmienia stronę garażu przy zachowaniu skrajnego położenia. Oba garaże nadal mają wjazd od dotychczasowej drogi.",
@@ -2663,6 +2720,24 @@
       "height": 1.7
     }
   },
+  "parcel191Vehicles": [
+    {
+      "name": "Tesla Model 3 · garaż /191",
+      "dimensionsM": [
+        4.69,
+        2.18396,
+        1.40746
+      ]
+    },
+    {
+      "name": "Toyota Yaris Mk3 · podjazd /191",
+      "dimensionsM": [
+        3.95,
+        2.07557,
+        1.67812
+      ]
+    }
+  ],
   "carPlacements": [
     {
       "id": "car-190-0",

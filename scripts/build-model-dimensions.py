@@ -40,9 +40,11 @@ def context_building_rows(buildings):
     return rows
 
 
+visible_houses = [h for h in registry['houses'] if h['parcel'] != '191']
+visible_houses.extend(dict(h, parcel='191') for h in registry['parcel191Designs'])
 content = section('Domy', table(['Działka / projekt', 'Gabaryt katalogowy W × D (m)', 'Najwyższy punkt modelu Z (m)'], [
     [f"/{h['parcel']} · {h['name']}", dimensions(h['catalogueEnvelopeM'].values()), number(h['modelMaxZM'])]
-    for h in registry['houses']]))
+    for h in visible_houses]))
 content += section('Kontekst z Geoportalu — budynek /41', '<p>Obrys z powiatowej EGiB; dokładność położenia nie została podana przez usługę. Źródło nie zawiera wysokości ani liczby kondygnacji. Elewacja, balkony i kominy są poglądowe według zdjęć.</p>' + table(
     ['Element', 'Wymiar / wartość', 'Podstawa'], context_building_rows(registry['contextBuildings'])))
 content += section('Dodatkowe działki i droga /133', '<p>W stanie bazowym /192 jest niezabudowana. Warstwa „Przyszła zabudowa” pokazuje proponowaną stodołę przy /133. Droga ma pełny urzędowy obrys, bez buforowania i poszerzania; jest to działka drogowa, nie deklaracja szerokości jezdni.</p>' + table(
@@ -69,12 +71,13 @@ if 'woodyPlanting' in registry:
         'Udział nasadzeń w tabeli uwzględnia te wyłączenia.</p>'
         + '<p><a href="plan-kontrolny.svg">Rzut nasadzeń</a> · <a href="woodland-plan.json">Obrysy i bilans (JSON)</a> · '
         '<a href="https://bip.zukowo.pl/api/files/108363#page=3">Uchwała XLV/781/2002, pkt 1.4 lit. a</a></p>')
-content += section('Aktualny układ wspólnego ogrodu', '<p>Źródło: dokładny plik moj-ogrod (1).json, wspólny dla konfiguratora 2D i modelu 3D. Zachowano około 0,23 m² piasku poza płotem; układ nie jest automatycznie poprawiany.</p>' + table(
+content += section('Aktualny układ wspólnego ogrodu', '<p>Układ źródłowy edytora 2D pochodzi z pliku moj-ogrod (1).json. Wariant 3D na /191 przesuwa saunę z podestem o 2 m, zmienia obrys piasku i zastępuje część płotu żywopłotem.</p>' + table(
     ['Parametr', 'Wartość'], [
-        ['Powierzchnia wspólna (m²)', number(registry['sharedAreaM2'])],
-        ['Rezerwa przejścia w ogrodzie wspólnym (m²)', number(registry['sharedLayout']['sourceMetrics']['walkwayArea'])],
-        ['Długość stałego płotu (m)', number(registry['sharedLayout']['sourceMetrics']['fenceLength'])],
-        ['Furtki', '3 × 1,2 m'],
+        ['Powierzchnia wspólna w 3D (m²)', number(registry['sharedGardenVariant191']['areaM2'])],
+        ['Powierzchnia wspólna w układzie 2D (m²)', number(registry['sharedAreaM2'])],
+        ['Rezerwa przejścia w układzie 2D (m²)', number(registry['sharedLayout']['sourceMetrics']['walkwayArea'])],
+        ['Długość stałego płotu w układzie 2D (m)', number(registry['sharedLayout']['sourceMetrics']['fenceLength'])],
+        ['Furtki w 3D', '2 × 1,2 m + przejście w żywopłocie /191'],
         ['Piasek — gabaryt przed zaokrągleniem (m)', '10 × 6,5']]))
 content += section('Wyposażenie — rzut i pełny model', '<p>Rzut nie obejmuje wystających detali. Gabaryt 3D obejmuje np. parapet, uchwyty i siatkę; jest mierzony w osiach obiektu, po usunięciu jego obrotu na działce.</p>' + table(
     ['Obiekt / działka', 'Rzut W × D (m)', 'Pełny model W × D × H (m)', 'Podstawa wymiaru'], [
@@ -82,7 +85,7 @@ content += section('Wyposażenie — rzut i pełny model', '<p>Rzut nie obejmuje
         for o in registry['objects']]))
 content += section('Detale i przyjęte wymiary', table(['Element', 'Wymiary / parametry', 'Podstawa'], [
     [d['name'], '; '.join(f'{label}: {number(value)}' for label, value in zip(d['labels'], d['values'])), d['source']]
-    for d in registry['details']]))
+    for d in registry['details'] if d['id'] not in {'pergola-191', 'rooflights-191'}]))
 content += '<div id="oczyszczalnia"></div>' + section('Instalacje /193', '''
 <p>Wybierz „Widoki i sterowanie” → „Instalacje”, a następnie układ i kondygnację. Zbiornik BioDisc i tunele zajmują zakątek przy garażu. Zbiornik w pasie między domem a działką /190 ma przelew do dwóch grup skrzynek pod trawnikiem. Dwa zachodnie spusty mają odrębny odbiornik w zagłębionej rabacie przy garażu. W zwykłym widoku można odnaleźć pokrywę zbiornika, studzienkę rozdzielczą i dwie niskie wywiewki. Włączenie „Opisów” pokazuje odcinki do najbliższej granicy. Kliknięcie opisu zbiornika prowadzi do podstawy pomiaru i przepisów. W widoku instalacji można prześledzić drogę wody i ścieków pod ziemią.</p>
 <p><strong>Co się stanie, gdy powstanie kanalizacja?</strong> Jeżeli przed budową dostępnej sieci na działce działa już legalnie wykonana przydomowa oczyszczalnia spełniająca wymagania odrębnych przepisów, art. 5 ust. 1 pkt 2 zwalnia nieruchomość z obowiązku późniejszego przyłączenia. Przy szczelnym szambie zmiana planu 05029z przewiduje po wykonaniu sieci likwidację zbiornika i podłączenie budynku. <a href="https://eli.gov.pl/api/acts/DU/2025/733/text/U/D20250733Lj.pdf">Ustawa o utrzymaniu czystości i porządku w gminach</a> · <a href="https://bip.zukowo.pl/api/files/108360">Uchwała IV/52/2006, § 1 ust. 2</a>.</p>
@@ -121,7 +124,8 @@ content += table(['Układ', 'Rozwiązanie koncepcyjne'], [
 ]) + '<p>Dla rur 16 × 2 mm KAN-therm podaje orientacyjną granicę 100 m, a Prandelli dla swojego systemu 120 m. O doborze decydują także wymagany przepływ oraz strata ciśnienia w pętli i jej armaturze. <a href="https://res.kan-therm.com/kan/upload/poradnik-OP-EN-01-2015.pdf">Poradnik KAN-therm</a> · <a href="https://prandelli.pl/wp-content/uploads/2020/12/poradnik_ogrzewanie_podlogowe_09_2018-1.pdf">Prandelli, rozdz. 4.2</a>.</p><p><a href="https://schlosser.com.pl/jak-dobrac-rozdzielacz-do-instalacji-ogrzewania-podlogowego/">Dobór i lokalizacja rozdzielaczy, Schlösser</a> · <a href="https://res.kan-therm.com/kan/upload/poradnik-ogrzewanie-podlogowe.pdf">Obliczenia hydrauliczne obwodów, KAN-therm, rozdz. 6.2</a></p><p><a href="https://akmel.eu/produkty/1093-magazyn-energii-must-20-kwh-lp16-48410">Dane magazynu MUST LP16-48410</a> · <a href="https://galeco.pl/produkty/systemy-rynnowe/system-rynnowy-galeco-bezokapowy/">System bezokapowy Galeco</a> · <a href="https://www.graf.info/fileadmin/Files_All_General/Documents/Dimension_drawing/EBA_Ecobloc_Inspect_420.pdf#page=24">Instrukcja GRAF EcoBloc Inspect 420, pkt 5–7</a> · <a href="https://www.graf.info/fileadmin/Files_All_General/Documents/Dimension_drawing/Massskizze_EcoBloc_420.pdf">Wymiary przyłączy GRAF 402000</a> · <a href="https://klimada2.ios.gov.pl/zaloz-ogrod-deszczowy/">Ogród deszczowy w gruncie, IOŚ-PIB</a> · <a href="https://www.dabpumps.com/en/products/submersible-pumps-and-motors/submersible-pumps/Divertron">Przykład pompy ciśnieniowej do deszczówki</a></p>'
 content += section('Samochody w skali', table(['Pojazd / miejsce', 'Długość × szerokość × wysokość (m)'], [
     [c['id']+' · '+c['location'].replace('driveway-','podjazd /').replace('road-133','droga /133'),
-     dimensions([c['measuredLength'],c['measuredWidth'],c['measuredHeight']])] for c in registry['cars']]))
+     dimensions([c['measuredLength'],c['measuredWidth'],c['measuredHeight']])] for c in registry['cars'] if c['location'] != 'driveway-191'] + [
+    [c['name'], dimensions(c['dimensionsM'])] for c in registry['parcel191Vehicles']]))
 solar = registry['solarSimulation']
 content += section('Symulacja słońca i mapy', '<p>Pozycja słońca dla wybranej daty i godziny lokalnej. Cienie zależą od geometrii modelu; ogród deszczowy i jego przelew mają odrębnie wymodelowane obniżenia. Ortofotomapa zawiera własne, utrwalone cienie. Warstwa NMT pokazuje wysokości barwami i nie zmienia poziomu budynków.</p>' + table(
     ['Parametr', 'Wartość'], [
@@ -144,7 +148,7 @@ content += section('Spacer i widoczność', table(['Parametr', 'Wartość'], [
     ['Promień kolizji', number(registry['navigation']['walkCollisionRadiusM'])+' m'],
     ['Prędkość chodu / sprintu', number(registry['navigation']['walkSpeedMPerSecond'])+' / '+number(registry['navigation']['sprintSpeedMPerSecond'])+' m/s'],
     ['Skok — maksymalne podniesienie oczu', number(registry['navigation']['jumpApexM'])+' m ponad poziom 1,70 m'],
-    ['Przeszkody', 'Bryły sąsiednich budynków, domy /191 i /41 oraz ściany wnętrz /190 i /193; przejścia drzwiowe i schody obu wnętrz dostępne. Przez płoty można przechodzić'],
+    ['Przeszkody', 'Bryły sąsiednich budynków, dom /41 i ściany wnętrz na /190, /191 i /193. Drzwi i schody pozwalają zwiedzić każdą z trzech działek. Przez płoty można przechodzić'],
     ['Cienie płotu', 'Ciągły panel odpowiadający przebiegowi płotu, bez cieni pojedynczych desek'],
     ['Regulacja cieni', '0–100%; daty przesileń i równonocy dla wybranego roku, przybliżone']]))
 if 'interior' in registry:
@@ -213,7 +217,7 @@ if 'florydaInterior' in registry:
         ['Podłoga piętra', '3,35 m'], ['Wysokość parteru / piętra', '3,00 / 2,70 m'],
         ['Schody', '12 + 6 podniesień; spocznik +2,23 m; stopnica 0,27 m'], ['Sterowanie', 'Widoki i sterowanie → Wnętrze /190']]) + '<p><a href="floryda-interior-data.json">Współrzędne, wymiary, meble i źródła /190</a></p>')
 if 'roofWindows' in registry:
-    content += section('Przeszklenie salonu i okna dachowe', '<p>Górne przeszklenie /193 cofnięto o 1,10 m do dolnych szyb, zachowując jego kształt i zewnętrzny obrys szczytu. Pas między szybami jest płaski: lico na wspólnej płaszczyźnie szyb, grubość 0,12 m za nią, wysokość 2,35–3,20 m. Krawędź stropu jest schowana 0,18 m wewnątrz ściany, aby nie pokrywała się z elewacją. Wycięcia przechodzą przez pokrycie dachu i wewnętrzną okładzinę /193; szyby przepuszczają bezpośrednie światło, ramy rzucają cień.</p>' + table(['Okno', 'Działka', 'Szerokość × długość po połaci (m)'], [[w['id'], '/'+w['parcel'], number(w['widthM'])+' × '+number(w['heightM'])] for w in registry['roofWindows']['openings']]) + '<p>Na /193 numery okien odpowiadają pomieszczeniom na rzucie poddasza. W pokoju 1.3 są trzy okna w rzędzie. Połać nad salonem jest pełna. Wymiary szyb i ich środki to przybliżenia modelowe.</p>')
+    content += section('Przeszklenie salonu i okna dachowe', '<p>Górne przeszklenie /193 cofnięto o 1,10 m do dolnych szyb, zachowując jego kształt i zewnętrzny obrys szczytu. Pas między szybami jest płaski: lico na wspólnej płaszczyźnie szyb, grubość 0,12 m za nią, wysokość 2,35–3,20 m. Krawędź stropu jest schowana 0,18 m wewnątrz ściany, aby nie pokrywała się z elewacją. Wycięcia przechodzą przez pokrycie dachu i wewnętrzną okładzinę /193; szyby przepuszczają bezpośrednie światło, ramy rzucają cień.</p>' + table(['Okno', 'Działka', 'Szerokość × długość po połaci (m)'], [[w['id'], '/'+w['parcel'], number(w['widthM'])+' × '+number(w['heightM'])] for w in registry['roofWindows']['openings'] if w['parcel'] == '193']) + '<p>Na /193 numery okien odpowiadają pomieszczeniom na rzucie poddasza. W pokoju 1.3 są trzy okna w rzędzie. Połać nad salonem jest pełna. Wymiary szyb i ich środki to przybliżenia modelowe.</p>')
 content += section('Ludzie i psy w skali', table(['Osoba', 'Wzrost (m)'], [
     [p['id'], number(p['heightM'])] for p in registry['people']]) + table(
     ['Pies / działka', 'Wysokość w kłębie (m)', 'Długość samego tułowia (m)'], [
@@ -227,8 +231,9 @@ content += section('Odsunięcia projektowanych domów /190, /191 i /193', table(
     ['/190 od ukośnej krawędzi drogi — rezerwa', number(registry['placementPins']['190']['northeastPlacement']['activeSetbacks'][1]['actualM'])],
     ['/190 — maksymalne dalsze przesunięcie środka ku NE', number(registry['placementPins']['190']['northeastPlacement']['maximumTranslationM'])],
     ['/191 od SE — wymagane minimum', number(registry['clearances']['parcel191SoutheastM'])],
-    ['/191 od SE — rzeczywiste minimum w modelu', number(registry['clearances']['actualParcel191SoutheastM'])],
-    ['/191 od NW — rzeczywiste odsunięcie w modelu', number(registry['clearances']['parcel191NorthwestM'])]]))
+]) + table(['Dom /191', 'Ściana od SE (m)', 'Ściana od NW (m)', 'Ściana od drogi (m)'], [
+    [h['name'], *[number(h['wallSetbacksM'][edge]) for edge in ('southeast', 'northwest', 'road')]]
+    for h in registry['parcel191Designs']]))
 surroundings = registry['surroundingVegetation']
 content += section('Otaczające pola i drzewa przy /41', '<p>Pozycje drzew i granice pól oszacowano z ortofotomapy. Trzy drzewa przy domu /41 tworzą ciaśniejszą grupę; pnie ukryte pod połączonymi koronami nie są widoczne, więc ich położenie pozostaje założeniem. Wysokości drzew przyjęto według wskazania użytkownika; nie są pomiarem. Zboże jest scenariuszem wizualnym.</p>' + table(
     ['Drzewo', 'Wysokość (m)', 'Promień korony (m)', 'Środek X / Y modelu (m)'], [

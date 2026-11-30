@@ -5,7 +5,8 @@
 
 export const FELICJE4_SPEC = {
   code: 'me122419a0b30c',
-  name: 'Dom w felicjach 4 (G2)',
+  name: 'Dom w felicjach 4 (G2) — adaptacja z pompą ciepła i rekuperacją',
+  catalogueUrl: 'https://www.archon.pl/projekty-domow/projekt-dom-w-felicjach-4-g2-me122419a0b30c',
   widthM: 15.40,
   depthM: 17.50,
   rearDepthM: 3.24,
@@ -159,7 +160,7 @@ export function createFelicje4Frame(house) {
   return { zG, U, V, minU, minV, angle, toUV, toWorld, worldToCat };
 }
 
-// Buduje kompletny model 3D "Dom w Felicjach 4 (G2E) OZE" (bryła + dach + wnętrze + nawigacja spaceru).
+// Model według rzutów G2, z instalacjami OZE i opcjonalną adaptacją stodołową.
 // variant: 'catalogue' (domyślny OZE z okapami) lub 'stodola-adapt' (adaptacja stodołowa: dach bezokapowy na rąbek,
 // beżowa deska elewacyjna + jasna beżowa cegła, czarne zadaszenie tarasu, głęboka rama szczytowa w wykuszu).
 export function addFelicje4Model({ THREE, scene, house, mats: sharedMats = {}, shellGroup: existingShell, roofWindowsGroup: existingRoofWindows, variant = 'catalogue' }) {
@@ -562,7 +563,12 @@ export function addFelicje4Model({ THREE, scene, house, mats: sharedMats = {}, s
         }
         // Nadproże / szczyt powyżej najwyższego otworu
         if (Math.max(topA - curZA, topB - curZB) > 0.01) {
-          wallPrism(`${name}-lintel-${i}`, axis, a, b, c0, c1, curZA, curZB, topA, topB, material, parent, { kind, ...(room ? { room } : {}) });
+          const id = `${name}-lintel-${i}`;
+          wallPrism(id, axis, a, b, c0, c1, curZA, curZB, topA, topB, material, parent, { kind, ...(room ? { room } : {}) });
+          if (solid) {
+            const [ox0, oy0, ox1, oy1] = axis === 'x' ? [a, c0, b, c1] : [c0, a, c1, b];
+            addObstacle(id, ox0, oy0, ox1, oy1, Math.min(curZA, curZB), Math.max(topA, topB));
+          }
         }
       }
     }
@@ -787,11 +793,19 @@ export function addFelicje4Model({ THREE, scene, house, mats: sharedMats = {}, s
   boxCat('cladding-porch-west', 7.99, 12.24, 8.03, 17.08, zG, zG + 2.75, M.accentConcrete, shellGroup, { kind: 'facade-detail' });
   boxCat('cladding-porch-south', 5.55, 12.23, 6.56, 12.26, zG, zG + 2.75, M.accentConcrete, shellGroup, { kind: 'facade-detail' });
   boxCat('cladding-gabinet-n', 12.75, 3.22, 15.00, 3.25, zG, zG + 0.90, M.accentConcrete, shellGroup, { kind: 'facade-detail' });
-  boxCat('cladding-east-service', 15.39, 4.70, 15.42, 10.60, zG, zG + 2.30, M.accentConcrete, shellGroup, { kind: 'facade-detail' });
+  buildWall({
+    name: 'cladding-east-service', axis: 'y', s0: 4.70, s1: 10.60, c0: 15.39, c1: 15.42,
+    zBot: zG, topFn: () => zG + 2.30, material: M.accentConcrete, kind: 'facade-detail', solid: false,
+    openings: [{ s0: 7.25, s1: 8.30, z0: zG, z1: zG + 2.10, kind: 'opening' }],
+  });
 
   // Drzwi wejściowe główne (140/210): stałe naświetle boczne 38 cm (skrzydło ruchome tworzy sekcja drzwi animowanych)
-  boxCat('entry-sidelight-frame', 6.58, 11.98, 6.96, 12.08, zG, zG + 2.10, M.frame, shellGroup, { kind: 'door-frame' });
-  boxCat('entry-sidelight-glass', 6.64, 12.01, 6.90, 12.05, zG + 0.08, zG + 2.02, M.glass, shellGroup, { kind: 'window', castShadow: false });
+  buildWall({
+    name: 'entry-sidelight-frame', axis: 'x', s0: 6.58, s1: 6.96, c0: 11.98, c1: 12.08,
+    zBot: zG, topFn: () => zG + 2.10, material: M.frame, kind: 'door-frame', solid: false,
+    openings: [{ s0: 6.64, s1: 6.90, z0: zG + 0.08, z1: zG + 2.02, kind: 'opening' }],
+  });
+  boxCat('entry-sidelight-glass', 6.64, 12.01, 6.90, 12.05, zG + 0.08, zG + 2.02, M.glass, shellGroup, { kind: 'window', castShadow: false, solid: true });
 
   // Zewnętrzne kinkiety elewacyjne (góra/dół, styl działki /193)
   const addSconce = (id, x, y, z = zG + 1.85) => {
@@ -894,32 +908,28 @@ export function addFelicje4Model({ THREE, scene, house, mats: sharedMats = {}, s
   // =========================================================================
   // 4. DACH 40° — 3 KRZYŻUJĄCE SIĘ DACHY DWUSPADOWE Z DOKŁADNYMI KOSZAMI
   // =========================================================================
-  const buildRoofSlopeMesh = (name, gridX, gridY, zFn, material, parent, flipNormal = false) => {
-    const positions = [];
-    const indices = [];
-    const nx = gridX.length;
-    const ny = gridY.length;
-    for (let j = 0; j < ny; j++) {
-      for (let i = 0; i < nx; i++) {
-        const w = toWorld(gridX[i], gridY[j]);
-        positions.push(w[0], w[1], zFn(gridX[i], gridY[j]));
+  const hProj = 1.18 * Math.cos((S.roofPitchDeg * Math.PI) / 180);
+  const skylights = [
+    { id: 'north-pokoj-a', slope: 'main-north', x0: 2.73, x1: 3.67, y0: 4.10, y1: 4.10 + hProj },
+    { id: 'north-garderoba', slope: 'main-north', x0: 12.61, x1: 13.39, y0: 4.10, y1: 4.10 + hProj },
+    { id: 'south-pokoj-b', slope: 'main-south', x0: 2.73, x1: 3.67, y0: 10.45, y1: 10.45 + hProj },
+    { id: 'south-lazienka', slope: 'main-south', x0: 6.03, x1: 6.97, y0: 10.45, y1: 10.45 + hProj },
+    { id: 'west-strych', slope: 'garage-west', x0: 8.95, x1: 8.95 + hProj, y0: 13.80, y1: 14.58 },
+  ];
+
+  const roofCells = (x0, x1, y0, y1, openings) => {
+    const xs = [...new Set([x0, x1, ...openings.flatMap(w => [w.x0, w.x1])])].sort((a, b) => a - b);
+    const ys = [...new Set([y0, y1, ...openings.flatMap(w => [w.y0, w.y1])])].sort((a, b) => a - b);
+    const cells = [];
+    for (let i = 1; i < xs.length; i++) {
+      const left = xs[i - 1], right = xs[i];
+      for (let j = 1; j < ys.length; j++) {
+        const bottom = ys[j - 1], top = ys[j];
+        if (openings.some(w => left >= w.x0 && right <= w.x1 && bottom >= w.y0 && top <= w.y1)) continue;
+        cells.push([[left, bottom], [right, bottom], [right, top], [left, top]]);
       }
     }
-    for (let j = 0; j < ny - 1; j++) {
-      for (let i = 0; i < nx - 1; i++) {
-        const a = j * nx + i;
-        const b = a + 1;
-        const c = a + nx;
-        const d = c + 1;
-        if (flipNormal) indices.push(a, c, b, b, c, d);
-        else indices.push(a, b, c, b, d, c);
-      }
-    }
-    const geom = new THREE.BufferGeometry();
-    geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-    geom.setIndex(indices);
-    geom.computeVertexNormals();
-    return addMesh(geom, material, parent, name, { kind: 'roof' });
+    return cells;
   };
 
   // Analityczne przycinanie wielokąta do półpłaszczyzny ownZ(x,y) >= otherZ(x,y) — idealnie proste kosze bez schodkowania!
@@ -944,7 +954,8 @@ export function addFelicje4Model({ THREE, scene, house, mats: sharedMats = {}, s
 
   // Buduje połać dachu jako gruby płat (góra + spód) docięty analitycznie w koszach (zero schodkowania i z-fightingu).
   const buildClippedRoofPlane = (name, x0, x1, y0, y1, ownZ, clipFns, thick, material, parent, { lining = false } = {}) => {
-    let polys = [[[x0, y0], [x1, y0], [x1, y1], [x0, y1]]];
+    const openings = skylights.filter(w => name === (lining ? 'lining-' : 'roof-') + w.slope);
+    let polys = roofCells(x0, x1, y0, y1, openings);
     // Podziel prostokąt wzdłuż linii kalenic/krawędzi innych połaci, aby funkcje były liniowe na każdym kawałku
     for (const clip of clipFns) {
       if (clip.splitX !== undefined) {
@@ -1069,7 +1080,7 @@ export function addFelicje4Model({ THREE, scene, house, mats: sharedMats = {}, s
 
   // Rąbki stojące blachy (adaptacja stodołowa) — pionowe żebra co 0,58 m wzdłuż spadku każdej połaci
   if (isAdapt) {
-    const addSeamRib = (name, x0, y0, x1, y1, zFn) => {
+    const drawSeamSegment = (name, x0, y0, x1, y1, zFn) => {
       const a = toWorld(x0, y0);
       const b = toWorld(x1, y1);
       const dx = b[0] - a[0];
@@ -1091,6 +1102,24 @@ export function addFelicje4Model({ THREE, scene, house, mats: sharedMats = {}, s
       g.computeVertexNormals();
       const m = addMesh(g, M.fascia, shellGroup, 'seam-' + name, { kind: 'roof' });
       m.castShadow = false;
+    };
+    const addSeamRib = (name, x0, y0, x1, y1, zFn) => {
+      const vertical = x0 === x1;
+      const windows = skylights.filter(w => vertical ? x0 >= w.x0 - 0.015 && x0 <= w.x1 + 0.015 : y0 >= w.y0 - 0.015 && y0 <= w.y1 + 0.015);
+      const intervals = windows.map(w => vertical ? [w.y0, w.y1] : [w.x0, w.x1]).sort((a, b) => a[0] - b[0]);
+      let cursor = vertical ? y0 : x0;
+      const end = vertical ? y1 : x1;
+      const draw = (a, b) => {
+        if (b <= a) return;
+        if (vertical) drawSeamSegment(name + '-' + a.toFixed(2), x0, a, x1, b, zFn);
+        else drawSeamSegment(name + '-' + a.toFixed(2), a, y0, b, y1, zFn);
+      };
+      for (const [from, to] of intervals) {
+        if (to <= cursor || from >= end) continue;
+        draw(cursor, from);
+        cursor = Math.max(cursor, to);
+      }
+      draw(cursor, end);
     };
     const step = 0.58;
     // Połać główna północna i południowa
@@ -1216,12 +1245,10 @@ export function addFelicje4Model({ THREE, scene, house, mats: sharedMats = {}, s
       bm.castShadow = false;
     });
   };
-  const hProj = 1.18 * Math.cos((S.roofPitchDeg * Math.PI) / 180); // ~0.90 m rzutu poziomego
-  addRoofWindow('north-pokoj-a', 2.73, 4.10, 3.67, 4.10 + hProj, (_, y) => roof.mainOut(y)); // 94/118
-  addRoofWindow('north-garderoba', 12.61, 4.10, 13.39, 4.10 + hProj, (_, y) => roof.mainOut(y)); // 78/118
-  addRoofWindow('south-pokoj-b', 2.73, 10.45, 3.67, 10.45 + hProj, (_, y) => roof.mainOut(y)); // 94/118
-  addRoofWindow('south-lazienka', 6.03, 10.45, 6.97, 10.45 + hProj, (_, y) => roof.mainOut(y)); // 94/118
-  addRoofWindow('west-strych', 8.95, 13.80, 8.95 + hProj, 14.58, (x) => roof.garageOut(x)); // 78/118
+  for (const { id, slope, x0, y0, x1, y1 } of skylights) {
+    const roofHeight = slope === 'garage-west' ? (x) => roof.garageOut(x) : (_, y) => roof.mainOut(y);
+    addRoofWindow(id, x0, y0, x1, y1, roofHeight);
+  }
 
   // Instalacja fotowoltaiczna (17 × 500 Wp = 8,5 kWp) na słonecznych połaciach SW (223,5°) i SE (133,5°) — z pominięciem okien, koszy i komina
   const pvGlassMat = makeMat('#1d2732', { roughness: 0.24, metalness: 0.22 });
@@ -1246,14 +1273,17 @@ export function addFelicje4Model({ THREE, scene, house, mats: sharedMats = {}, s
   };
   const pvRun = 1.76 * Math.cos((S.roofPitchDeg * Math.PI) / 180); // ~1,35 m rzutu poziomego (moduł 1134 × 1760 mm)
   const pvW = 1.134, pvStep = 1.17;
-  // 1) Główna połać ogrodowa SW (223,5°): 7 modułów na lewo od komina + 3 na prawo = 10 modułów (5,0 kWp)
-  for (let i = 0; i < 7; i++) {
+  // 1) Główna połać ogrodowa SW: 8 modułów przy kalenicy, dwa niżej poza koszem wykusza.
+  for (let i = 0; i < 5; i++) {
     const px = 0.85 + i * pvStep;
     addPvPanel(`sw-l-${i}`, px, 7.52 - pvRun, px + pvW, 7.52, (_, y) => roof.mainOut(y));
   }
   for (let i = 0; i < 3; i++) {
     const px = 10.72 + i * pvStep;
     addPvPanel(`sw-r-${i}`, px, 7.52 - pvRun, px + pvW, 7.52, (_, y) => roof.mainOut(y));
+  }
+  for (const px of [0.85, 10.72]) {
+    addPvPanel(`sw-lower-${px}`, px, 6.00 - pvRun, px + pvW, 6.00, (_, y) => roof.mainOut(y));
   }
   // 2) Połać garażowa SE (133,5°): 4 moduły nad oknem dachowym strychu (2,0 kWp)
   for (let i = 0; i < 4; i++) {
@@ -2002,7 +2032,7 @@ export function addFelicje4Model({ THREE, scene, house, mats: sharedMats = {}, s
     parcel: '191',
     rooms: rooms.length,
     levels: { ground: zG, attic: zA },
-    source: 'Archon Dom w Felicjach 4 (G2) (me122419a0b30c)',
+    source: S.catalogueUrl,
   };
 
   return {
