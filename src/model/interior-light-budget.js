@@ -11,13 +11,13 @@ export function createInteriorLightBudget(THREE, groups) {
   }
   const limit = 4;
   const focus = new THREE.Vector3();
-  return function update(camera, target) {
-    let scale = 1;
-    if (camera.isOrthographicCamera) {
+  return function update(camera, target, enabled = true) {
+    let scale = enabled ? 1 : 0;
+    if (enabled && camera.isOrthographicCamera) {
       const viewHeight = (camera.top - camera.bottom) / camera.zoom;
       scale = 1 - THREE.MathUtils.smoothstep(viewHeight, 18, 50);
       focus.copy(target);
-    } else {
+    } else if (enabled) {
       camera.getWorldPosition(focus);
     }
     if (scale > 0) {

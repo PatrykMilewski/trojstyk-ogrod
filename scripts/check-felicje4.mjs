@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import { html, load, neighbors, read, THREE } from './model-191-fixture.mjs';
 
 const f4Source = await read('../src/model/felicje4.js');
-assert(html.includes(f4Source.replaceAll('export ', '')), 'felicje4.js source must match the published runtime in trzy-domy-3d/index.html');
+assert.equal(await read('../src/model/felicje-191.js'), await read('../trzy-domy-3d/felicje-191.js'));
+assert.equal(await read('../src/model/felicje-adaptacja-191.js'), await read('../trzy-domy-3d/felicje-adaptacja-191.js'));
+assert(html.includes("from './felicje-191.js'"), 'index.html must import dedicated felicje-191.js');
+assert(html.includes("from './felicje-adaptacja-191.js'"), 'index.html must import dedicated felicje-adaptacja-191.js');
 const { FELICJE4_SPEC, createFelicje4RoofMath, addFelicje4Model } = await load(f4Source);
 const { createWalkCollision, createWalkMotion } = await load(await read('../src/model/walk.js'));
 const model191 = neighbors.houses.find((h) => h.parcel === '191');

@@ -24,4 +24,9 @@ test('orbit zoom and walking use nearby lamps across transformed buildings and r
  assert(groups[0].children.every(l=>!l.visible));assert.equal(groups[1].children[0].intensity,12);
  assert.equal(groups[1].children.filter(l=>l.visible).length,4);
  walk.position.x=400;update(walk,target);assert(groups.every(g=>g.children.every(l=>!l.visible)));
+ walk.position.set(54,0,2);update(walk,target,false);
+ assert(groups.every(g=>g.children.every(l=>!l.visible&&l.intensity===0)));
+ update(walk,target,true);
+ assert.equal(groups[1].children[0].visible,true);
+ assert.equal(groups[1].children[0].intensity,12);
 });

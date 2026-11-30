@@ -30,7 +30,7 @@ function florydaInteriorContext({THREE,scene,house,data}) {
   return florydaInteriorInside([q.x,q.y],data.exterior.upper)?data.metadata.levels.upperCeiling:Infinity;
  }};
  const material=(color,more={})=>new THREE.MeshStandardMaterial({color,roughness:.78,side:THREE.DoubleSide,...more});
- const mats={wall:material('#e9e4d9'),stone:material('#b4b0a6'),oak:material('#b9956c'),tile:material('#c2bdb1'),wood:material('#8c6b4c'),linen:material('#e0d7c5'),sofa:material('#b0b4a4'),white:material('#f3eee5'),dark:material('#303937'),metal:material('#454c48',{metalness:.5,roughness:.3}),glass:material('#b5d5d4',{transparent:true,opacity:.16,depthWrite:false,roughness:.12}),water:material('#8caeaf',{transparent:true,opacity:.4}),lamp:material('#fff1d4',{emissive:'#ffdf9d',emissiveIntensity:.5})};
+ const mats={wall:material('#e9e4d9'),stone:material('#b4b0a6'),oak:material('#b9956c'),tile:material('#c2bdb1'),ishiharaFloor:florydaIshiharaTileMaterial(THREE,{cols:20,rows:20,repeat:true,roughness:.46,seed:1901}),ishiharaWall:florydaIshiharaTileMaterial(THREE,{cols:20,rows:20,repeat:true,roughness:.28,seed:1902}),wood:material('#8c6b4c'),linen:material('#e0d7c5'),sofa:material('#b0b4a4'),white:material('#f3eee5'),dark:material('#303937'),metal:material('#454c48',{metalness:.5,roughness:.3}),glass:material('#b5d5d4',{transparent:true,opacity:.16,depthWrite:false,roughness:.12}),water:material('#8caeaf',{transparent:true,opacity:.4}),lamp:material('#fff1d4',{emissive:'#ffdf9d',emissiveIntensity:.5})};
  const mesh=(id,geometry,mat)=>{const m=new THREE.Mesh(geometry,mat);m.name=id;m.castShadow=true;m.receiveShadow=true;group.add(m);return m;};
  const ring=b=>[[b[0],b[1]],[b[2],b[1]],[b[2],b[3]],[b[0],b[3]]];
  const box=(id,b,z,h,mat=mats.wood)=>{const m=mesh(id,new THREE.BoxGeometry(b[2]-b[0],b[3]-b[1],h),mat);m.position.set((b[0]+b[2])/2,(b[1]+b[3])/2,z+h/2);return m;};
@@ -38,7 +38,7 @@ function florydaInteriorContext({THREE,scene,house,data}) {
  const floor=(id,polygon,z)=>navigation.floors.push({id,ring:polygon.map(p=>world(p).slice(0,2)),z});
  const slab=(id,polygon,z,depth,mat)=>{const shape=new THREE.Shape(polygon.map(p=>new THREE.Vector2(...p))),m=mesh(id,new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:false}),mat);m.position.z=z;return m;};
  const beam=(id,a,b,r=.022,mat=mats.dark)=>{const av=new THREE.Vector3(...a),bv=new THREE.Vector3(...b),d=bv.clone().sub(av);const m=mesh(id,new THREE.CylinderGeometry(r,r,d.length(),8),mat);m.position.copy(av.add(bv).multiplyScalar(.5));m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());return m;};
- return {THREE,scene,house,data,group,world,navigation,mats,mesh,box,ring,obstacle,floor,slab,beam};
+ return {THREE,scene,house,data,group,A,world,navigation,mats,mesh,box,ring,obstacle,floor,slab,beam};
 }
 
 function florydaInteriorWall(c,w) {
@@ -100,6 +100,7 @@ function florydaInteriorStructure(c) {
   const m=box('floryda-replacement-cornice-'+i,[-L/2,-d,L/2,d],cornice.bottom,cornice.height,mats.white);
   m.position.x=(a[0]+b[0])/2-dy/L*d;m.position.y=(a[1]+b[1])/2+dx/L*d;m.rotation.z=Math.atan2(dy,dx);
  }
+ florydaUpperBathTiles(c);
 }
 
 function florydaInteriorFloor(c,level) {
@@ -121,7 +122,8 @@ function florydaInteriorFloor(c,level) {
  base.position.z=level?3:-.12;
  const oak=mesh('floryda-'+(level?'upper':'ground')+'-finish',new THREE.ShapeGeometry(shape([...stairHoles,...tiles.map(r=>r.finishPolygon??ring(r.box))])),mats.oak);oak.position.z=z;
  for(const room of tiles) {
-  const finish=mesh('floryda-tile-'+room.id,new THREE.ShapeGeometry(new THREE.Shape((room.finishPolygon??ring(room.box)).map(p=>new THREE.Vector2(...p)))),mats.tile);finish.position.z=z;
+  const mat=level===1&&(room.id==='16'||room.id==='21')?mats.ishiharaFloor:mats.tile;
+  const finish=mesh('floryda-tile-'+room.id,new THREE.ShapeGeometry(new THREE.Shape((room.finishPolygon??ring(room.box)).map(p=>new THREE.Vector2(...p)))),mat);finish.position.z=z;
  }
  if(!level){floor('floryda-ground',polygon,z);return;}
  const opening=data.stairs.opening,xs=[...new Set([...polygon.map(p=>p[0]),...opening.map(p=>p[0])])].sort((a,b)=>a-b),ys=[...new Set([...polygon.map(p=>p[1]),...opening.map(p=>p[1])])].sort((a,b)=>a-b);
@@ -308,4 +310,128 @@ function florydaInteriorLights({THREE,group,data,box,mats}) {
   box('floryda-light-'+light.id,[p[0]-.1,p[1]-.1,p[0]+.1,p[1]+.1],p[2]+.03,.035,mats.lamp);
  }
  group.userData={kind:'walkable-interior',parcel:'190',rooms:data.rooms.length,furniture:data.furniture.length,source:data.metadata};
+}
+
+function florydaIshiharaTileMaterial(THREE,{cols,rows,lines=null,repeat=false,roughness=.32,seed=190,textBounds=null}) {
+ if(typeof document==='undefined')return new THREE.MeshStandardMaterial({color:'#8ba848',roughness,metalness:.04,side:THREE.DoubleSide});
+ const cell=repeat?24:18,W=cols*cell,H=rows*cell;
+ const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;
+ const ctx=canvas.getContext('2d');
+ ctx.fillStyle='#f7f7f3';ctx.fillRect(0,0,W,H);
+ let mask=null;
+ if(lines&&lines.length) {
+  const scale=4,mc=document.createElement('canvas');mc.width=cols*scale;mc.height=rows*scale;
+  const mctx=mc.getContext('2d');
+  const b=textBounds??{x0:.06,x1:.94,y0:.14,y1:.62};
+  const bx=b.x0*mc.width,bw=(b.x1-b.x0)*mc.width,by=b.y0*mc.height,bh=(b.y1-b.y0)*mc.height;
+  mctx.fillStyle='#fff';mctx.textAlign='center';mctx.textBaseline='middle';
+  const lineH=bh/lines.length;
+  for(let i=0;i<lines.length;i++) {
+   const text=lines[i];
+   let size=Math.floor(lineH*.95),scaleX=1;
+   mctx.font=`900 ${size}px "Arial Black","Helvetica Neue",Arial,sans-serif`;
+   const measured=mctx.measureText(text).width;
+   if(measured>bw*.98)scaleX=(bw*.98)/measured;
+   mctx.save();
+   mctx.translate(bx+bw/2,by+lineH*(i+.53));
+   mctx.scale(scaleX,1);
+   mctx.fillText(text,0,0);
+   mctx.restore();
+  }
+  mask={data:mctx.getImageData(0,0,mc.width,mc.height).data,w:mc.width,scale};
+ }
+ const greens=['#d6e2ba','#cddcaf','#dde8c4','#c6d6a7','#d2dfb5','#e1ebca','#c9d9ab','#d9e5bf'];
+ const warmBg=['#e0dabc','#e5dcc1','#dbd2b5','#e2d5bb'];
+ const reds=['#e2bbb0','#dbb2a7','#e8c4b9','#d6aba0','#dfb7ac','#e8c5ba'];
+ let s=seed>>>0;
+ const rand=()=>{s=(Math.imul(1664525,s)+1013904223)>>>0;return s/4294967296;};
+ const pad=Math.max(1,Math.round(cell*.1));
+ const tw=cell-pad*2;
+ for(let r=0;r<rows;r++)for(let c=0;c<cols;c++) {
+  let cov=0;
+  if(mask) {
+   let sum=0;
+   const sc=mask.scale;
+   for(let dy=0;dy<sc;dy++)for(let dx=0;dx<sc;dx++)sum+=mask.data[((r*sc+dy)*mask.w+(c*sc+dx))*4+3];
+   cov=sum/(sc*sc*255);
+  }
+  const roll=rand();
+  const isRed=cov>.42?roll>.12:false;
+  const palette=isRed?reds:(roll<.14?warmBg:greens);
+  const color=palette[Math.floor(rand()*palette.length)];
+  const x=c*cell+pad,y=r*cell+pad,rad=Math.max(1.5,tw*.16);
+  ctx.fillStyle=color;
+  ctx.beginPath();
+  ctx.moveTo(x+rad,y);ctx.lineTo(x+tw-rad,y);ctx.quadraticCurveTo(x+tw,y,x+tw,y+rad);
+  ctx.lineTo(x+tw,y+tw-rad);ctx.quadraticCurveTo(x+tw,y+tw,x+tw-rad,y+tw);
+  ctx.lineTo(x+rad,y+tw);ctx.quadraticCurveTo(x,y+tw,x,y+tw-rad);
+  ctx.lineTo(x,y+rad);ctx.quadraticCurveTo(x,y,x+rad,y);ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,0.08)';ctx.fillRect(x+1,y+1,tw-2,Math.max(1,Math.round(tw*.12)));
+  ctx.fillStyle='rgba(0,0,0,0.05)';ctx.fillRect(x+1,y+tw-Math.max(1,Math.round(tw*.12))-1,tw-2,Math.max(1,Math.round(tw*.12)));
+ }
+ const tex=new THREE.CanvasTexture(canvas);
+ tex.colorSpace=THREE.SRGBColorSpace;
+ tex.anisotropy=8;
+ if(repeat){tex.wrapS=tex.wrapT=THREE.RepeatWrapping;}
+ else {tex.wrapS=tex.wrapT=THREE.ClampToEdgeWrapping;}
+ return new THREE.MeshStandardMaterial({map:tex,roughness,metalness:.04,side:THREE.DoubleSide});
+}
+
+function florydaUpperBathTiles(c) {
+ const {THREE,A,data,mesh,mats}=c,z0=data.metadata.levels.upper,H=data.metadata.levels.upperCeiling-z0,eps=.004;
+ const orient=(a,b,n)=>{
+  const nw=[A[0][0]*n[0]+A[0][1]*n[1],A[1][0]*n[0]+A[1][1]*n[1]],rw=[-nw[1],nw[0]];
+  const dx=b[0]-a[0],dy=b[1]-a[1],uw=[A[0][0]*dx+A[0][1]*dy,A[1][0]*dx+A[1][1]*dy];
+  return uw[0]*rw[0]+uw[1]*rw[1]<0?[b,a]:[a,b];
+ };
+ const pushWall=(pos,uvs,a,b,n,openings=[],fit=false)=>{
+  const [p0,p1]=orient(a,b,n),dx=p1[0]-p0[0],dy=p1[1]-p0[1],L=Math.hypot(dx,dy);
+  const ux=dx/L,uy=dy/L,ox=n[0]*eps,oy=n[1]*eps;
+  const ops=openings.map(o=>{
+   const t0=(o.a[0]-p0[0])*ux+(o.a[1]-p0[1])*uy,t1=(o.b[0]-p0[0])*ux+(o.b[1]-p0[1])*uy;
+   return {s:Math.max(0,Math.min(t0,t1)),e:Math.min(L,Math.max(t0,t1)),lo:o.lo,hi:o.hi};
+  }).filter(o=>o.e-o.s>.001);
+  const cuts=[...new Set([0,L,...ops.flatMap(o=>[o.s,o.e])])].sort((x,y)=>x-y);
+  const addQuad=(s0,s1,lo,hi)=>{
+   if(s1-s0<.001||hi-lo<.001)return;
+   const ax=p0[0]+ux*s0+ox,ay=p0[1]+uy*s0+oy,bx=p0[0]+ux*s1+ox,by=p0[1]+uy*s1+oy;
+   const u0=fit?s0/L:s0,u1=fit?s1/L:s1,v0=fit?lo/H:lo,v1=fit?hi/H:hi;
+   pos.push(ax,ay,z0+lo,bx,by,z0+lo,bx,by,z0+hi,ax,ay,z0+lo,bx,by,z0+hi,ax,ay,z0+hi);
+   uvs.push(u0,v0,u1,v0,u1,v1,u0,v0,u1,v1,u0,v1);
+  };
+  for(let i=1;i<cuts.length;i++) {
+   const s0=cuts[i-1],s1=cuts[i],mid=(s0+s1)/2,o=ops.find(x=>mid>x.s&&mid<x.e);
+   if(!o)addQuad(s0,s1,0,H);
+   else {addQuad(s0,s1,0,o.lo);addQuad(s0,s1,o.hi,H);}
+  }
+ };
+ const build=(name,walls,mat,fit=false)=>{
+  const pos=[],uvs=[];
+  for(const w of walls)pushWall(pos,uvs,w.a,w.b,w.n,w.openings,fit);
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+  g.computeVertexNormals();
+  const m=mesh(name,g,mat);m.castShadow=false;return m;
+ };
+ const msg=['JEBAĆ','SZCZEPANA'];
+ const mat16=florydaIshiharaTileMaterial(THREE,{cols:74,rows:54,lines:msg,roughness:.28,seed:1916,textBounds:{x0:.04,x1:.94,y0:.08,y1:.76}});
+ const mat21=florydaIshiharaTileMaterial(THREE,{cols:79,rows:54,lines:msg,roughness:.28,seed:1921,textBounds:{x0:.20,x1:.98,y0:.08,y1:.76}});
+ build('floryda-bath-16-message-wall',[{a:[11.9391,9.1081],b:[11.9391,12.7845],n:[-1,0]}],mat16,true);
+ build('floryda-bath-16-wall-tiles',[
+  {a:[9.3329,9.1081],b:[11.9391,9.1081],n:[0,1]},
+  {a:[9.3329,12.7845],b:[11.9391,12.7845],n:[0,-1],openings:[{a:[9.3799,12.7845],b:[10.9659,12.7845],lo:0,hi:2.3}]},
+  {a:[9.3329,9.1081],b:[9.3329,12.7845],n:[1,0],openings:[{a:[9.3329,9.6134],b:[9.3329,10.5473],lo:0,hi:2.05}]},
+ ],mats.ishiharaWall);
+ build('floryda-bath-21-message-wall',[{a:[7.991,6.4301],b:[11.9391,6.4301],n:[0,-1]}],mat21,true);
+ build('floryda-bath-21-wall-tiles',[
+  {a:[11.9391,3.3965],b:[11.9391,6.4301],n:[-1,0],openings:[{a:[11.9391,3.5668],b:[11.9391,4.3606],lo:0,hi:2.3}]},
+  {a:[8.7671,3.3965],b:[11.9391,3.3965],n:[0,1],openings:[{a:[9.9411,3.3965],b:[10.9171,3.3965],lo:0,hi:2.3}]},
+  {a:[8.7671,2.6494],b:[8.7671,3.3965],n:[-1,0]},
+  {a:[8.5277,2.6494],b:[8.7671,2.6494],n:[0,1]},
+  {a:[8.5277,2.6494],b:[8.5277,5.4394],n:[1,0],openings:[{a:[8.5277,4.3372],b:[8.5277,5.201],lo:0,hi:2.05}]},
+  {a:[7.991,5.4394],b:[8.5277,5.4394],n:[0,1]},
+  {a:[7.991,5.4394],b:[7.991,6.4301],n:[1,0],openings:[{a:[7.991,5.5045],b:[7.991,6.4301],lo:0,hi:2.05}]},
+ ],mats.ishiharaWall);
 }
