@@ -564,6 +564,7 @@ function iconHallDoorMotion(context) {
  iconBespokeWalkDoors(context);
  const {THREE,group}=context;
  const doors=group.children.filter(child=>child.userData.kind==='walk-door');
+ const officeSash=group.getObjectByName('office-window-sash');
  const inverse=group.matrix.clone().invert(),eye=new THREE.Vector3(),last=new THREE.Vector3(Infinity,Infinity,Infinity);
  return cameraPosition=>{
   if(cameraPosition)eye.copy(cameraPosition).applyMatrix4(inverse);
@@ -590,6 +591,19 @@ function iconHallDoorMotion(context) {
    }
    if(slide){const travel=(width+.006)*slide*open;door.position.x=x+ux*travel;door.position.y=y+uy*travel;}
    else door.rotation.z=closedYaw+swing*Math.PI*.5*open;
+  }
+  if(officeSash&&context.updateOfficeBarrier){
+   let open=0;
+   if(eye.z>officeSash.position.z&&eye.z<officeSash.position.z+2.75){
+    const dx=eye.x-officeSash.position.x,dy=eye.y-officeSash.position.y;
+    const w=officeSash.userData.width??1.07;
+    const u=THREE.MathUtils.clamp(dy,0,w);
+    const distance=Math.hypot(dx,dy-u);
+    open=1-THREE.MathUtils.smoothstep(distance,.55,1.45);
+   }
+   const angle=open*Math.PI*84/180;
+   officeSash.rotation.z=angle;
+   context.updateOfficeBarrier(angle);
   }
  };
 }
@@ -678,7 +692,7 @@ function iconOfficeCasement({THREE,group,mesh,beam,box,mats,obstacle,navigation,
  for(const [id,a,b] of [['south',[start,bottom],[start,top]],['lower',[start,bottom],[mid,bottom]],['upper',[start,top],[mid,top]]])
   beam('office-window-fixed-'+id,[x,...a],[x,...b],r,mats.dark);
  const sash=new THREE.Group();sash.name='office-window-sash';sash.position.set(x-r,mid,bottom);group.add(sash);
- const width=end-mid,height=top-bottom;
+ const width=end-mid,height=top-bottom;sash.userData.width=width;
  const pane=mesh(new THREE.PlaneGeometry(width-2*r,height-2*r),mats.glass,'office-window-sash-glass');
  pane.geometry.rotateX(Math.PI/2);pane.geometry.rotateZ(Math.PI/2);
  pane.position.set(r,width/2,height/2);pane.castShadow=false;sash.add(pane);
