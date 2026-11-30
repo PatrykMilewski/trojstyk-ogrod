@@ -733,6 +733,19 @@ const surfaceProfiles = {
     surfaceMasonry(u, v, n, g, {columns: 8, rows: 12, stagger: true, joint: .030})},
   tile: {tile: [2.4, 2.4], gain: 1.14, bump: .012, roughness: .69, sample: (u, v, n, g) =>
     surfaceMasonry(u, v, n, g, {columns: 4, rows: 4, stagger: false, joint: .014})},
+  travertine: {tile: [2.4, 2.4], size: 512, gain: 1.05, bump: .015, roughness: .74, sample: (u, v, n, g) => {
+    const cols = 3, rows = 4;
+    const row = Math.floor(v * rows), shift = (row % 2) * .5;
+    const col = Math.floor((u * cols + shift) % cols);
+    const fu = surfaceUnit(u * cols + shift), fv = surfaceUnit(v * rows);
+    const j = Math.min(fu, 1 - fu) < .009 || Math.min(fv, 1 - fv) < .012;
+    const tone = surfaceHash(col, row, 43);
+    const vein = n(3, 22, 17) * .6 + n(7, 46, 59) * .4;
+    const pores = n(24, 92, 83) > .78 ? -.055 : 0;
+    const base = .82 + (tone - .5) * .09 + (vein - .5) * .11 + pores + (g - .5) * .025;
+    if (j) return [.64 + (g - .5) * .04, .22, [.98, .96, .91]];
+    return [base, .60 + (vein - .5) * .12 + pores * 2.2, [1.02, .99, .93]];
+  }},
   terrace: {tile: [1.28, 3.6], gain: 1.15, bump: .028, roughness: .86, sample: (u, v, n, g) =>
     surfaceWood(u, v, n, g, {courses: 8, joints: 2})},
   oak: {tile: [1.44, 3.6], gain: 1.13, bump: .014, roughness: .64, sample: (u, v, n, g) =>
@@ -790,7 +803,7 @@ function surfaceTexturePair(THREE, name, profile, anisotropy) {
 }
 
 const surfaceGroundProfiles = {
-  road: 'asphalt', terrace: 'terrace', entry: 'pavers', driveway: 'pavers', entryPaving: 'pavers',
+  road: 'asphalt', terrace: 'terrace', travertine: 'travertine', entry: 'pavers', driveway: 'pavers', entryPaving: 'pavers',
   conceptCanopyDeck: 'terrace', shared_boundary: 'grass', shared_path: 'pavers',
   sand: 'sand', podest: 'terrace', baza: 'terrace', gravel: 'gravel',
   paving: 'pavers', path: 'pavers', flagstone: 'stone', planting: 'planting', lawn: 'grass',
@@ -1050,7 +1063,7 @@ async function applyRealisticSurfaces({THREE, scene, mats, renderer, scans = {},
     });
     const type = types.find(Boolean);
     if (!type) return;
-    const angle = /^surface-(driveway|entry|terrace)$/.test(object.name) ? siteRotation : 0;
+    const angle = /^surface-(driveway|entry|terrace|travertine)$/.test(object.name) ? siteRotation : 0;
     const projectionType = types.find(t => t === 'facade' || t === houseCladding) ?? type;
     const metres = scans[projectionType] && scannedSurfaces[projectionType].metres;
     const tile = metres ? [metres, metres] : (surfaceProfiles[projectionType] ?? scannedSurfaces[projectionType]).tile;
@@ -6538,7 +6551,7 @@ for(const [id,geometry] of Object.entries(neighbors.context.parcels)){
  const grass=surface(geometry.coordinates[0],0,id==='192'?'#b6c398':'#b0bd98',geometry.coordinates.slice(1));grass.name='context-grass-'+id;
  line(geometry.coordinates[0].map(p=>[...p,.08]),'#b68a68',1,true);
 }
-let driveway191FelicjeMesh=null,driveway191StodolaMesh=null,terrace191Mesh=null,yaris191StodolaPose=null,stodola191DrivewayPts=null;
+let driveway191FelicjeMesh=null,driveway191StodolaMesh=null,terrace191Mesh=null,terrace191StodolaMesh=null,terrace191StodolaRing=null,yaris191StodolaPose=null,stodola191DrivewayPts=null;
 for(const item of neighbors.surfaces){
  if(item.parcel==='191'&&item.kind==='terrace'){
   const poly=item.geometry.coordinates[0];
@@ -6546,6 +6559,13 @@ for(const item of neighbors.surfaces){
   terrace191Mesh.name='surface-terrace';
   terrace191Mesh.userData.parcel='191';
   terrace191Mesh.userData.defaultColor=item.color;
+  // Taras L-kształtny z płyt trawertynowych pod Stodołą na /191: wnęka tarasowa + 1,5 m przed oknem z wykusza
+  const sToW=(x,y)=>iconPlanPoint(stodola191.metadata,x,y,0).slice(0,2);
+  terrace191StodolaRing=[[0.20,17.09],[8.50,17.09],[8.50,12.71],[14.40,12.71],[14.40,18.59],[0.20,18.59],[0.20,17.09]].map(([x,y])=>sToW(x,y));
+  terrace191StodolaMesh=surface(terrace191StodolaRing,item.z,'#ddd3c0');
+  terrace191StodolaMesh.name='surface-travertine';
+  terrace191StodolaMesh.userData.parcel='191';
+  terrace191StodolaMesh.visible=false;
  }else if(item.parcel==='191'&&item.kind==='driveway'){
   const poly=item.geometry.coordinates[0];
   driveway191FelicjeMesh=surface(poly,item.z,item.color);
@@ -6579,7 +6599,7 @@ const polyColors={shared_boundary:'#a5b58c',shared_path:'#dbd6c7',sand:'#e4d2a5'
 const saunaShift191=[1.36,1.46]; // +2,0 m wzdłuż granicy /190–/191 w stronę drogi /191
 const sharedHedge191Segs=[
  [[24.25,4.00],[23.30,2.97]],
- [[22.48,2.10],[21.73,1.29],[26.43,-3.07],[24.7321495,-4.9051331]]
+ [[22.48,2.10],[21.73,1.29],[24.7321495,-4.9051331]]
 ];
 {
  // Usuń stare kamienie ścieżki prowadzące do dawnej furtki i ułóż nową ścieżkę przez wejście (2 m od sauny) oraz do drzwi sauny
@@ -6604,20 +6624,21 @@ const sharedHedge191Segs=[
    }
   }
  };
- // Ścieżka z /191 przez wejście w żywopłocie (22.89, 2.53) do strefy wspólnej + odnoga prosto do drzwi sauny z drugiej strony
- addFlagstonePath('flagstone-191-new',[[26.64,-4.00],[27.20,-2.60],[25.35,0.40],[23.55,2.05],[22.89,2.53],[21.25,1.45]]);
- addFlagstonePath('flagstone-sauna-new',[[22.89,2.53],[21.95,3.85],[22.05,5.30],[22.65,6.55]]);
+ // Ścieżka z /191 przez wejście w żywopłocie (22.89, 2.53) do strefy wspólnej + odnoga prosto na taras przed drzwiami sauny
+ addFlagstonePath('flagstone-191-new',[[26.64,-4.00],[25.60,-2.05],[24.35,0.65],[23.55,2.05],[22.89,2.53],[21.25,1.45]]);
+ addFlagstonePath('flagstone-sauna-new',[[22.89,2.53],[21.95,3.85],[21.65,5.20],[21.58,6.25]]);
  const saunaObj=landscaping.objects.find(o=>o.id==='item-4'||o.kind==='sauna');
  if(saunaObj){
   if(saunaObj.center)saunaObj.center=[saunaObj.center[0]+saunaShift191[0],saunaObj.center[1]+saunaShift191[1]];
   if(saunaObj.ring)saunaObj.ring=saunaObj.ring.map(([x,y])=>[x+saunaShift191[0],y+saunaShift191[1]]);
  }
+ // Podest/taras sauny przeniesiony na stronę nowego wejścia (+w/2, od strony strefy wspólnej i balii)
  const pod=landscaping.polygons.find(p=>p.id==='item-4-part-0'&&p.kind==='podest');
- if(pod&&pod.ring)pod.ring=pod.ring.map(([x,y])=>[x+saunaShift191[0],y+saunaShift191[1]]);
+ if(pod&&pod.ring)pod.ring=[[23.68,7.80],[22.05,6.04],[21.02,6.99],[22.65,8.75],[23.68,7.80]];
  const sz=landscaping.polygons.find(p=>p.id==='shared-zone');
  if(sz&&sz.ring){
   sz.ring=sz.ring.map(([x,y])=>{
-   if(Math.abs(x-24.88)<0.1&&Math.abs(y+1.63)<0.1)return [26.43,-3.07];
+   if(Math.abs(x-24.88)<0.1&&Math.abs(y+1.63)<0.1)return [23.23,-1.81];
    if(Math.abs(x-25.12)<0.1&&Math.abs(y-1.42)<0.1)return [21.73,1.29];
    if(Math.abs(x-25.47)<0.1&&Math.abs(y-3.41)<0.1)return [24.25,4.00];
    if(Math.abs(x-22.34)<0.1&&Math.abs(y-6.35)<0.1)return [25.88,5.76];
@@ -6699,7 +6720,11 @@ function streetMailbox(f,direction){
 }
 let streetLeaf;
 for(const f of landscaping.lines){
- if(f.id==='brama-191-0')continue; // naturalne przejście przez żywopłot na /191
+ if(f.id==='brama-191-0'){
+  // Furtka / brama osadzona dokładnie w przejściu ściany z krzewów (2 m od sauny)
+  timberWicket({...f,points:[[23.30,2.97],[22.48,2.10]]},landscaping.polygons.find(p=>p.kind==='shared_boundary').ring);
+  continue;
+ }
  if(f.id==='shared-fence-0'&&f.points.length>=3){fence(f.points.slice(0,3),f.height);continue;}
  if(f.id==='shared-fence-1'&&f.points.length>=5){fence([[23.68,7.80],...f.points.slice(5)],f.height);continue;}
  if(f.kind==='wicket')timberWicket(f,landscaping.polygons.find(p=>p.kind==='shared_boundary').ring);
@@ -6823,18 +6848,51 @@ for(const [kind,items] of Object.entries(fenceBatches)){
 // Reproducible plant clusters are confined to supplied planting beds.
 let seed=570899681;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
 function inside(p,ring){let v=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const a=ring[i],b=ring[j];if(((a[1]>p[1])!==(b[1]>p[1]))&&(p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0]))v=!v;}return v;}
-const woodyBeds=woodyPlantings.parcels.flatMap(parcel=>parcel.beds.map(bed=>({...bed,kind:'woody-bed',z:.058})));
+// Przytnij kolidujące rabaty i krzewy na /191 spod przesuniętej sauny, podestu, bryły Stodoły i jej tarasu
+function clipRingHalfPlane(ring,fn){
+ const out=[];
+ for(let i=0;i<ring.length;i++){
+  const a=ring[i],b=ring[(i+1)%ring.length],da=fn(a),db=fn(b);
+  if(da>=0)out.push(a);
+  if((da>=0)!==(db>=0)){const t=da/(da-db);out.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]);}
+ }
+ if(out.length&&(out[0][0]!==out[out.length-1][0]||out[0][1]!==out[out.length-1][1]))out.push(out[0]);
+ return out;
+}
+const woodyParcelsClean=woodyPlantings.parcels.map(parcel=>{
+ if(parcel.id!=='191')return parcel;
+ const beds=parcel.beds.map((bed,idx)=>{
+  if(idx!==1)return bed;
+  let r=clipRingHalfPlane(bed.ring,([x,y])=>(x-24.78)*0.681+(y-6.78)*0.733-1.2);
+  r=clipRingHalfPlane(r,([x,y])=>(x-27.38)*(-0.717)+(y-3.28)*0.697-1.0);
+  return r.length>=4?{...bed,ring:r}:null;
+ }).filter(Boolean);
+ const trees=(parcel.trees||[]).filter(t=>{
+  const c=t.center||[t.x,t.y];
+  return Math.hypot(c[0]-23.97,c[1]-5.90)>3.2;
+ });
+ return {...parcel,beds,trees};
+});
+const woodyBeds=woodyParcelsClean.flatMap(parcel=>parcel.beds.map(bed=>({...bed,kind:'woody-bed',z:.058})));
 const serviceAccess193=[...wastewaterServiceAccess193(),...rainServiceAccess193(house,iconPlanPoint)];
-const gardenExclusions=interiorGroundExclusions.map(item=>item.parcel==="193"?{...item,ring:iconApronOuterRing(iconGardenFootprint(item.ring,house))}:item);
+const saunaObj191=landscaping.objects.find(o=>o.id==='item-4'||o.kind==='sauna');
+const podObj191=landscaping.polygons.find(p=>p.id==='item-4-part-0'&&p.kind==='podest');
+const extra191Exclusions=[
+ ...(saunaObj191?.ring?[{parcel:'191',ring:saunaObj191.ring}]:[]),
+ ...(podObj191?.ring?[{parcel:'191',ring:podObj191.ring}]:[]),
+ ...(stodola191GroundRing?.length?[{parcel:'191',ring:stodola191GroundRing}]:[]),
+ ...(terrace191StodolaRing?.length?[{parcel:'191',ring:terrace191StodolaRing}]:[]),
+];
+const gardenExclusions=[...interiorGroundExclusions.map(item=>item.parcel==="193"?{...item,ring:iconApronOuterRing(iconGardenFootprint(item.ring,house))}:item),...extra191Exclusions];
 const plantingExclusions=[...gardenExclusions,...serviceAccess193];
 const plantingContext={...landscaping,polygons:[...landscaping.polygons,...woodyBeds]};
-const plantedGround=woodyPlantings.parcels.map(parcel=>parcel.id==='193'
+const plantedGround=woodyParcelsClean.map(parcel=>parcel.id==='193'
  ? {...parcel,beds:cutTerrainSurfaces(parcel.beds,rainTerrainCuts.beds)} : parcel);
 scene.add(createWoodyBeds(THREE,plantedGround,{surfaceClearance,woodyRandom,serviceAccess:serviceAccess193}));
 scene.add(createGardenPlantings(THREE, plantingContext, plantingExclusions,
- [...neighbors.surfaces.map(item=>item.geometry), plot.terrace, plot.entry, plot.driveway]));
+ [...neighbors.surfaces.map(item=>item.geometry), ...(terrace191StodolaRing?[{type:'Polygon',coordinates:[terrace191StodolaRing]}]:[]), plot.terrace, plot.entry, plot.driveway]));
 scene.add(createLawnDetail(THREE, plantingContext, neighbors, plot, [...gardenExclusions, ...rainGroundHoles]));
-const newTrees=woodyPlantings.parcels.flatMap(parcel=>parcel.trees);
+const newTrees=woodyParcelsClean.flatMap(parcel=>parcel.trees);
 addRealisticTrees(THREE,scene,[...landscaping.trees,...newTrees],'garden');
 const outdoorDetailGroups=[];
 function localGroup(o){const g=new THREE.Group();g.position.set(o.center[0],o.center[1],o.z||.08);g.rotation.z=o.angleDeg*Math.PI/180;scene.add(g);outdoorDetailGroups.push(g);return g;}
@@ -6950,7 +7008,7 @@ const house191FelicjeGroup=scene.getObjectByName('house-191');
 // Usuń płaską bryłę 6 (G2) — zastępuje ją pełny model 3D Dom w Felicjach 4 (G2) z grubymi ścianami i dachem 40°.
 house191FelicjeGroup.clear();
 const house191StodolaGroup=new THREE.Group();house191StodolaGroup.name='house-191-stodola';house191StodolaGroup.visible=false;scene.add(house191StodolaGroup);
-for(const mesh of stodola191.meshes.filter(mesh=>mesh.kind==='roof'))dataMesh(mesh,house191StodolaGroup);
+for(const mesh of stodola191.meshes.filter(retainedIconMesh))dataMesh(mesh,house191StodolaGroup);
 const stodola191RoofLines=(stodola191.lines||[]).filter(item=>item.kind==='roof-seam').flatMap(item=>clipRoofSeam(item.points,roofCuts.filter(cut=>cut.parcel==='191-stodola')).map(points=>line(points,'#53605b')));
 for(const roofLine of stodola191RoofLines)roofLine.visible=false;
 for(const model of neighbors.context.buildings){
@@ -7412,7 +7470,7 @@ function draw(){
  if(applianceWasMoving&&!applianceMoving)renderer.shadowMap.needsUpdate=true;
  applianceWasMoving=applianceMoving;
  if(applianceMoving||windowMoving)requestDraw();
- if(interior.pergolaFabric?.update(now)){renderer.shadowMap.needsUpdate=true;requestDraw();}
+ if(interior.pergolaFabric?.update(now)||interior191Stodola.pergolaFabric?.update(now)){renderer.shadowMap.needsUpdate=true;requestDraw();}
  if(interior.garageDoor.update(now,walk?.getState().active?activeCamera:null)){renderer.shadowMap.needsUpdate=true;requestDraw();}
  if(interior191?.garageDoor?.update(now,walk?.getState().active?activeCamera:null)){renderer.shadowMap.needsUpdate=true;requestDraw();}
  if(interior.driveGate?.update(now,activeCamera)){renderer.shadowMap.needsUpdate=true;requestDraw();}
@@ -19844,9 +19902,13 @@ batchStaticInteriorDetails(THREE,interior191Adapt.group);
 batchStaticInteriorDetails(THREE,interior191Stodola.group);
 batchStaticInteriorDetails(THREE,florydaInterior.group,florydaData.furniture);
 interior.pergolaFabric=createPergolaFabric193(THREE,interior.group,roots=>iconVisiblePick({THREE,scene},roots));
+interior191Stodola.pergolaFabric=createPergolaFabric193(THREE,interior191Stodola.group,roots=>iconVisiblePick({THREE,scene},roots));
+interior191Stodola.pergolaFabric.group.name='pergola-fabric-191';
 document.getElementById('pergola-season').onclick=event=>{
  const shade=interior.pergolaFabric;
- shade.setInstalled(!shade.installed);
+ const next=!shade.installed;
+ shade.setInstalled(next);
+ interior191Stodola.pergolaFabric?.setInstalled(next);
  event.currentTarget.textContent=shade.installed?'Zdejmij poszycie pergoli na zimę':'Załóż poszycie pergoli';
  renderer.shadowMap.needsUpdate=true;requestDraw();
 };
@@ -20060,10 +20122,8 @@ function set191Design(design){
  if(parcelGrass191Stodola)parcelGrass191Stodola.visible=stodoła;
  if(driveway191FelicjeMesh)driveway191FelicjeMesh.visible=!stodoła;
  if(driveway191StodolaMesh)driveway191StodolaMesh.visible=stodoła;
- if(terrace191Mesh&&terrace191Mesh.material?.color){
-  terrace191Mesh.material=terrace191Mesh.material.clone();
-  terrace191Mesh.material.color.set(stodoła?'#c89f74':'#ffffff');
- }
+ if(terrace191Mesh)terrace191Mesh.visible=!stodoła;
+ if(terrace191StodolaMesh)terrace191StodolaMesh.visible=stodoła;
  const yPivot=driveway191YarisGroup.getObjectByName('toyota-yaris-191');
  if(yPivot){
   const p=stodoła?yPivot.userData.stodolaPose:yPivot.userData.felicjePose;
@@ -20113,7 +20173,7 @@ bindModelTap(renderer.domElement, ndc=>{
  if(interior.intercom?.toggleAt(ndc,activeCamera)){requestDraw();return;}
  if(interior.garageDoor.toggleAt(ndc,activeCamera)){requestDraw();return;}
  if(interior.driveGate?.toggleAt(ndc,activeCamera)){requestDraw();return;}
- if(interior.pergolaFabric.toggleAt(ndc,activeCamera)){renderer.shadowMap.needsUpdate=true;requestDraw();return;}
+ if(interior.pergolaFabric.toggleAt(ndc,activeCamera)||(interior191Stodola.group.visible&&interior191Stodola.pergolaFabric?.toggleAt(ndc,activeCamera))){renderer.shadowMap.needsUpdate=true;requestDraw();return;}
  if(interior.heatingCabinets.toggleAt(ndc,activeCamera)){requestDraw();return;}
  if(interior.robotCabinet?.toggleAt(ndc, activeCamera)){renderer.shadowMap.needsUpdate=true;requestDraw();return;}
  if(interior.exteriorLights.toggleAt(ndc, activeCamera, renderer.domElement)||interior.officeWindow.toggleAt(ndc, activeCamera)||interior.appliances.toggleAt(ndc, activeCamera)||interior.projector.toggleAt(ndc, activeCamera)) requestDraw();
