@@ -3,7 +3,7 @@ export function addIconInterior(options) {
  iconInteriorFloorsAndPartitions(context);
  iconInteriorFacades(context);
  iconBasaltApron(context,options.exteriorPaving);
- iconGardenPierPlinth(context);
+ if((options.parcel??'193')==='193')iconGardenPierPlinth(context);
  iconInteriorCurtains(context);
  iconInteriorStairs(context);
  iconInteriorOfficeBacking(context);

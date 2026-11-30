@@ -201,3 +201,25 @@ test('switching the design cuts every map background and utility overlay to its 
   }
  }
 });
+
+test('constructing Stodoła /191 preserves the eight rendered garden-pier faces of /193',()=>{
+ const site=new THREE.Scene();
+ const siding=new THREE.MeshStandardMaterial({color:'#343b35',side:THREE.DoubleSide});
+ const piers=house.meshes.filter(part=>/^garden-pier-\d+-wall-\d+$/.test(part.id)).map(spec=>{
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(spec.vertices.flat(),3));
+  const mesh=new THREE.Mesh(geometry,siding);
+  mesh.name=spec.id;site.add(mesh);
+  return mesh;
+ });
+ assert.equal(piers.length,8);
+ addIconInterior({THREE,scene:site,house,data:interiorData});
+ const original=piers.map(m=>({geometry:m.geometry,materials:m.material}));
+ addIconInterior({THREE,scene:site,house:stodola191,data:interiorData,parcel:'191',facadeColor:'#c8b28d',includeOutdoorEquipment:false,includeSiteEquipment:false});
+ for(const [i,pier] of piers.entries()){
+  assert.ok(pier.material.every(material=>material.isMaterial),pier.name+' has a drawable material for every face group');
+  assert.equal(pier.material[1],siding);
+  assert.equal(pier.material,original[i].materials);
+  assert.equal(pier.geometry,original[i].geometry);
+ }
+});

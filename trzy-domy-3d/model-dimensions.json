@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "modelVersion": "2026-11-30.1",
+  "modelVersion": "2026-11-30.2",
   "title": "Stały rejestr wymiarów — trzy domy i trójstyk",
   "units": {
     "length": "m",
@@ -1843,9 +1843,10 @@
     "proceduralCodeSha256": "67aa49dcd3e617d1ae8fa9ec6cf01af2e1939443e664c60a79229124260486b8",
     "scope": "Hash danych obejmuje granice, powierzchnie, wszystkie siatki domów i ustawienie wyposażenia. Hash kodu obejmuje proceduralne wyposażenie, rośliny, ludzi i psy; jest celowo czuły także na inne zmiany tego kodu.",
     "planSha256": "540241237e002da82936696f65dca416836a0c88eaf340b7899f8e246433c9b7",
-    "runtimeSha256": "ebd579560bbe2de437ef30acf743021f2f2ae46f631a1664a0f31c49f9834b6f"
+    "runtimeSha256": "86eceff537d2b04421bfc1518589c6784a8903fdae771166bfd197b13bdd956e"
   },
   "revisionNotes": [
+    "Przywrócono drewnianą okładzinę obu filarów przy przeszkleniu ogrodowym /193 nad cokołem 0,30 m.",
     "Na /191 można wybrać Stodołę Icon lub jedną z dwóch wersji Domu w felicjach 4 (G2), me122419a0b30c. Wymiary i odsunięcia ścian dla aktualnych domów zawiera parcel191Designs. Wspólny ogród w modelu 3D ma odrębny wariant po stronie /191.",
     "Domy /190 i /191 odbito względem rzeczywistego modelu 2026-11-16.2, bez zmiany skali.",
     "Środek /191 przesunięto o 3,320441 m na zachód i 3,084201 m na północ siatki EPSG:2177; rzeczywiste minimum od SE wynosi 13,598287 m, wymagane minimum 10,5 m.",
