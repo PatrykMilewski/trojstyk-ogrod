@@ -1733,6 +1733,7 @@ function addRealisticTrees(THREE, group, records, name) {
 
 import * as THREE from 'three';
 import { OrbitControls } from 'orbit';
+import { addStodola191Interior, createPergolaFabric191 } from './stodola-191.js';
 function interiorGroundRings(house, neighbors) {
   const icon = house.meshes.filter(mesh => /^ground-wall-\d+$/.test(mesh.id))
     .map(mesh => mesh.vertices[0].slice(0, 2));
@@ -7166,8 +7167,8 @@ for(const item of neighbors.surfaces){
   terrace191Mesh.userData.parcel='191';
   terrace191Mesh.userData.defaultColor=item.color;
   // Taras L-kształtny z płyt trawertynowych pod Stodołą na /191: wnęka tarasowa + 1,5 m przed oknem z wykusza
-  const sToW=(x,y)=>iconPlanPoint(stodola191.metadata,x,y,0).slice(0,2);
-  terrace191StodolaRing=[[0.20,17.09],[8.50,17.09],[8.50,12.71],[14.40,12.71],[14.40,18.59],[0.20,18.59],[0.20,17.09]].map(([x,y])=>sToW(x,y));
+  const tToW=(x,y)=>iconPlanPoint(stodola191.metadata,x,y,0).slice(0,2);
+  terrace191StodolaRing=[[0.20,17.09],[8.50,17.09],[8.50,12.71],[14.40,12.71],[14.40,18.59],[0.20,18.59],[0.20,17.09]].map(([x,y])=>tToW(x,y));
   terrace191StodolaMesh=surface(terrace191StodolaRing,item.z,'#ddd3c0');
   terrace191StodolaMesh.name='surface-travertine';
   terrace191StodolaMesh.userData.parcel='191';
@@ -7520,7 +7521,7 @@ const stodola191Site={
  layouts:{...neighbors.layouts,'191':{...neighbors.layouts['191'],driveway:null,reservation:null}}
 };
 const stodola191Lawn=createLawnDetail(THREE,plantingContext,stodola191Site,plot,
- [...lawnExclusions,{ring:stodola191GroundRing},{ring:stodola191DrivewayRing},...(terrace191StodolaRing?[{ring:terrace191StodolaRing}]:[])]);
+ [...lawnExclusions,{ring:stodola191GroundRing},{ring:stodola191DrivewayRing},...(typeof terrace191StodolaRing!=='undefined'&&terrace191StodolaRing?[{ring:terrace191StodolaRing}]:[])]);
 stodola191Lawn.name='stodola-191-lawn';stodola191Lawn.visible=false;
 scene.add(lawnDetails,felicje191Lawn,stodola191Lawn);
 const newTrees=woodyParcelsClean.flatMap(parcel=>parcel.trees);
@@ -18711,8 +18712,9 @@ const interior=addIconInterior({THREE,scene,house,data:interiorData,siteWicket:s
 const interior191Felicje=addFelicje4Model({THREE,scene,house:model191,mats,shellGroup:house191FelicjeGroup,roofWindowsGroup:felicje191RoofWindows});
 const interior191Adapt=addFelicje4Model({THREE,scene,house:model191,mats,variant:'stodola-adapt'});
 interior191Adapt.shellGroup.visible=false;interior191Adapt.group.visible=false;interior191Adapt.roofWindowsGroup.visible=false;
-const interior191Stodola=addIconInterior({
- THREE,scene,house:stodola191,data:interiorData,fitGarage:addIconGarage,joinStory:joinIconStorySurfaces,
+const stodola191InteriorData=location.protocol==='file:'?structuredClone(interiorData):await fetch('./stodola-191-data.json').then(r=>r.ok?r.json():structuredClone(interiorData)).catch(()=>structuredClone(interiorData));
+const interior191Stodola=addStodola191Interior({
+ THREE,scene,house:stodola191,data:stodola191InteriorData,fitGarage:addIconGarage,joinStory:joinIconStorySurfaces,
  parcel:'191',facadeColor:'#c8b28d',includeOutdoorEquipment:false,includeSiteEquipment:false,garageDoorAutoOpen:true,
  cutRoof:(geometry,matrix)=>cutRoofGeometry(THREE,geometry,stodola191RoofOpenings,matrix)
 });
@@ -20668,8 +20670,7 @@ batchStaticInteriorDetails(THREE,interior191Adapt.group);
 batchStaticInteriorDetails(THREE,interior191Stodola.group);
 batchStaticInteriorDetails(THREE,florydaInterior.group,florydaData.furniture);
 interior.pergolaFabric=createPergolaFabric193(THREE,interior.group,roots=>iconVisiblePick({THREE,scene},roots));
-interior191Stodola.pergolaFabric=createPergolaFabric193(THREE,interior191Stodola.group,roots=>iconVisiblePick({THREE,scene},roots));
-interior191Stodola.pergolaFabric.group.name='pergola-fabric-191';
+interior191Stodola.pergolaFabric=createPergolaFabric191(THREE,interior191Stodola.group,roots=>iconVisiblePick({THREE,scene},roots));
 document.getElementById('pergola-season').onclick=event=>{
  const shade=interior.pergolaFabric;
  const next=!shade.installed;

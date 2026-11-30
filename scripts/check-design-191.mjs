@@ -5,16 +5,18 @@ import {runInNewContext} from 'node:vm';
 import {source as site, garden, house, load, neighbors, read, section, THREE} from './model-191-fixture.mjs';
 
 const {addIconInterior}=await load(await read('../src/model/interior.js'));
+const {addStodola191Interior,createPergolaFabric191}=await load(await read('../src/model/stodola-191.js'));
 const {cutRoofGeometry,roofWindowOpenings,iconPlanPoint}=await load(await read('../src/model/roof-windows.js'));
 const {createWalkCollision}=await load(await read('../src/model/walk.js'));
 const {addFelicje4Model,createFelicje4Frame,FELICJE4_SPEC}=await load(await read('../src/model/felicje4.js'));
 const interiorData=JSON.parse(await read('../trzy-domy-3d/interior-data.json'));
+const stodola191InteriorData=JSON.parse(await read('../trzy-domy-3d/stodola-191-data.json'));
 const scene=new THREE.Scene();
 const buildHouse=runInNewContext(section('function buildHouse191Stodola','const model191=')+'\nbuildHouse191Stodola');
 const stodola191=buildHouse(house,neighbors);
 const openings=roofWindowOpenings({...house,metadata:stodola191.metadata},{houses:[]});
 const interior=runInNewContext(section('const interior191Stodola=','interior191Stodola.group.visible=false;')+'\ninterior191Stodola',{
- THREE,scene,stodola191,interiorData,addIconInterior,cutRoofGeometry,stodola191RoofOpenings:openings,
+ THREE,scene,stodola191,stodola191InteriorData,addStodola191Interior,cutRoofGeometry,stodola191RoofOpenings:openings,
  addIconGarage:undefined,joinIconStorySurfaces:undefined
 });
 const inside=runInNewContext(section('function inside(p,ring)','\n')+'\ninside');
@@ -61,6 +63,9 @@ test('design changes keep the selector, house navigation, shelter and terrace in
  const group=()=>new THREE.Group();
  const model=()=>({group:group(),shellGroup:group(),roofWindowsGroup:group(),navigation:{floors:[]}});
  const felicje=addFelicje4Model({THREE,scene:new THREE.Scene(),house:model191});
+ const originalMaterial=new THREE.MeshStandardMaterial({color:'#c4ad98'});
+ const terrace191Mesh={material:originalMaterial,visible:true};
+ const terrace191StodolaMesh={visible:false};
  const select={options:['felicje','felicje-adaptacja','stodola'].map(value=>({value}))};
  const binSite={ramps:[{}],floors:[{id:'bin-shelter-floor',z:0,ring:[[0,0],[0,1],[1,1],[1,0]]}]};
  let lastSources=[];
@@ -202,7 +207,9 @@ test('switching the design cuts every map background and utility overlay to its 
  }
 });
 
-test('constructing Stodoła /191 preserves the eight rendered garden-pier faces of /193',()=>{
+test('constructing Stodoła /191 uses isolated module/data and preserves /193 house & garden piers',async()=>{
+ assert.equal(await read('../src/model/stodola-191.js'),await read('../trzy-domy-3d/stodola-191.js'));
+ assert.notEqual(stodola191InteriorData,interiorData);
  const site=new THREE.Scene();
  const siding=new THREE.MeshStandardMaterial({color:'#343b35',side:THREE.DoubleSide});
  const piers=house.meshes.filter(part=>/^garden-pier-\d+-wall-\d+$/.test(part.id)).map(spec=>{
@@ -213,9 +220,13 @@ test('constructing Stodoła /191 preserves the eight rendered garden-pier faces 
   return mesh;
  });
  assert.equal(piers.length,8);
- addIconInterior({THREE,scene:site,house,data:interiorData});
+ const house193=addIconInterior({THREE,scene:site,house,data:interiorData});
  const original=piers.map(m=>({geometry:m.geometry,materials:m.material}));
- addIconInterior({THREE,scene:site,house:stodola191,data:interiorData,parcel:'191',facadeColor:'#c8b28d',includeOutdoorEquipment:false,includeSiteEquipment:false});
+ const house191=addStodola191Interior({THREE,scene:site,house:stodola191,data:stodola191InteriorData,parcel:'191',facadeColor:'#c8b28d',includeOutdoorEquipment:false,includeSiteEquipment:false});
+ const pergola191=createPergolaFabric191(THREE,house191.group,()=>()=>false);
+ assert.equal(house193.group.name,'icon-193-interior');
+ assert.equal(house191.group.name,'stodola-191-interior');
+ assert.equal(pergola191.group.name,'pergola-fabric-191');
  for(const [i,pier] of piers.entries()){
   assert.ok(pier.material.every(material=>material.isMaterial),pier.name+' has a drawable material for every face group');
   assert.equal(pier.material[1],siding);
