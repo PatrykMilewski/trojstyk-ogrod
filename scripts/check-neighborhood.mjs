@@ -274,3 +274,34 @@ test('29 garages share a shell, while the house on 775/192 keeps its garage wing
   assert(roads.connected.every(r=>r.capContactM>9.9 && r.widthM>4 && r.lengthM>12));
   assert.equal(roads.deadEnds.length,2);
 });
+
+test('planned homes, gardens and walk collisions disappear and return together', async t => {
+  const imports = JSON.parse(html.match(/<script type="importmap">(.+?)<\/script>/)[1]).imports;
+  const THREE = await import(imports['three/core']);
+  const {addFutureNeighborhood} = await import('../src/model/future-neighborhood.js');
+  const {layout, gardens} = JSON.parse(html.match(/^const futureInputs=(.+);$/m)[1]);
+  const context = new Proxy({}, {get:() => () => {}});
+  globalThis.document = {createElement:() => ({getContext:() => context})};
+  t.after(() => { delete globalThis.document; });
+  const scene = new THREE.Scene();
+  const grass = new THREE.Mesh();
+  grass.name = 'context-grass-192';
+  scene.add(grass);
+  const future = addFutureNeighborhood(THREE, scene, layout, gardens);
+  const houses = future.group.children.filter(mesh => mesh.userData.futureHouseType);
+  const parcels = new Set(houses.flatMap(mesh => mesh.userData.parcels));
+  assert.deepEqual(parcels, new Set(layout.homes.map(home => home.parcel)));
+  assert(parcels.has('775/192'));
+  for (const parcel of ['775/190', '775/191', '775/193']) assert(!parcels.has(parcel));
+  const gardensAndAccess = ['Proponowane podjazdy', 'Projektowane ogrodzenia', 'Trawniki i rabaty', 'Nasadzenia ogrodowe', 'Tarasy i miejsca wypoczynku']
+    .map(name => future.group.getObjectByName(name));
+  assert(future.obstacles.length > houses.length);
+  for (const shown of [true, false, true]) {
+    future.group.visible = shown;
+    const visible = new Set();
+    scene.traverseVisible(object => visible.add(object));
+    for (const item of [...houses, ...gardensAndAccess]) assert.equal(visible.has(item), shown);
+    assert(future.obstacles.every(item => item.enabled() === shown));
+    assert(visible.has(grass));
+  }
+});

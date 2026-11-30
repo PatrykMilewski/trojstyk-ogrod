@@ -82,7 +82,36 @@ function positionViewPanels({ tools, menu, clock, info }) {
   }
 }
 
-export function setupViewUI({ solar, requestDraw, canvas }) {
+export function alignViewToNorth(camera, controls, walk, convergenceDeg) {
+  const gridYaw = -convergenceDeg * Math.PI / 180;
+  if (camera === walk.camera) {
+    walk.look(gridYaw - walk.getState().yaw, 0);
+    return;
+  }
+  const target = controls.target, eye = camera.position;
+  const radiusXY = Math.hypot(eye.x - target.x, eye.y - target.y);
+  eye.x = target.x - radiusXY * Math.sin(gridYaw);
+  eye.y = target.y - radiusXY * Math.cos(gridYaw);
+  controls.update();
+}
+
+export function setupViewUI({ solar, requestDraw, canvas, faceNorth }) {
+  const compass = document.getElementById('north-compass');
+  compass.addEventListener('click', event => {
+    faceNorth(); requestDraw();
+    if (event.detail > 0) canvas.focus({ preventScroll: true });
+  });
+  let previousHeading;
+  function syncCompass(camera, convergenceDeg) {
+    // Screen-right stays horizontal for both Z-up cameras, even directly overhead.
+    const [rightX, rightY] = camera.matrixWorld.elements;
+    const gridHeading = Math.atan2(-rightY, rightX) * 180 / Math.PI;
+    const heading = Math.round(((gridHeading + convergenceDeg + 360) % 360) * 10) / 10 % 360;
+    if (heading === previousHeading) return;
+    previousHeading = heading;
+    compass.style.setProperty('--north-angle', `${-heading}deg`);
+    compass.setAttribute('aria-description', `Azymut widoku względem północy geograficznej: ${Math.round(heading) % 360}°.`);
+  }
   const menu = document.getElementById('view-menu'), toggle = document.getElementById('views-toggle');
   const tools = document.getElementById('environment-tools'), toolsToggle = document.getElementById('tools-toggle');
   const clock = document.getElementById('simulation-clock'), time = document.getElementById('simulation-time');
@@ -111,5 +140,5 @@ export function setupViewUI({ solar, requestDraw, canvas }) {
   globalThis.visualViewport?.addEventListener('resize', positionPanels);
   globalThis.visualViewport?.addEventListener('scroll', positionPanels);
   info.addEventListener('toggle', positionPanels);
-  return { syncClock, positionPanels, closeMenu };
+  return { syncClock, syncCompass, positionPanels, closeMenu };
 }

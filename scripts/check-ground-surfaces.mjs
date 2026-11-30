@@ -113,7 +113,7 @@ test('Icon floors use 592 × 148 mm Dąb Virgin vinyl at the existing heights an
   assert(html.includes('"virginOakVinyl": ["'+images.join('", "')+'"]'),'Standalone viewer embeds the current vinyl and its registered relief');
 });
 
-test('/193 driveway and doorstep share the fieldstone scan at real-world scale',async()=>{
+test('/193 driveway, entrance walk, bin shelter and compost access share one fieldstone scan in site coordinates',async()=>{
   const source=await readFile(new URL('../src/model/surface-realism.js',import.meta.url),'utf8');
   const {applyRealisticSurfaces}=await load(source);
   const plot=site.variants.find(item=>item.id==='aktualny'),scene=new THREE.Scene();
@@ -124,7 +124,15 @@ test('/193 driveway and doorstep share the fieldstone scan at real-world scale',
   };
   const driveway=surface(plot.driveway.coordinates[0],'driveway','193');
   const entry=surface(plot.entry.coordinates[0],'entry','193');
-  const streetWalk=surface(plot.entry.coordinates[0],'street-walk','193');
+  const walk=[...garden.polygons,...neighbors.gardenAdditions.polygons].find(item=>item.id==='street-walk-193');
+  const streetWalk=surface(walk.ring,'street-walk','193');
+  const {gradeIconEntry193}=await import('../src/model/granite-curbs.js');
+  gradeIconEntry193(entry,plot.entry.coordinates[0]);
+  const {binShelterSite,createBinShelterAccess}=await import('../src/model/bin-shelter-site.js');
+  const access=createBinShelterAccess(THREE,binShelterSite(walk));
+  scene.add(access);
+  for(const part of ['garden-path','floor','collection-apron'])
+    assert(access.getObjectByName('surface-bin-shelter-'+part),part);
   const others=neighbors.surfaces.filter(p=>p.kind==='driveway'||p.kind==='entryPaving')
     .map(p=>surface(p.geometry.coordinates[0],p.kind,p.parcel));
   const angle=site.rotation*Math.PI/180;
@@ -137,15 +145,11 @@ test('/193 driveway and doorstep share the fieldstone scan at real-world scale',
   class Loader {async loadAsync(url){return maps[urls.indexOf(url)];}}
   await applyRealisticSurfaces({THREE:{...THREE,TextureLoader:Loader},scene,mats:{},
     renderer:{capabilities:{getMaxAnisotropy:()=>8}},scans:{fieldstone:urls},siteRotation:angle});
-  for(const mesh of [driveway,entry]){
+  for(const other of others)assert.equal(other.material.name,'pavers');
+  for(const mesh of [driveway,entry,streetWalk,...access.children]){
     assert.equal(mesh.material.name,'fieldstone');
     assert.equal(mesh.material.map,maps[0]);
     assert.equal(mesh.material.bumpMap,maps[1]);
-  }
-  assert.equal(streetWalk.material.name,'graniteFan');
-  for(const other of others)assert.equal(other.material.name,'pavers');
-  const radius=.832,repeat=[2*Math.sqrt(3)*radius,2*radius];
-  for(const mesh of [entry,driveway]){
     const tile=[2,2];
     const {uv,position}=mesh.geometry.attributes;
     for(let i=0;i<uv.count;i++){
@@ -154,20 +158,64 @@ test('/193 driveway and doorstep share the fieldstone scan at real-world scale',
       assert(Math.abs(uv.getY(i)*tile[1]+x*Math.sin(angle)-y*Math.cos(angle))<.00001);
     }
   }
-  const image=streetWalk.material.bumpMap.image;
-  const relief=(x,y)=>{
-    const pixel=(n,span,limit)=>Math.floor(((n/span%1+1)%1)*limit);
-    return image.data[(pixel(y,repeat[1],image.height)*image.width+pixel(x,repeat[0],image.width))*4];
-  };
-  for(const [cx,cy] of [[0,0],[radius*Math.sqrt(3)/2,radius/2]]){
-    for(let ring=2;ring<=7;ring++){
-      let seam=0,face=0;
-      for(let i=0;i<31;i++){
-        const a=(i/30-.5)*.58;
-        seam+=relief(cx+Math.sin(a)*ring*.104,cy+Math.cos(a)*ring*.104);
-        face+=relief(cx+Math.sin(a)*(ring+.5)*.104,cy+Math.cos(a)*(ring+.5)*.104);
-      }
-      assert(seam/31<110 && face/31>141,'Split-face stones have recessed concentric joints');
+});
+
+test('flush bin enclosure has one continuous threshold and fieldstone standing space behind every bay',async()=>{
+  const {binShelterPoint,binCollectionLayout}=await import('../src/model/bin-shelter.js');
+  const {binShelterSite,createBinShelterAccess}=await import('../src/model/bin-shelter-site.js');
+  const streetWalk=[...garden.polygons,...neighbors.gardenAdditions.polygons].find(p=>p.id==='street-walk-193');
+  const site=binShelterSite(streetWalk),access=createBinShelterAccess(THREE,site);
+  const [ramp]=site.ramps,half=binCollectionLayout.width/2;
+  assert.deepEqual(ramp.start,binShelterPoint(0,0));
+  assert.deepEqual(ramp.end,binShelterPoint(0,.12));
+  assert.deepEqual([ramp.z0,ramp.z1,ramp.width],[-.01,.015,2*half]);
+  assert(Math.abs(polygonArea(site.footprint)-2*half*.80)<1e-8);
+  const path=access.getObjectByName('surface-bin-shelter-garden-path');
+  assert(Math.abs(geometryArea(path.geometry)-polygonArea(site.gardenPath))<1e-5);
+  assert.deepEqual(site.join[0],streetWalk.ring.at(-2));
+  assert(Math.abs(Math.hypot(...site.join[1].map((v,i)=>v-site.join[0][i]))-.95)<1e-8);
+  for(const u of [-half+.01,...binCollectionLayout.parking,half-.01]){
+    for(const [v,height] of [[-.02,null],[.001,-.01+.025*.001/.12],[.06,.0025],[.119,.015-.025*.001/.12],
+      [.121,.015],[.79,.015],[.81,.045],[1.30,.045],[1.74,.045],[1.76,null]]){
+      const ray=new THREE.Raycaster(new THREE.Vector3(...binShelterPoint(u,v),1),new THREE.Vector3(0,0,-1));
+      const hits=ray.intersectObjects(access.children);
+      assert.equal(hits.length,height===null?0:1,`Paving coverage at ${u},${v}`);
+      if(height!==null)assert(Math.abs(hits[0].point.z-height)<1e-6,`Grade at ${u},${v}`);
+    }
+  }
+});
+
+test('street fence finishes on its original axis against the enclosure with room for the end doors to swing',async()=>{
+  const {binShelterPoint,binCollectionLayout,addBinShelter}=await import('../src/model/bin-shelter.js');
+  const {clipBinShelterFence}=await import('../src/model/bin-shelter-site.js');
+  const origin=binShelterPoint(0,0),along=binShelterPoint(1,0).map((v,i)=>v-origin[i]);
+  const angle=Math.atan2(along[1],along[0]),half=binCollectionLayout.overallWidth/2;
+  const section=(u,width,depth,height)=>[...binShelterPoint(u,0),0,width,depth,height,angle];
+  const batches={boards:[section(0,6,.065,1.3)],shadows:[section(0,6,.11,1.38)],posts:[section(0,.11,.11,1.38)]};
+  clipBinShelterFence(batches);
+  const endPosts=[];
+  for(const [kind,items] of Object.entries(batches)){
+    assert.equal(items.length,2,kind);
+    for(const [x,y,z,width,depth,height,direction] of items){
+      const u=(x-origin[0])*along[0]+(y-origin[1])*along[1];
+      assert(Math.abs((y-origin[1])*along[0]-(x-origin[0])*along[1])<1e-8);
+      assert(Math.abs(direction-angle)<1e-8);
+      assert(Math.abs(Math.abs(u)-width/2-half)<1e-8,kind+' ends at the cabinet');
+      if(kind==='posts')endPosts.push(new THREE.Box3(
+        new THREE.Vector3(u-width/2,-depth/2,z),new THREE.Vector3(u+width/2,depth/2,z+height)));
+    }
+  }
+  const {group}=addBinShelter({THREE,scene:new THREE.Scene()});
+  for(const index of [0,4]){
+    const door=group.getObjectByName('street-door-'+index);
+    door.removeFromParent();
+    for(let degrees=0;degrees<=90;degrees++){
+      door.rotation.z=-degrees*Math.PI/180;door.updateMatrixWorld();
+      door.traverse(part=>{
+        if(!part.isMesh)return;
+        const bounds=new THREE.Box3().setFromObject(part);
+        assert(endPosts.every(post=>!post.intersectsBox(bounds)),part.name+' at '+degrees+'°');
+      });
     }
   }
 });
