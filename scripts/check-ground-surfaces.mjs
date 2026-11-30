@@ -233,7 +233,8 @@ test('granite curbs follow only the garden edges, with clear gates, thresholds a
     const hit=hitAt(x,y);
     assert(hit && Math.abs(hit.point.z-z)<.0001,'Granite edging at '+[x,y]);
   }
-  for(let x=.614;x<6.51;x+=.038)assert(!hitAt(x,-4.999) && !hitAt(x,-4.875),'Full sliding gate opening');
+  const streetEdge = -plot.front_distance;
+  for(let x=.614;x<6.51;x+=.038)assert(!hitAt(x,streetEdge+.001) && !hitAt(x,streetEdge+.125),'Full sliding gate opening');
   for(let x=.72;x<6.9;x+=.08)assert(!hitAt(x,-.005),'Garage facade and threshold');
   for(let x=6.91;x<8.39;x+=.08){
     assert(!hitAt(x,.001) && !hitAt(x,-.001),'Driveway-to-entry join');

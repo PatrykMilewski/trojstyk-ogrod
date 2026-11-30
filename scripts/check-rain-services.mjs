@@ -283,7 +283,7 @@ test('the full 6 m³ tank sits beside the rear terrace facing parcel /190 with a
   assert(close(water.geometry.parameters.width*water.geometry.parameters.height*(water.position.z-shellFloor),6));
   assert(close(minimumDistance(polygon[0],lot.house.coordinates[0]),2.595,.001));
   assert(close(minimumDistance(polygon[0],terrace),.310,.001));
-  assert(close(minimumDistance(polygon[0],boundary),1.358,.001));
+  assert(close(minimumDistance(polygon[0],boundary),1.363,.001));
   for(const path of garden.polygons.filter(p=>['path','flagstone','shared_path'].includes(p.kind)))
     assert.equal(clipping.intersection(polygon,[path.ring,...path.holes||[]]).length,0,path.id);
   for(const {ring} of rainFieldFootprints193(house,iconPlanPoint))assert(minimumDistance(polygon[0],ring)>1);

@@ -38,7 +38,28 @@ assert(embedded, 'Embedded interior dimensions');
 test('published interior dimensions match source', { skip: sourceOnly }, () => {
   assert.deepEqual(JSON.parse(embedded[1]), data, 'Interior dimensions must match published runtime');
 });
-const { navigation, localToWorld } = addIconInterior({ THREE, scene: new THREE.Scene(), house, data });
+const interiorScene = new THREE.Scene();
+const { navigation, localToWorld, atticHatch } = addIconInterior({ THREE, scene: interiorScene, house, data });
+test('finished air valves sit against real room surfaces with a clear face and no exposed ductwork',()=>{
+  const group=interiorScene.getObjectByName('icon-193-interior');
+  group.updateMatrixWorld(true);
+  const surfaces=[],valves=[];
+  group.traverse(part=>{
+    if(part.userData.kind==='finished-air-terminal') valves.push(part);
+    if(part.isMesh&&!part.name.startsWith('hrv-')) surfaces.push(part);
+    if(part.name.startsWith('hrv-')) assert.match(part.name,/-(bezel|annulus|valve)$/);
+  });
+  assert.equal(valves.filter(valve=>valve.userData.side==='supply').length,7);
+  assert.equal(valves.filter(valve=>valve.userData.side==='extract').length,9);
+  for(const valve of valves){
+    const normal=new THREE.Vector3(0,1,0).applyQuaternion(valve.quaternion).transformDirection(group.matrixWorld);
+    const origin=valve.getWorldPosition(new THREE.Vector3()).addScaledVector(normal,.15);
+    const ray=new THREE.Raycaster(origin,normal.negate(),0,.19);
+    const hits=ray.intersectObjects(surfaces,false);
+    assert.ok(hits.length&&Math.abs(hits[0].distance-.173)<.006,
+      valve.name+' supporting surface '+hits[0]?.object.name+' at '+hits[0]?.distance);
+  }
+});
 const stairs = [[7.4, 8.8, 0], [8.39, 9.23, 0], [8.39, 11.31, 1.6], [8.39, 11.8, 1.6],
   [9.35, 11.8, 1.6], [9.35, 11.31, 1.6], [9.35, 9.23, 3.2], [9.35, 8.6, 3.2], [8.7, 8.6, 3.2]];
 const routes = {
@@ -153,4 +174,36 @@ test('main entrance and terrace slider allow crossing the external walls', () =>
   follow(motion, [[7.4, 5.2, 0], [7.4, 3.4, 0]]);
   motion.reset(localToWorld([7.5, 15.9, 0]));
   follow(motion, [[9.2, 15.9, 0], [7.5, 15.9, 0]]);
+});
+
+test('a visible hatch unfolds the ladder and connects the ordinary entrance to the loft and back', () => {
+  const merged = mergeInteriorNavigation([{parcel:'193',navigation}]);
+  const motion = createWalkMotion(createWalkCollision([]), merged);
+  motion.reset(navigation.entry);
+  follow(motion, stairs);
+  follow(motion, [[5.6,8.6],[5.6,7.39],[3.58,7.39],[3.58,6.25]],3.2);
+  const look = (eye,target) => {
+    const camera=new THREE.PerspectiveCamera(54,1,.025,80);
+    camera.up.set(0,0,1);camera.position.set(...localToWorld(eye));
+    camera.lookAt(new THREE.Vector3(...localToWorld(target)));
+    return camera;
+  };
+  const under=look([3.58,6.25,4.90],[4.25,7.20,5.86]),center=new THREE.Vector2();
+  const walker=()=>({...motion.getState(),active:true});
+  assert.equal(atticHatch.getState().open,false);
+  assert(atticHatch.toggleAt(center,under,walker()),'click visible closed leaf from room');
+  atticHatch.update(0);atticHatch.update(950);
+  assert(atticHatch.getState().open);
+  follow(motion,[[4.25,6.22],[4.25,6.35]],3.2);
+  follow(motion,[[4.25,7.15,4.57],[4.25,7.95,5.94],[4.25,8.25,5.94],[4.24,9.20,5.94]]);
+  const opening=look([4.25,8.25,7.50],[4.25,7.86,5.78]);
+  assert(atticHatch.toggleAt(center,opening,walker()),'ladder can be picked from the loft');
+  assert(atticHatch.getState().target,'occupied loft keeps its exit open');
+  follow(motion,[[4.25,8.25,5.94],[4.25,7.95,5.94],[4.25,7.15,4.57],[4.25,6.35,3.2],[4.25,6.21,3.2],[3.58,6.25,3.2]]);
+  const toe=look([3.58,6.25,4.90],[4.25,7.56,5.27]);
+  assert(atticHatch.toggleAt(center,toe,walker()),'close from the room');
+  atticHatch.update(1000);atticHatch.update(1950);
+  assert.equal(atticHatch.getState().progress,0);
+  follow(motion,[[4.25,6.22],[4.25,7.5],[3.58,7.39],[5.6,7.39],[5.6,8.6],[8.7,8.6]],3.2);
+  follow(motion,[...stairs].reverse());
 });

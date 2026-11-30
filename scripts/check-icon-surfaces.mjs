@@ -48,6 +48,24 @@ test('four prints face their rooms with every corner on solid wall, clear of fix
   }
 });
 
+test('nursery panelling clears the floor-length window and door, and shelves have four wall supports', () => {
+  const panelling = interior.group.children.filter(mesh => /^child-(wainscot|baseboard|picture-rail)-/.test(mesh.name));
+  for (const [x, y, direction] of [[2.4, .58, -1], [5.54, 3.50, 1]]) {
+    for (const z of [3.23, 3.55, 3.95]) {
+      assert(panelling.every(mesh => !hits(mesh, [x, y, z], [0, direction, 0], .18).length));
+    }
+  }
+  for (const shelf of [0, 1]) {
+    const board = bounds(object('child-display-shelf-' + shelf));
+    for (const bracket of [0, 1]) {
+      const strap = bounds(object(`child-shelf-wall-strap-${shelf}-${bracket}`));
+      const bearer = bounds(object(`child-shelf-bracket-${shelf}-${bracket}`));
+      close(bearer.max.z, board.min.z, 'shelf rests on its bracket');
+      close(strap.max.y, bounds(object('u-room1')).min.y, 'strap touches the partition');
+    }
+  }
+});
+
 test('open interior doorways match their rendered openings and collision bands', () => {
   for (const wall of data.walls.filter(wall => wall.finish !== 'clear-glass')) {
     const dx = wall.b[0] - wall.a[0], dy = wall.b[1] - wall.a[1], length = Math.hypot(dx, dy), ux = dx / length, uy = dy / length, base = wall.level ? 3.2 : 0;
@@ -162,6 +180,22 @@ test('mirrored lower flight has a right-hand guard and the upper flight protects
   assert(!interior.navigation.obstacles.some(o=>oldWing.some(prefix=>o.id.startsWith(prefix))));
   for(const x of [sx-.04,sx+.04])for(const y of [data.void.box[1]+.12,ey-.12]){
     assert(!hits(object('upper-oak-finish'),[x,y,s.floorHeight+.15],[0,0,-1],.25).length,'Former extension lay between two voids');
+  }
+});
+
+test('the lounge sideboard fills the lower flight width and meets the third folded tread', () => {
+  const flight=object('stair-lower-folded-flight'),top=bounds(object('stair-sideboard-top'));
+  const end=bounds(object('stair-sideboard-left-end')),rear=bounds(object('stair-sideboard-right-end'));
+  const stairs=bounds(flight),rearY=data.stairs.box[3];
+  close(end.min.x,stairs.min.x,'Front flush with exposed stair edge');
+  close(end.max.x,stairs.max.x,'Back reaches stair partition');
+  assert(rearY-rear.max.y>=0 && rearY-rear.max.y<.003,'Rear scribe gap');
+  const thirdRiser=stairs.min.y+2*data.stairs.tread,thirdTread=top.max.z;
+  for(const x of [stairs.min.x+.01,(stairs.min.x+stairs.max.x)/2,stairs.max.x-.01]){
+    const underside=hits(flight,[x,thirdRiser+.12,thirdTread],[0,0,1],.003)[0];
+    const riser=hits(flight,[x,end.min.y,thirdTread-.05],[0,-1,0],.003)[0];
+    assert(underside && underside.distance>.0001,'Worktop fits directly under the tread without intersecting it');
+    assert(riser && riser.distance>.0001,'End meets the folded riser across the stair width');
   }
 });
 

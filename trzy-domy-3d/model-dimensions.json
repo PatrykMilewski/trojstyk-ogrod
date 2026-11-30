@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "modelVersion": "2026-11-29.7",
+  "modelVersion": "2026-11-30.9",
   "title": "Stały rejestr wymiarów — trzy domy i trójstyk",
   "units": {
     "length": "m",
@@ -61,9 +61,8 @@
     "De’Longhi Magnifica Evo ECAM290.21.B": "https://www.delonghi.com/pl-pl/p/magnifica-evo-automatyczny-ekspres-magnifica-evo-ecam290.21.b/ECAM290.21.B.html",
     "PVGIS 5.3 · połać południowo-zachodnia": "https://re.jrc.ec.europa.eu/api/v5_3/PVcalc?lat=54.4321&lon=18.4407&peakpower=1&loss=14&angle=44.86&aspect=43.89&raddatabase=PVGIS-SARAH3&outputformat=json",
     "PVGIS 5.3 · połać południowo-wschodnia": "https://re.jrc.ec.europa.eu/api/v5_3/PVcalc?lat=54.4321&lon=18.4407&peakpower=1&loss=14&angle=44.86&aspect=-46.11&raddatabase=PVGIS-SARAH3&outputformat=json",
-    "Opel Astra K hatchback · wymiary nadwozia MY2018": "https://www.vauxhall.co.uk/content/dam/vauxhall/Home/PDFs/Cars/astra/price_guides/GML_10935891_Astra_Spec_PG_1_April_2018-1522319331.pdf",
     "Roborock Qrevo Curv 2 Pro – ustawienie stacji, sekcja B3": "https://support.roborock.com/hc/en-us/article_attachments/51127863799065",
-    "Audi A5 Avant · rysunek wymiarowy 06/2024": "https://emea-dam.audi.com/adobe/assets/urn%3Aaaid%3Aaem%3A976ed668-781c-41b8-8bb8-73463191c7a1/original/as/A5%20Avant.pdf"
+    "Volvo V60 Plug-in Hybrid MY2027 · wymiary nadwozia": "https://www.volvocars.com/pl/support/car/v60-plug-in-hybrid/article/47d2c97fd33effd3c0a8cc3718c999b7-cf578f17ce837790c0a8b04a1abf9aaa-8664b2fa77a7e089c0a8296870d1a409/47d2c97fd33effd3c0a8cc3718c999b7-350655bc554de2a7c0a8b097561c9a50-8664b2fa77a7e089c0a8296870d1a409/0ed816eed33d98cac0a8cc377bc12bc7-e6a7973b2bf222b2c0a8b09757c97ec8-8664b2fa77a7e089c0a8296870d1a409/"
   },
   "houses": [
     {
@@ -908,20 +907,48 @@
     },
     {
       "id": "table-193",
-      "name": "Stół na tarasie /193",
+      "name": "Stolik kawowy Beliani MINOZZO na tarasie /193",
       "values": [
-        2.5,
         1,
-        0.8,
-        0.08
+        0.6,
+        0.32
       ],
       "labels": [
-        "długość blatu m",
-        "szerokość blatu m",
-        "wysokość do góry blatu m",
-        "grubość blatu m"
+        "szerokość m",
+        "głębokość m",
+        "wysokość m"
       ],
-      "source": "model"
+      "source": "Beliani MINOZZO, 317294-581100 — https://www.beliani.pl/zestaw-ogrodowy-z-certyfikowanego-drewna-4-osobowy-zielony-oliwkowy-minozzo.html"
+    },
+    {
+      "id": "bench-193",
+      "name": "Dwuosobowa ławka Beliani MINOZZO na tarasie /193",
+      "values": [
+        1.43,
+        0.72,
+        0.83
+      ],
+      "labels": [
+        "szerokość m",
+        "głębokość m",
+        "wysokość m"
+      ],
+      "source": "Beliani MINOZZO, 317294-581100 — https://www.beliani.pl/zestaw-ogrodowy-z-certyfikowanego-drewna-4-osobowy-zielony-oliwkowy-minozzo.html"
+    },
+    {
+      "id": "armchairs-193",
+      "name": "Dwa fotele Beliani MINOZZO na tarasie /193 (wymiary jednego)",
+      "values": [
+        1,
+        0.78,
+        0.83
+      ],
+      "labels": [
+        "szerokość m",
+        "głębokość m",
+        "wysokość m"
+      ],
+      "source": "Beliani MINOZZO, 317294-581100 — https://www.beliani.pl/zestaw-ogrodowy-z-certyfikowanego-drewna-4-osobowy-zielony-oliwkowy-minozzo.html"
     },
     {
       "id": "private-paths",
@@ -943,7 +970,7 @@
         0.381,
         0.44,
         0.035,
-        4.745
+        4.392
       ],
       "labels": [
         "najmniejsza szerokość m",
@@ -959,14 +986,14 @@
       "id": "flagstones-193-fire",
       "name": "Dojście z tarasu /193 do paleniska",
       "values": [
-        28,
-        8.714,
-        0.301,
-        0.09,
-        0.142,
+        26,
+        8.289,
+        0.308,
+        0.093,
+        0.146,
         0.34,
-        0.454,
-        0.601
+        0.458,
+        0.615
       ],
       "labels": [
         "liczba płyt",
@@ -984,14 +1011,14 @@
       "id": "flagstones-193-wicket",
       "name": "Dojście od krawędzi tarasu /193 do furtki trójstyku, łukiem od przesuwnego wyjścia przy stole",
       "values": [
-        24,
-        7.682,
-        0.308,
-        0.073,
-        0.142,
+        22,
+        7.168,
+        0.313,
+        0.075,
+        0.145,
         0.34,
-        0.459,
-        0.616
+        0.462,
+        0.626
       ],
       "labels": [
         "liczba płyt",
@@ -1067,10 +1094,10 @@
       "values": [
         5.9,
         5,
-        5,
-        31.888
+        5.5,
+        34.838
       ],
-      "source": "Pomiar z geometrii modelu. Samonośna brama przesuwna ma światło 5,90 m. Od jej płaszczyzny do garażu jest 4,76 m, a na otwarcie skrzydła z przeciwwagą przewidziano 8,78 m wzdłuż ogrodzenia po stronie przeciwnej do furtki."
+      "source": "Pomiar z geometrii modelu. Samonośna brama przesuwna ma światło 5,90 m. Od jej płaszczyzny do garażu jest 5,26 m, a na otwarcie skrzydła z przeciwwagą przewidziano 8,78 m wzdłuż ogrodzenia po stronie przeciwnej do furtki."
     }
   ],
   "trees": [
@@ -1776,19 +1803,19 @@
         ]
       ],
       "translation": [
-        -6.019456572304035,
-        18.201537274609198
+        -5.656956855475353,
+        17.857162543684982
       ]
     }
   },
   "sharedAreaM2": 156.18903025919093,
   "integrity": {
     "geometryBaselineCommit": "3dc4fefce08a22fc9edbc84a297002ebad27caeb",
-    "inputsSha256": "ca0437e83f258d87d93345c552d690bdca762e121b162ef41d2a2671487fdf23",
-    "proceduralCodeSha256": "67e5e429df37967c4a5f1cca4a128d5270e8a6633702b78813ab56d37b785c2e",
+    "inputsSha256": "f757d9dd5b4621c95fee35e4bbc5abdb52529d25c5e6437165448f2efdd529d4",
+    "proceduralCodeSha256": "c4458d97d357337e84728b676e97b199f61bf13f79e39653056a93f69f9538d9",
     "scope": "Hash danych obejmuje granice, powierzchnie, wszystkie siatki domów i ustawienie wyposażenia. Hash kodu obejmuje proceduralne wyposażenie, rośliny, ludzi i psy; jest celowo czuły także na inne zmiany tego kodu.",
-    "planSha256": "540241237e002da82936696f65dca416836a0c88eaf340b7899f8e246433c9b7",
-    "runtimeSha256": "caec67aa5fabad769b560120e813702fa6aade6d3c9e1eb5e69e69355d72400c"
+    "planSha256": "023cc029dfa558a1ff298b470b67631b43a06a9b0dd0e93c8c06c93dc1d53350",
+    "runtimeSha256": "6b435cca070a1203579de8765d0bc155fe338754d045192733e10e93b953eb29"
   },
   "revisionNotes": [
     "Domy /190 i /191 odbito względem rzeczywistego modelu 2026-11-16.2, bez zmiany skali.",
@@ -1880,7 +1907,16 @@
     "Scenariusz zabudowy wolnych działek, pięć projektów, ogrodzenia i drzewa na podstawie danych ALS GUGiK.",
     "Zróżnicowane ogrody na 61 działkach, niskie nasadzenia, szpalery tui i ogrodzenia dopasowane do posesji.",
     "Warianty domów i garaży na 61 działkach, dom 200 m² na 775/192, wyższe drzewa, wielostronne szpalery tui i ogrody z tarasami.",
-    "Ukształtowanie okolicy według NMT GUGiK, połączenia drogi 775/133 i 29 garaży pod wspólnym dachem z domem."
+    "Ukształtowanie okolicy według NMT GUGiK, połączenia drogi 775/133 i 29 garaży pod wspólnym dachem z domem.",
+    "Dom /193: dębowy kredens pod schodami 210 × 48 × 55 cm, osiem fotografii nad biegiem i dywan w salonie powiększony do 300 × 450 cm.",
+    "Dom /193: kredens dopasowany do biegu schodów, mniejsze odbitki z passe-partout, gwiaździste ściany z lamperią i półkami w pokoju dziecięcym oraz czarne gwiazdy na białych płytkach wiatrołapu.",
+    "Dom /193: hokery przy wyspie, miski dla psa, szczotkowana stal na blacie przy zlewie i rozbudowana galeria fotografii nad schodami.",
+    "Dom /193: regał z graficznym fornirem przy projektorze oraz czteroosobowy zestaw Beliani MINOZZO na tarasie pod pergolą.",
+    "Dom /193: sofa i fotel wokół stolika w układzie do rozmowy, na dywanie w czarne i kremowe pasy przesunięte w środkowym polu.",
+    "Dom /193: rekuperacja obu kondygnacji, dwa Volvo V60 na odrębnych miejscach i osiem indywidualnie otwieranych rolet zaciemniających w połaciach.",
+    "Dom /193: przywrócono wnętrze bez projektowanych kanałów rekuperacji. Rozprowadzenie przewodów czeka na projekt branżowy. Zaktualizowano bryłę i detale nadwozia obu Volvo V60.",
+    "Dodano metrówkę z punktami na powierzchniach modelu i otwierany właz ze składanymi schodami na strych /193. Dom odsunięto o 50 cm od bramy, wydłużając podjazd.",
+    "Dom /193: przywrócono widoczne od strony pomieszczeń anemostaty nawiewne i wywiewne. Przebieg kanałów określi projekt instalacji."
   ],
   "contextParcels": [
     {
@@ -3646,7 +3682,7 @@
   },
   "interior": {
     "dataFile": "interior-data.json",
-    "dataSha256": "fb873bb49a5f9e69eb5386776fe57ae5bc2733253c158b9b4e8e2cc074390bf9",
+    "dataSha256": "00b1ea0d497dc2640127b934a08f9adef2fdeea09552f71bef30ab230386a6d8",
     "source": "https://projektstodola.pl/produkt/projekt-stodola-icon/",
     "floorHeightsM": [
       0,
@@ -3742,8 +3778,7 @@
       "widthM": 2.5,
       "lengthM": 5,
       "occupiedBy": [
-        "garage-opel-astra-k-2018",
-        "garage-audi-a5-avant-2024"
+        "garage-volvo-v60"
       ],
       "walkThroughVehicles": true
     }
@@ -4087,47 +4122,47 @@
         "heightM": 1.48,
         "vertices": [
           [
-            -10.509934194876132,
-            11.41301112365188,
+            -10.14743447804745,
+            11.068636392727665,
             5.980670523573909
           ],
           [
-            -9.78744749663449,
-            12.173523437729655,
+            -9.424947779805807,
+            11.829148706805439,
             4.93662359407315
           ],
           [
-            -9.265447904401187,
-            11.677623825198786,
+            -8.902948187572504,
+            11.33324909427457,
             4.93662359407315
           ],
           [
-            -9.987934602642829,
-            10.917111511121012,
+            -9.625434885814146,
+            10.572736780196797,
             5.980670523573909
           ]
         ],
         "ring": [
           [
-            -9.987934602642829,
-            10.917111511121012
+            -9.625434885814146,
+            10.572736780196797
           ],
           [
-            -9.265447904401187,
-            11.677623825198786
+            -8.902948187572504,
+            11.33324909427457
           ],
           [
-            -9.78744749663449,
-            12.173523437729655
+            -9.424947779805807,
+            11.829148706805439
           ],
           [
-            -10.509934194876132,
-            11.41301112365188
+            -10.14743447804745,
+            11.068636392727665
           ]
         ],
         "center": [
-          -9.88769104963866,
-          11.545317474425334,
+          -9.525191332809976,
+          11.200942743501118,
           5.458647058823529
         ]
       },
@@ -4143,47 +4178,47 @@
         "heightM": 1.48,
         "vertices": [
           [
-            -12.586695071817381,
-            4.958341166171001,
+            -12.224195354988701,
+            4.613966435246786,
             4.628082417602562
           ],
           [
-            -11.864208373575739,
-            5.718853480248773,
+            -11.50170865674706,
+            5.374478749324558,
             5.67212934710332
           ],
           [
-            -11.342208781342437,
-            5.222953867717905,
+            -10.979709064513756,
+            4.8785791367936895,
             5.67212934710332
           ],
           [
-            -12.06469547958408,
-            4.462441553640133,
+            -11.702195762755398,
+            4.118066822715917,
             4.628082417602562
           ]
         ],
         "ring": [
           [
-            -12.06469547958408,
-            4.462441553640133
+            -11.702195762755398,
+            4.118066822715917
           ],
           [
-            -11.342208781342437,
-            5.222953867717905
+            -10.979709064513756,
+            4.8785791367936895
           ],
           [
-            -11.864208373575739,
-            5.718853480248773
+            -11.50170865674706,
+            5.374478749324558
           ],
           [
-            -12.586695071817381,
-            4.958341166171001
+            -12.224195354988701,
+            4.613966435246786
           ]
         ],
         "center": [
-          -11.96445192657991,
-          5.090647516944453,
+          -11.601952209751229,
+          4.746272786020238,
           5.150105882352941
         ]
       },
@@ -4199,47 +4234,47 @@
         "heightM": 1.48,
         "vertices": [
           [
-            -10.861196419712854,
-            3.319117446971741,
+            -10.498696702884173,
+            2.9747427160475253,
             4.628082417602562
           ],
           [
-            -10.138709721471212,
-            4.079629761049513,
+            -9.77621000464253,
+            3.7352550301252974,
             5.67212934710332
           ],
           [
-            -9.616710129237909,
-            3.5837301485186437,
+            -9.254210412409227,
+            3.239355417594428,
             5.67212934710332
           ],
           [
-            -10.339196827479551,
-            2.8232178344408716,
+            -9.97669711065087,
+            2.478843103516656,
             4.628082417602562
           ]
         ],
         "ring": [
           [
-            -10.339196827479551,
-            2.8232178344408716
+            -9.97669711065087,
+            2.478843103516656
           ],
           [
-            -9.616710129237909,
-            3.5837301485186437
+            -9.254210412409227,
+            3.239355417594428
           ],
           [
-            -10.138709721471212,
-            4.079629761049513
+            -9.77621000464253,
+            3.7352550301252974
           ],
           [
-            -10.861196419712854,
-            3.319117446971741
+            -10.498696702884173,
+            2.9747427160475253
           ]
         ],
         "center": [
-          -10.238953274475382,
-          3.4514237977451923,
+          -9.8764535576467,
+          3.1070490668209767,
           5.150105882352941
         ]
       },
@@ -4255,47 +4290,47 @@
         "heightM": 1.48,
         "vertices": [
           [
-            -10.194196940748078,
-            2.6854679420711864,
+            -9.831697223919397,
+            2.341093211146971,
             4.628082417602562
           ],
           [
-            -9.471710242506436,
-            3.4459802561489585,
+            -9.109210525677755,
+            3.101605525224743,
             5.67212934710332
           ],
           [
-            -8.949710650273135,
-            2.9500806436180893,
+            -8.587210933444453,
+            2.6057059126938737,
             5.67212934710332
           ],
           [
-            -9.672197348514777,
-            2.189568329540317,
+            -9.309697631686095,
+            1.8451935986161017,
             4.628082417602562
           ]
         ],
         "ring": [
           [
-            -9.672197348514777,
-            2.189568329540317
+            -9.309697631686095,
+            1.8451935986161017
           ],
           [
-            -8.949710650273135,
-            2.9500806436180893
+            -8.587210933444453,
+            2.6057059126938737
           ],
           [
-            -9.471710242506436,
-            3.4459802561489585
+            -9.109210525677755,
+            3.101605525224743
           ],
           [
-            -10.194196940748078,
-            2.6854679420711864
+            -9.831697223919397,
+            2.341093211146971
           ]
         ],
         "center": [
-          -9.571953795510607,
-          2.8177742928446383,
+          -9.209454078681926,
+          2.4733995619204228,
           5.150105882352941
         ]
       },
@@ -4311,47 +4346,47 @@
         "heightM": 1.48,
         "vertices": [
           [
-            -9.527197461783302,
-            2.051818437170631,
+            -9.164697744954621,
+            1.7074437062464156,
             4.628082417602562
           ],
           [
-            -8.80471076354166,
-            2.8123307512484033,
+            -8.442211046712979,
+            2.4679560203241877,
             5.67212934710332
           ],
           [
-            -8.282711171308359,
-            2.316431138717535,
+            -7.920211454479677,
+            1.9720564077933194,
             5.67212934710332
           ],
           [
-            -9.00519786955,
-            1.5559188246397628,
+            -8.64269815272132,
+            1.2115440937155473,
             4.628082417602562
           ]
         ],
         "ring": [
           [
-            -9.00519786955,
-            1.5559188246397628
+            -8.64269815272132,
+            1.2115440937155473
           ],
           [
-            -8.282711171308359,
-            2.316431138717535
+            -7.920211454479677,
+            1.9720564077933194
           ],
           [
-            -8.80471076354166,
-            2.8123307512484033
+            -8.442211046712979,
+            2.4679560203241877
           ],
           [
-            -9.527197461783302,
-            2.051818437170631
+            -9.164697744954621,
+            1.7074437062464156
           ]
         ],
         "center": [
-          -8.904954316545831,
-          2.184124787944083,
+          -8.54245459971715,
+          1.8397500570198675,
           5.150105882352941
         ]
       },
@@ -4367,47 +4402,47 @@
         "heightM": 1.48,
         "vertices": [
           [
-            -6.945274802319135,
-            9.7707124924807,
+            -6.582775085490452,
+            9.426337761556484,
             5.036153005837856
           ],
           [
-            -6.184762488241362,
-            9.048225794239057,
+            -5.822262771412679,
+            8.703851063314842,
             6.080199935338616
           ],
           [
-            -5.688862875710492,
-            9.570225386472359,
+            -5.326363158881809,
+            9.225850655548143,
             6.080199935338616
           ],
           [
-            -6.449375189788265,
-            10.292712084714001,
+            -6.086875472959582,
+            9.948337353789785,
             5.036153005837856
           ]
         ],
         "ring": [
           [
-            -6.945274802319135,
-            9.7707124924807
+            -6.582775085490452,
+            9.426337761556484
           ],
           [
-            -6.184762488241362,
-            9.048225794239057
+            -5.822262771412679,
+            8.703851063314842
           ],
           [
-            -5.688862875710492,
-            9.570225386472359
+            -5.326363158881809,
+            9.225850655548143
           ],
           [
-            -6.449375189788265,
-            10.292712084714001
+            -6.086875472959582,
+            9.948337353789785
           ]
         ],
         "center": [
-          -6.317068839014814,
-          9.670468939476528,
+          -5.954569122186131,
+          9.326094208552313,
           5.558176470588236
         ]
       },
@@ -4423,47 +4458,47 @@
         "heightM": 1.48,
         "vertices": [
           [
-            -5.41625099701562,
-            11.380211235200049,
+            -5.053751280186939,
+            11.035836504275833,
             5.036153005837856
           ],
           [
-            -4.655738682937847,
-            10.657724536958407,
+            -4.293238966109166,
+            10.313349806034191,
             6.080199935338616
           ],
           [
-            -4.159839070406979,
-            11.179724129191708,
+            -3.7973393535782973,
+            10.835349398267493,
             6.080199935338616
           ],
           [
-            -4.920351384484752,
-            11.90221082743335,
+            -4.55785166765607,
+            11.557836096509135,
             5.036153005837856
           ]
         ],
         "ring": [
           [
-            -5.41625099701562,
-            11.380211235200049
+            -5.053751280186939,
+            11.035836504275833
           ],
           [
-            -4.655738682937847,
-            10.657724536958407
+            -4.293238966109166,
+            10.313349806034191
           ],
           [
-            -4.159839070406979,
-            11.179724129191708
+            -3.7973393535782973,
+            10.835349398267493
           ],
           [
-            -4.920351384484752,
-            11.90221082743335
+            -4.55785166765607,
+            11.557836096509135
           ]
         ],
         "center": [
-          -4.788045033711299,
-          11.279967682195878,
+          -4.425545316882618,
+          10.935592951271662,
           5.558176470588236
         ]
       },
@@ -4479,47 +4514,47 @@
         "heightM": 1.48,
         "vertices": [
           [
-            -3.749477299342423,
-            13.13470986465087,
+            -3.3869775825137407,
+            12.790335133726655,
             5.036153005837856
           ],
           [
-            -2.9889649852646496,
-            12.412223166409229,
+            -2.6264652684359673,
+            12.067848435485013,
             6.080199935338616
           ],
           [
-            -2.4930653727337813,
-            12.934222758642532,
+            -2.130565655905099,
+            12.589848027718316,
             6.080199935338616
           ],
           [
-            -3.2535776868115547,
-            13.656709456884174,
+            -2.8910779699828724,
+            13.312334725959959,
             5.036153005837856
           ]
         ],
         "ring": [
           [
-            -3.749477299342423,
-            13.13470986465087
+            -3.3869775825137407,
+            12.790335133726655
           ],
           [
-            -2.9889649852646496,
-            12.412223166409229
+            -2.6264652684359673,
+            12.067848435485013
           ],
           [
-            -2.4930653727337813,
-            12.934222758642532
+            -2.130565655905099,
+            12.589848027718316
           ],
           [
-            -3.2535776868115547,
-            13.656709456884174
+            -2.8910779699828724,
+            13.312334725959959
           ]
         ],
         "center": [
-          -3.1212713360381024,
-          13.034466311646701,
+          -2.7587716192094196,
+          12.690091580722486,
           5.558176470588236
         ]
       }

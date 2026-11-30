@@ -35,6 +35,47 @@ function facingProjection(item, point) {
   return { '+x': point.x, '-x': -point.x, '+y': point.y, '-y': -point.y }[item.facing];
 }
 
+test('projector bookcase fits the solid terrace pier and leaves both electrical points accessible', () => {
+  const id = 'projector-bookcase', shelf = itemBounds(id);
+  const terrace = data.facades.find(facade => facade.id === 'facade-terrace');
+  close(terrace.a[0] - terrace.thickness - shelf.max.x, .002, 'Gap at the mounting wall');
+  assert(shelf.max.y <= terrace.a[1] + terrace.openings[0].start - .079);
+  assert(shelf.min.y > itemBounds('stair-sideboard').max.y);
+  assert(shelf.min.x - itemBounds('dining-right-0').max.x > .80);
+  assert(shelf.max.z < bounds(interior.group.getObjectByName('projector-lens-glass')).min.z);
+  const controls = data.electrical.points.filter(point => point.support === terrace.id);
+  assert.equal(controls.length, 2);
+  for (const { alongM, heightM } of controls) {
+    const access = new THREE.Box3(new THREE.Vector3(shelf.min.x, alongM-.06, heightM-.06),
+      new THREE.Vector3(shelf.max.x, alongM+.06, heightM+.06));
+    assert(parts(id).every(part => !bounds(part).intersectsBox(access)), 'Hand clearance to wall control');
+  }
+});
+
+test('pug bowls rest on the fixed-window side, clear of working fronts and the robot approach', () => {
+  const get = name => bounds(interior.group.getObjectByName(name));
+  const station = suffix => get('pug-feeding-station-' + suffix);
+  const mat = station('mat'), food = station('food-bowl'), water = station('water-bowl');
+  close(mat.min.z, get('ground-floor').max.z, 'Mat rests on the kitchen floor');
+  for (const bowl of [water, food]) {
+    close(bowl.min.z, mat.max.z, 'Bowl sits on the mat');
+    close(bowl.max.x - bowl.min.x, .20, 'Bowl diameter');
+    close(bowl.max.z - bowl.min.z, .048, 'Bowl height');
+  }
+  close(water.min.y - food.max.y, .07, 'Gap between rims');
+  assert(water.containsBox(station('water')));
+  const kibble = station('kibble');
+  assert(kibble.min.x > food.min.x && kibble.max.x < food.max.x &&
+    kibble.min.y > food.min.y && kibble.max.y < food.max.y);
+  const island = get('kitchen-island-top');
+  close(island.min.x - mat.max.x, 1.32, 'Clear width beside the island');
+  assert(mat.min.y > island.min.y && mat.max.y < island.max.y, 'Outside the working aisle');
+  const robot = get('kitchen-pantry-robot-slot-left'), pantry = get('kitchen-pantry-closed-leaf');
+  assert(mat.min.y - robot.max.y > 1.58, 'Clear departure in front of robot dock');
+  assert(mat.min.y > pantry.max.y + (pantry.max.x - pantry.min.x), 'Outside full door sweep');
+  assert(mat.min.y > get('curtain-kitchen-left').max.y && mat.max.y < get('curtain-kitchen-right').min.y);
+});
+
 test('every source inventory entry renders inside its room and declared footprint', () => {
   assert.equal(furniture.size, data.furniture.length, 'Unique furniture IDs');
   assert(data.metadata.furnitureCoordinateUncertaintyM >= .15);
@@ -49,7 +90,7 @@ test('every source inventory entry renders inside its room and declared footprin
   }
 });
 
-test('rendered bed heads and sofa backs follow publisher orientation', () => {
+test('rendered bed heads and the playroom sofa back follow publisher orientation', () => {
   for (const [id, direction, axis, head] of [
     ['bedroom-one', '+x', 'x', .70], ['bedroom-two', '+x', 'x', .70], ['master-bed', '-y', 'y', 11.70],
   ]) {
@@ -58,13 +99,9 @@ test('rendered bed heads and sofa backs follow publisher orientation', () => {
     assert(facingProjection(item, foot) > facingProjection(item, bedHead) + .5, id + ' faces from head to foot');
     close(bedHead[axis], head + (direction.startsWith('+') ? .03 : -.03), id + ' head clears the eaves');
   }
-  for (const id of ['sofa', 'guest-sofa-bed']) {
-    const item = furniture.get(id), back = partCenter(id, 'back'), seat = partCenter(id, 'seat');
-    assert.equal(item.facing, '-x');
-    assert(facingProjection(item, seat) > facingProjection(item, back), id + ' faces toward -x');
-  }
-  assert(bounds(interior.group.getObjectByName(data.projection.wall)).max.x < itemBounds('coffee-table').min.x);
-  assert(itemBounds('coffee-table').max.x < itemBounds('sofa').min.x);
+  const item = furniture.get('guest-sofa-bed');
+  assert.equal(item.facing, '-x');
+  assert(facingProjection(item, partCenter(item.id,'seat')) > facingProjection(item, partCenter(item.id,'back')));
 });
 
 test('the master bed has a continuous ikat cushion framed by a cognac bolster and matching side arches',()=>{
@@ -126,16 +163,53 @@ test('the custom MADOX-style table seats six around a 135 × 78 cm closed walnut
     else close(sideOffset,.275,'Side pair distributed symmetrically');
     assert.equal(parts(item.id).filter(part=>part.name.includes('-tapered-leg-')).length,4);
   }
-  assert(!data.furniture.some(item => item.room === '0.4' && item.type === 'stool'));
-  assert(!interior.group.children.some(object => object.name.startsWith('island-stool-')));
-  assert(!interior.navigation.obstacles.some(obstacle => obstacle.id.includes('island-stool-')));
+});
+
+function terraceAisleCenterX() {
+  return (furniture.get('dining-right-0').box[2] + furniture.get('projector-bookcase').box[0]) / 2;
+}
+
+function loungeAisleCenterX() {
+  return (furniture.get('dining-left-0').box[0] + furniture.get('chaise').box[2]) / 2;
+}
+
+test('two counter stools share a 38 cm knee recess away from the hob and working aisle', () => {
+  const get=id=>interior.group.getObjectByName(id),top=bounds(get('kitchen-island-top'));
+  const panel=bounds(get('kitchen-island-seating-back')),hob=bounds(get('hob-glass'));
+  close(top.max.y-panel.max.y,.38,'Knee space from the steel edge to the recessed face');
+  const stools=data.furniture.filter(item=>item.type==='stool' && item.room==='0.4');
+  assert.equal(stools.length,2);
+  const fixedCabinet=parts('kitchen-island').map(bounds);
+  const walk=createWalkCollision(interior.navigation.obstacles.filter(o=>o.minZ<1.85 && o.maxZ>.04),.40);
+  const world=(x,y)=>interior.localToWorld([x,y]).slice(0,2);
+  const centers=[];
+  for(const stool of stools){
+    assert.equal(stool.facing,'-y');
+    const getPart=name=>bounds(get(stool.id+'-'+name)),seat=getPart('seat'),back=getPart('curved-back');
+    const center=seat.getCenter(new THREE.Vector3());
+    centers.push(center.x);
+    close(seat.max.z,.68,'Seat height');
+    close(top.min.z-seat.max.z,.268,'Clearance above seat');
+    assert(seat.min.y<top.max.y-.18 && back.min.y>top.max.y && seat.min.x>hob.max.x+.20);
+    const knees=new THREE.Box3(new THREE.Vector3(center.x-.25,panel.max.y+.001,.68),
+      new THREE.Vector3(center.x+.25,top.max.y,.92));
+    assert(fixedCabinet.every(box=>!box.intersectsBox(knees)),'Full knee envelope stays clear of all cabinet parts');
+    assert.equal(parts(stool.id).filter(m=>m.name.includes('-leg-')).length,4);
+    const footrest=getPart('footrest');
+    assert(footrest.max.z>.24 && footrest.max.z<.26 && footrest.max.y<center.y);
+    const collision=interior.navigation.obstacles.find(o=>o.id==='furniture-'+stool.id);
+    assert(collision && walk.pathBlocked(world(center.x,12.2),world(center.x,center.y)));
+  }
+  close(centers[1]-centers[0],.64,'Distance between seats');
+  assert(!walk.pathBlocked(world(loungeAisleCenterX(),12.21),world(terraceAisleCenterX(),12.21)),'80 cm walking route behind the stools');
 });
 
 test('an 80 cm walking route circles the dining table with all six chairs tucked in', () => {
   const walk = createWalkCollision(interior.navigation.obstacles.filter(o => o.minZ < 1.85 && o.maxZ > .04), .40);
-  const route = [[4.72,12.39], [7.42,12.39], [7.42,15.95], [4.72,15.95], [4.72,12.39]]
+  const aisleX = terraceAisleCenterX(), loungeX=loungeAisleCenterX();
+  const route = [[loungeX,12.39], [aisleX,12.39], [aisleX,15.95], [loungeX,15.95], [loungeX,12.39]]
     .map(point => interior.localToWorld(point).slice(0,2));
-  for (let i = 1; i < route.length; i++) assert(!walk.pathBlocked(route[i-1], route[i]));
+  for (let i = 1; i < route.length; i++) assert(!walk.pathBlocked(route[i-1], route[i]), "Clear dining route, segment " + i);
 });
 
 test('source wall storage contacts are preserved and cabinet handles face into rooms', () => {
@@ -240,24 +314,25 @@ test('MUST battery, distribution board and three-phase charger clear equipment, 
   const lastBike=garage.bikes.at(-1),bikeRear=lastBike.center[1]+lastBike.wheelbase/2+lastBike.wheelRadius;
   assert(charger.min.y>bikeRear && charger.min.y-bikeRear<.40);
   assert(charger.max.x<garage.parkingBays[0][0]);
-  // Charge-port and flexible lead envelope for a future left-rear-inlet EV sized like the parked hatchback.
-  const [w,s,e,n]=garage.parkingBays[0],car=garage.vehicles[0],mid=(w+e)/2,cy=(s+n)/2;
+  const car=garage.vehicles.find(v=>v.location==='garaż'),[mid,cy]=car.center;
   const vehicle=new THREE.Box3(new THREE.Vector3(mid-car.mirrorWidth/2,cy-car.length/2,0),
    new THREE.Vector3(mid+car.mirrorWidth/2,cy+car.length/2,car.height));
-  const socket=new THREE.Vector3(mid-car.bodyWidth/2,cy+car.length*.36,.86);
-  const cord=[partCenter('garage-wallbox','cable-hook'),new THREE.Vector3(.90,4.84,.64),
-   new THREE.Vector3(1.14,4.78,.51),socket];
-  const connectedLead=new THREE.Box3().setFromPoints(cord).expandByScalar(.06);
-  assert(cord.slice(1).reduce((len,p,i)=>len+p.distanceTo(cord[i]),0)<1.5);
-  assert(connectedLead.max.y<n && vehicle.max.y<n);
-  const doorEdge=data.walls.find(wall=>wall.id==='garage-back').a[1]-.13;
-  assert(doorEdge-Math.max(vehicle.max.y,connectedLead.max.y)>.95);
-  assert(garage.workbench.footprint[1]-vehicle.max.y>.74);
-  assert(connectedLead.min.y>bikeRear);
+  const socket=new THREE.Vector3(mid-car.bodyWidth/2,cy-1.15,.80);
+  const cord=[partCenter('garage-wallbox','cable-hook'),new THREE.Vector3(1.16,4.84,.64),
+   new THREE.Vector3(1.16,socket.y+.14,.51),socket];
+  const leadSegments=cord.slice(1).map((point,i)=>new THREE.Box3().setFromPoints([cord[i],point]).expandByScalar(.04));
   const garageBox=([x0,y0,x1,y1],height)=>new THREE.Box3(new THREE.Vector3(x0,y0,0),new THREE.Vector3(x1,y1,height));
-  const obstructions=[['battery',battery],['board',board],['EV charger',charger],['plugged car',vehicle],['connected lead',connectedLead],
-    ['workbench',garageBox(garage.workbench.footprint,garage.workbench.upperCabinetTop)],
-    ...garage.parkingBays.map((bay,i)=>['parking bay '+(i+1),garageBox(bay,garage.vehicles[i].height)])];
+  for(const bike of garage.bikes){
+    const [x,y,z]=bike.center,half=bike.wheelbase/2+bike.wheelRadius;
+    const envelope=garageBox([x-bike.barWidth/2,y-half,x+bike.barWidth/2,y+half],z+bike.wheelRadius+1);
+    assert(leadSegments.every(segment=>!segment.intersectsBox(envelope)),'The lead can reach the left front wing past the bikes');
+  }
+  const doorEdge=data.walls.find(wall=>wall.id==='garage-back').a[1]-.13;
+  assert(doorEdge-vehicle.max.y>.95);
+  assert(garage.workbench.footprint[1]-vehicle.max.y>.55);
+  const obstructions=[['battery',battery],['board',board],['EV charger',charger],['parked car',vehicle],
+    ...leadSegments.map(segment=>['charging lead',segment]),['workbench',garageBox(garage.workbench.footprint,garage.workbench.upperCabinetTop)],
+    ...garage.parkingBays.map((bay,i)=>['parking bay '+(i+1),garageBox(bay,car.height)])];
   for(const id of ['garage-pantry','garage-utility','garage-entry']){
     const pivot=interior.group.getObjectByName('hall-flush-'+id);
     for(let i=0;i<=30;i++){
@@ -323,9 +398,10 @@ test('furniture does not occupy another furniture footprint or an internal doorw
     const a = occupied[i], b = occupied[j];
     if (a.room.startsWith('1.') !== b.room.startsWith('1.') || !overlaps(a.box, b.box)) continue;
     if (itemBounds(a.id).max.z < itemBounds(b.id).min.z || itemBounds(b.id).max.z < itemBounds(a.id).min.z) continue;
-    const tuckedChair = a.id === 'dining-table' ? b : b.id === 'dining-table' ? a : null;
-    assert(tuckedChair?.chairStyle, `${a.id} overlaps ${b.id}`);
-    for (const chairPart of parts(tuckedChair.id)) for (const tablePart of parts('dining-table')) {
+    const [table,chair]=a.type==='stool'||a.chairStyle?[b,a]:[a,b];
+    assert((table.id==='dining-table' && chair.chairStyle) || (table.id==='kitchen-island' && chair.type==='stool'),
+      `${a.id} overlaps ${b.id}`);
+    for (const chairPart of parts(chair.id)) for (const tablePart of parts(table.id)) {
       assert(!bounds(chairPart).intersectsBox(bounds(tablePart)), `${chairPart.name} intersects ${tablePart.name}`);
     }
   }
@@ -955,14 +1031,18 @@ test('reference furniture keeps the tall run and paired coffee tables in scale',
   }
 });
 
-test('garden-end chaise and separate club chair leave a continuous route to the open terrace panel', () => {
+test('the sectional and club chair face each other across the tables, with access to both terrace exits', () => {
   const sofa = itemBounds('sofa'), chaise = itemBounds('chaise'), chair = itemBounds('living-armchair');
   const table = itemBounds('coffee-table'), island = itemBounds('kitchen-island');
-  close(chaise.max.y, sofa.max.y, 'Chaise aligns with the garden end of the sofa');
-  close(chaise.max.x, sofa.min.x, 'Chaise joins the front of the sofa');
-  assert(partCenter('sofa', 'arm').y < sofa.min.y + .15, 'Sofa arm finishes the opposite end');
-  assert(chaise.min.y - table.max.y >= .35 && sofa.min.x - table.max.x >= .40);
-  assert(chair.min.y - island.max.y >= .85 && chair.max.x < sofa.min.x && chair.max.y < table.min.y);
+  assert(partCenter('sofa','back').y < partCenter('sofa','seat').y, 'Sectional faces the garden');
+  assert(bounds(interior.group.getObjectByName(data.projection.wall)).max.x < sofa.min.x, 'Screen is beside the sectional');
+  close(chaise.max.x, sofa.max.x, 'Chaise aligns with the dining end of the sofa');
+  close(chaise.min.y, sofa.max.y, 'Chaise joins the front of the sofa');
+  assert(partCenter('sofa', 'arm').x < sofa.min.x + .15, 'Sofa arm finishes the opposite end');
+  assert(chaise.min.x - table.max.x >= .40 && table.min.y - sofa.max.y >= .40);
+  assert(chair.min.y - table.max.y >= .40 && sofa.min.y - island.max.y > 1);
+  const chairAxis=chair.getCenter(new THREE.Vector3()).x;
+  assert(chairAxis > table.min.x && chairAxis < table.max.x && chairAxis > sofa.min.x && chairAxis < sofa.max.x);
   const get = name => interior.group.getObjectByName('living-armchair-' + name);
   const hoop = bounds(get('horseshoe-back')), seat = bounds(get('seat'));
   const supports = parts('living-armchair').filter(mesh => mesh.name.includes('-wrapped-support-'));
@@ -973,11 +1053,16 @@ test('garden-end chaise and separate club chair leave a continuous route to the 
     assert(bounds(support).min.z < .015 && bounds(support).intersectsBox(hoop));
   }
   const ends = [get('rounded-end-0'), get('rounded-end-2')].map(bounds);
-  assert(ends.every(end => end.min.y > seat.getCenter(new THREE.Vector3()).y + .10));
-  assert(ends[1].min.x - ends[0].max.x > .22, 'Open front between the upholstered supports');
+  assert(ends.every(end => end.max.y < seat.getCenter(new THREE.Vector3()).y - .10), 'Armchair opens towards the sectional');
+  assert(ends[0].min.x - ends[1].max.x > .22, 'Open front between the upholstered supports');
   const collision = createWalkCollision(interior.navigation.obstacles.filter(o => o.minZ < 1.85 && o.maxZ > .04), .40);
-  const route = [[4.55,12.5],[4.55,16.08],[7.65,16.08],[8.65,15.95]].map(xy => interior.localToWorld(xy).slice(0,2));
-  for (let i = 1; i < route.length; i++) assert(!collision.pathBlocked(route[i-1], route[i]), '80 cm wide terrace route');
+  const clearRoute=points=>{
+    const route=points.map(xy=>interior.localToWorld(xy).slice(0,2));
+    for(let i=1;i<route.length;i++)assert(!collision.pathBlocked(route[i-1],route[i]),'80 cm clear at '+points[i]);
+  };
+  const aisleX=loungeAisleCenterX();
+  clearRoute([[6.85,11.8],[6.1,12.1],[aisleX,12.1],[aisleX,15.7],[4.65,16.08],[4.65,17.5]]);
+  clearRoute([[4.65,16.08],[7.65,16.08],[8.65,15.95]]);
 });
 
 function projectionFrustum(lens,screen) {
@@ -1826,7 +1911,8 @@ test('one steel finish wraps the thin island top, smooth salon panel, ends and r
     for(const mesh of [cheek,filler,kick])assert(mesh.material===steel,mesh.name);
     close(edge.min.z,0,'End reaches floor');close(edge.max.z,slab.min.z,'End meets top');close(edge[outer].x,slab[outer].x,'Flush outer face');
     for(const at of ['min','max'])close(edge[at].y,slab[at].y,'Full depth end');
-    close(edge[inner].x,salon[outer].x,'Salon panel meets the end');
+    const rearPanel=end==='left'?salon:bounds(get('seating-back'));
+    close(edge[inner].x,rearPanel[outer].x,'Salon panel meets the end');
     assert(bounds(kick).min.y>bounds(filler).max.y,'Kitchen-facing plinth is recessed');
   }
   close(salon.max.z,slab.min.z,'Salon panel meets underside of top');
@@ -1851,36 +1937,16 @@ test('one steel finish wraps the thin island top, smooth salon panel, ends and r
   }
 });
 
-test('the wall counter retains its photographic smoked walnut finish and edge detail', async () => {
+test('the sink counter and island share brushed steel with lengthwise grain', () => {
   const counter=interior.group.getObjectByName('kitchen-back-top');
-  assert.equal(counter.material.userData.surfaceProfile,'kitchenWorktopSmokedWalnut');
-  const {applyRealisticSurfaces}=await load(await readFile(new URL('../src/model/surface-realism.js',import.meta.url),'utf8'));
-  const bytes=await readFile(new URL('../src/model/surface-scans/kitchen_worktop_smoked_walnut.webp',import.meta.url));
-  assert.equal(bytes.toString('ascii',8,12),'WEBP');
-  const source='data:image/webp;base64,'+bytes.toString('base64'),scan=new THREE.Texture();
-  class Loader{async loadAsync(url){assert.equal(url,source);return scan;}}
-  const group=new THREE.Group();
-  const sample=counter.clone(),material=counter.material.clone();
-  sample.material=material;group.add(sample);
-  await applyRealisticSurfaces({THREE:{...THREE,TextureLoader:Loader},scene:group,mats:{},
-    renderer:{capabilities:{getMaxAnisotropy:()=>4}},scans:{kitchenWorktopSmokedWalnut:[source]}});
-  assert.equal(material.map,scan);assert.equal(scan.colorSpace,THREE.SRGBColorSpace);
-  assert.equal(scan.wrapS,THREE.MirroredRepeatWrapping);assert.equal(scan.wrapT,THREE.MirroredRepeatWrapping);
-  assert.equal(counter.material.color.getHex(),0x5c4a3b,'Untextured finish matches the mean sample colour');
-  assert.equal(material.color.getHex(),0xffffff);assert.equal(material.bumpMap,null);
-  assert(material.roughness>.8 && material.specularIntensity<=.15 && material.metalness===0);
-  const sampleDepth=1.05,sampleLength=sampleDepth*1642/1528;
-  const {position,normal,uv,bandDistance}=counter.geometry.attributes;
-  const thickness=bounds(counter).max.z-bounds(counter).min.z;
+  const island=interior.group.getObjectByName('kitchen-island-top');
+  assert.equal(counter.material,island.material);
+  assert.equal(counter.material.userData.surfaceProfile,'kitchenSteelReflection');
+  const {position,normal,uv}=counter.geometry.attributes;
   for(let i=0;i<position.count;i++){
-    if(normal.getZ(i)>.99){
-      close(uv.getX(i),position.getX(i)/sampleLength,'Walnut grain runs along the slab');
-      close(uv.getY(i),position.getY(i)/sampleDepth,'Photograph keeps its aspect ratio');
-      assert(bandDistance.getX(i)>.0015,'Face carries the photographic print');
-    }
-    if(Math.abs(normal.getY(i))>.99){
-      close(bandDistance.getX(i),thickness-position.getZ(i),'Brown edge line follows the slab surface');
-    }
+    if(normal.getZ(i)<.99)continue;
+    close(uv.getX(i),position.getX(i)/.48,'Brush follows the counter length');
+    close(uv.getY(i),position.getY(i)/.16,'Brush scale matches the island');
   }
 });
 
@@ -2099,13 +2165,15 @@ test('the vestibule routes clear the new console, ottoman and fitted wardrobes',
   assert.equal(parts('entry-console').filter(m=>m.name.includes('-hemisphere-')).length,4);
   assert.equal(parts('entry-console').filter(m=>m.name.includes('-slab-support-')).length,2);
   assert.equal(parts('entry-pouf').filter(m=>m.name.endsWith('-padded-seat')).length,1);
+  const redAt=(image,u,v)=>image.data[(Math.floor(v*image.height)*image.width+Math.floor(u*image.width))*4];
   const floor=interior.group.getObjectByName('finish-0.6').material.map.image;
-  const sample=(u,v)=>floor.data[(Math.floor(v*floor.height)*floor.width+Math.floor(u*floor.width))*4];
-  assert(sample(.5,.5)>200 && sample(.02,.02)>200 && sample(.26,.31)<65);
-  assert(sample(.31,.5)>200 && sample(.19,.5)<65);
+  for(const [u,v] of [[.5,.5],[.02,.02],[.31,.5]])assert(redAt(floor,u,v)<45,'Black tile stars');
+  for(const [u,v] of [[.26,.31],[.19,.5]])assert(redAt(floor,u,v)>225,'White tile field');
+  assert(redAt(border.material.map.image,.5,.5)<45,'Black border rosette');
+  assert(redAt(border.material.map.image,.04,.5)>225,'White border field');
 });
 
-test('powder blue modules and garden chaise carry two accent pillows above the cream and blue grid rug', () => {
+test('powder blue modules and garden chaise carry two accent pillows', () => {
   const get = name => interior.group.getObjectByName(name);
   const cover=get('sofa-seat').material;
   const sample=(map,u,v)=>{
@@ -2134,19 +2202,44 @@ test('powder blue modules and garden chaise carry two accent pillows above the c
   const green=sample(olive.material.map,.5,.5);
   assert(green[0]>green[2]+25 && green[1]>green[2]+25);
   const round=bounds(olive).getSize(new THREE.Vector3());
-  assert(round.y>2*round.x*.8 && Math.abs(round.z-round.y)<.07, 'Olive pillow has a round face');
-  const map=get('living-rug-woven-face').material.map;
-  const blue=([r,g,b])=>b>r+38 && b>g+18;
-  const stripeCount=colors=>colors.filter((color,i)=>blue(color) && (!i || !blue(colors[i-1]))).length;
-  const line=(count,coord)=>Array.from({length:count},(_,i)=>sample(map,...coord((i+.5)/count)));
-  const across=line(180,u=>[u,.52]),along=line(270,v=>[.38,v]);
-  assert.equal(stripeCount(across),6,'Six irregular blue warp lines');
-  assert.equal(stripeCount(along),9,'Nine irregular blue weft lines');
-  assert(across.filter(([r,g,b])=>r>205 && g>195 && b<g-12).length>135,'Cream pile dominates the field');
+  assert(round.x>2*round.y*.8 && Math.abs(round.z-round.x)<.07, 'Olive pillow has a round face');
+});
+
+test('the lounge rug has black and ivory bands offset in the middle third', () => {
+  const {width,height,data}=interior.group.getObjectByName('living-rug-woven-face').material.map.image;
+  const column=u=>Array.from({length:height},(_,y)=>{
+    const i=4*(y*width+Math.floor(u*width));
+    const [r,g,b]=data.subarray(i,i+3);
+    if(Math.max(r,g,b)<65)return 'black';
+    if(r>200 && g>195 && b>185 && r>=b && r-b<30)return 'ivory';
+    return 'transition';
+  });
+  const reference=column(.17);
+  const runs=reference.filter(value=>value!=='transition');
+  assert.equal(runs.filter((value,i)=>value==='black' && runs[i-1]!==value).length,18);
+  assert(runs.length>height*.85,'Black and ivory pile cover the outer field');
+  for(const [u,middle] of [[.31,false],[.35,true],[.5,true],[.65,true],[.69,false],[.83,false]]){
+    const matching=column(u).filter((value,y)=>value!=='transition' && reference[y]!=='transition'
+      && (middle ? value!==reference[y] : value===reference[y]));
+    assert(matching.length>height*.85,'Band alignment at horizontal fraction '+u);
+  }
+});
+
+test('the lounge rug frames the whole seating group and clears adjoining furniture', () => {
+  const rug = itemBounds('living-rug');
+  const seating = new THREE.Box3();
+  for (const id of ['sofa', 'chaise', 'living-armchair', 'coffee-table']) seating.union(itemBounds(id));
+  assert(seating.min.x - rug.min.x >= .199, '20 cm of rug beyond the outside arm');
+  assert(rug.max.x - seating.max.x >= .399, '40 cm beside the chaise');
+  assert(seating.min.y - rug.min.y >= .299 && rug.max.y - seating.max.y >= .249, 'Rug extends behind both seats');
+  assert(rug.min.x - itemBounds('media-console').max.x >= .05);
+  assert(rug.min.y - itemBounds('kitchen-island').max.y > .59);
+  for (const id of ['dining-left-0', 'dining-left-1']) assert(itemBounds(id).min.x - rug.max.x > .40);
+  assert(bounds(interior.group.getObjectByName('curtain-living-left')).min.y - rug.max.y > .13);
 });
 
 test('four photographic rugs fit the rooms, frame the bed and keep the terrace threshold free', () => {
-  for(const [id,w,d] of [['living-rug',2,3],['play-mat',1.2,1.8],['master-rug',3,2],['terrace-dog-rug',.95,1.60]]){
+  for(const [id,w,d] of [['living-rug',3.9,4.2],['play-mat',1.2,1.8],['master-rug',3,2],['terrace-dog-rug',.95,1.60]]){
     const footprint=itemBounds(id);
     close(footprint.max.x-footprint.min.x,w,id+' width');
     close(footprint.max.y-footprint.min.y,d,id+' depth');
@@ -2530,7 +2623,7 @@ test('pantry printing reads left to right from the aisle in the default mirrored
   }
 });
 
-test('three seated adults occupy distinct sofa cushions and a fourth faces out of the armchair', () => {
+test('four seated adults occupy the cushions and look across the tables towards each other', () => {
   const seats=[['sofa-guest-1','sofa','seat-0'],['sofa-guest-2','sofa','seat'],
     ['sofa-guest-3','sofa','seat-2'],['armchair-guest','living-armchair','seat']];
   const guests=new Set(inventoryMeshes.filter(m=>m.userData.pose==='seated').map(m=>m.userData.furnitureId));
@@ -2547,11 +2640,17 @@ test('three seated adults occupy distinct sofa cushions and a fourth faces out o
     close(hip.min.z,seat.max.z,'Pelvis rests on '+cushion,.016);
     assert(face.min.z>hip.max.z+.32 && face.max.z-seat.max.z>.72);
     assert(facingProjection(item,center(parts('eye-1')))>facingProjection(item,center(face))+.045,'Looks into the room');
+    const eyes=center(parts('eye-1')).lerp(center(parts('eye--1')),.5);
+    const gaze=eyes.sub(center(face)).setZ(0).normalize();
+    const listener=partCenter(support==='sofa'?'armchair-guest':'sofa-guest-2','face');
+    assert(gaze.dot(listener.sub(center(face)).setZ(0).normalize())>.94,id+' looks at the opposite seat');
     for(const sign of [-1,1]){
       const thigh=parts('thigh-'+sign),shin=parts('shin-'+sign),sock=parts('sock-'+sign);
       assert(thigh.intersectsBox(hip)&&shin.intersectsBox(thigh)&&sock.intersectsBox(shin));
       assert(facingProjection(item,center(shin))>facingProjection(item,center(hip))+.38);
       close(sock.min.z,isChaise?extension.max.z:.018,'Feet meet their support',.008);
+      if(isChaise)assert(sock.min.x>=extension.min.x && sock.max.x<=extension.max.x &&
+        sock.min.y>=extension.min.y && sock.max.y<=extension.max.y,'Extended feet rest on the chaise cushion');
       assert(!sock.intersectsBox(table));
     }
     assert(!occupied.some(other=>other.intersectsBox(figure)),'Each person has a distinct seat');

@@ -53,6 +53,12 @@ function wastewaterLidPlanters193(world) {
   });
 }
 
+export function wastewaterFieldLawns193() {
+  const strips=[[1.88,.05,3.55,3.55],[4.62,3.90,5.76,5.54]];
+  return strips.map(([x0,y0,x1,y1])=>[[x0,y0],[x1,y0],[x1,y1],[x0,y1]]
+    .map(wastewaterFieldPoint).map(p=>wastewaterXY(p,wastewater193.tankCenter,wastewater193.angleDeg)));
+}
+
 export function wastewaterServiceAccess193() {
   const world = p=>wastewaterXY(p,wastewater193.tankCenter,wastewater193.angleDeg);
   const circle = (center,r)=>Array.from({length:40},(_,i)=>{
@@ -84,7 +90,7 @@ function wastewaterGravityPipe(points,startInvert,slope) {
 }
 
 function wastewaterInlet() {
-  const fromHouse=[[8.74235626,4.20878006],[8.74235626,3.60],[13.35235626,3.60],
+  const fromHouse=[[8.74235626,4.70878006],[8.74235626,3.60],[13.35235626,3.60],
     [15.60,1.35235626],[15.60,-1.01]].map(wastewaterTankLocal193);
   return wastewaterGravityPipe(fromHouse.reverse(),wastewater193.inletInvert,-wastewater193.inletSlope).reverse();
 }

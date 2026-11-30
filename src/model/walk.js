@@ -174,6 +174,7 @@ function createOutdoorWalkMotion(collision) {
 }
 
 function walkRampHeight(point, ramp) {
+  if (ramp.enabled && !ramp.enabled()) return null;
   const dx = ramp.end[0] - ramp.start[0], dy = ramp.end[1] - ramp.start[1], length = Math.hypot(dx, dy);
   if (!length) return null;
   const along = ((point[0] - ramp.start[0]) * dx + (point[1] - ramp.start[1]) * dy) / length;
@@ -183,7 +184,7 @@ function walkRampHeight(point, ramp) {
 }
 
 function walkSupport(point, navigation, ceiling, connectedRamps = new Set(), airborneCeiling = Infinity) {
-  const ramps = navigation.ramps.filter(ramp => connectedRamps.has(ramp.id));
+  const ramps = navigation.ramps.filter(ramp => connectedRamps.has(ramp.id) && (!ramp.enabled || ramp.enabled()));
   const connectedHeights = ramps.flatMap(ramp => [ramp.z0, ramp.z1]);
   const floorHeights = navigation.floors.filter(floor => walkInside(point, floor.ring) &&
     (floor.z <= ceiling + 1e-7 || connectedHeights.some(z => Math.abs(z - floor.z) < 1e-7)))
@@ -194,12 +195,12 @@ function walkSupport(point, navigation, ceiling, connectedRamps = new Set(), air
   return Math.max(navigation.terrainHeight?.(point) ?? 0, ...floorHeights, ...rampHeights);
 }
 
-function walkCeilingMove(navigation, start, end, head) {
-  if (!navigation.ceilingHeight || navigation.ceilingHeight(end) >= head) return end;
+function walkCeilingMove(navigation, start, end, head, feet) {
+  if (!navigation.ceilingHeight || navigation.ceilingHeight(end, feet) >= head) return end;
   let low = 0, high = 1;
   for (let i = 0; i < 30; i++) {
     const t = (low + high) / 2, point = [start[0] + (end[0] - start[0]) * t, start[1] + (end[1] - start[1]) * t];
-    if (navigation.ceilingHeight(point) >= head) low = t; else high = t;
+    if (navigation.ceilingHeight(point, feet) >= head) low = t; else high = t;
   }
   return [start[0] + (end[0] - start[0]) * low, start[1] + (end[1] - start[1]) * low];
 }
@@ -224,7 +225,7 @@ function walkInteriorCollision(collision, navigation, feet, nextFeet, point, gro
 }
 
 function walkJumpCeiling(navigation, point, feet, head, nextHead, radius) {
-  let limit = navigation.ceilingHeight?.(point) ?? Infinity;
+  let limit = navigation.ceilingHeight?.(point, feet) ?? Infinity;
   for (const wall of navigation.obstacles) {
     if (wall.minZ < head - 1e-6 || wall.minZ > nextHead || wall.minZ >= limit) continue;
     if (wall.cover && walkAboveCover(point, feet, wall.cover)) continue;
@@ -256,7 +257,7 @@ function createInteriorWalkMotion(collision, navigation) {
   }
   function canRise(height) {
     const feet = position[2];
-    if ((navigation.ceilingHeight?.(position) ?? Infinity) < feet + height) return false;
+    if ((navigation.ceilingHeight?.(position, feet) ?? Infinity) < feet + height) return false;
     return !walkInteriorCollision(collision, navigation, feet, feet, position, grounded, height).blocked(position);
   }
   function step(delta, dt, eyeHeightM) {
@@ -267,7 +268,7 @@ function createInteriorWalkMotion(collision, navigation) {
     const support = walkSupport(tentative, navigation, grounded ? feet + .12 : landingCeiling + .12, grounded ? undefined : connectedRamps, grounded ? Infinity : Math.max(feet, nextFeet) + .12);
     if (grounded && support >= feet - .12) nextFeet = support;
     const walls = walkInteriorCollision(collision, navigation, feet, nextFeet, position, grounded, eyeHeightM);
-    const point = walkCeilingMove(navigation, position, walls.move(position.slice(0, 2), delta), feet + eyeHeightM);
+    const point = walkCeilingMove(navigation, position, walls.move(position.slice(0, 2), delta), Math.max(feet, nextFeet) + eyeHeightM, Math.max(feet, nextFeet));
     const surface = walkSupport(point, navigation, grounded ? feet + .12 : landingCeiling + .12, grounded ? undefined : connectedRamps, grounded ? Infinity : Math.max(feet, nextFeet) + .12);
     if (grounded && surface >= feet - .12) { nextFeet = surface; floorHeightM = surface; landingCeiling = surface; }
     else {
@@ -579,7 +580,7 @@ export function mergeInteriorNavigation(interiors) {
     item.dynamicHeight ? { ...item, id: `${parcel}:${item.id}`, get minZ(){ return item.minZ; }, get maxZ(){ return item.maxZ; } } :
     { ...item, id: `${parcel}:${item.id}` }));
   return { obstacles: merge('obstacles'), floors: merge('floors'), ramps: merge('ramps'),
-    ceilingHeight: point => Math.min(Infinity, ...sources.map(({ navigation }) => navigation.ceilingHeight?.(point) ?? Infinity)) };
+    ceilingHeight: (point, feet) => Math.min(Infinity, ...sources.map(({ navigation }) => navigation.ceilingHeight?.(point, feet) ?? Infinity)) };
 }
 
 function walkTerrainSampler(THREE, meshes, groundHeight) {

@@ -140,3 +140,85 @@ export function createRoofWindowGlazing(THREE, opening) {
   }
   return mesh;
 }
+
+function roofBlindAssembly(THREE, opening, aluminium, textile, unitBox) {
+  const corners = opening.vertices.map(p => new THREE.Vector3(...p)).sort((a, b) => b.z - a.z);
+  const head = corners[0].clone().lerp(corners[1], .5);
+  const foot = corners[2].clone().lerp(corners[3], .5);
+  const width = corners[0].distanceTo(corners[1]), length = head.distanceTo(foot);
+  const downhill = foot.sub(head).normalize();
+  const across = downhill.clone().cross(new THREE.Vector3(0, 0, 1)).normalize();
+  const normal = across.clone().cross(downhill);
+  const group = new THREE.Group();
+  group.name = opening.id + '-blind';
+  group.userData = {kind: 'blackout-blind', openingId: opening.id, roomId: opening.roomId, extension: 0};
+  group.position.copy(head);
+  group.position.z -= .073;
+  group.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(across, downhill, normal));
+
+  function part(name, x, y, z, w, h, depth, material = aluminium) {
+    const mesh = new THREE.Mesh(unitBox, material);
+    mesh.name = group.name + '-' + name;
+    mesh.position.set(x, y, z);
+    mesh.scale.set(w, h, depth);
+    mesh.castShadow = mesh.receiveShadow = true;
+    group.add(mesh);
+    return mesh;
+  }
+
+  part('cassette', 0, .031, 0, width, .074, .054);
+  for (const sign of [-1, 1]) {
+    part(sign < 0 ? 'left-track' : 'right-track', sign * (width / 2 - .010), length / 2, 0, .020, length, .027);
+  }
+  const sheet = part('fabric', 0, 0, .002, width - .019, 1, .0014, textile);
+  const bar = part('bottom-bar', 0, 0, -.006, width - .018, .027, .023);
+  const grip = part('grip', 0, 0, -.022, .115, .018, .013);
+  function position(extension) {
+    group.userData.extension = extension;
+    const exposed = (length - .059) * extension;
+    sheet.visible = exposed > 0;
+    sheet.scale.y = exposed;
+    sheet.position.y = .054 + exposed / 2;
+    grip.position.y = bar.position.y = .058 + exposed;
+  }
+  position(0);
+  return {group, position};
+}
+
+export function createRoofBlinds193(THREE, scene, openings, makePicker) {
+  const aluminium = new THREE.MeshStandardMaterial({name: 'Satin aluminium blind profiles', color: '#b3ada3', metalness: .48, roughness: .43});
+  const textile = new THREE.MeshStandardMaterial({name: 'Opaque linen-coloured blackout fabric', color: '#c4b8a4', roughness: .98});
+  const unitBox = new THREE.BoxGeometry(1, 1, 1);
+  const handles = new Map(), reveals = [];
+  for (const opening of openings.filter(o => o.parcel === '193')) {
+    const glass = scene.getObjectByName(opening.id);
+    const blind = roofBlindAssembly(THREE, opening, aluminium, textile, unitBox);
+    glass.add(blind.group);
+    handles.set(glass, blind);
+    handles.set(blind.group, blind);
+    reveals.push(glass.getObjectByName(opening.id + '-reveal'));
+  }
+  const pick = makePicker([...handles.keys(), ...reveals]);
+  const moving = new Map();
+  function update(now) {
+    let changed = false;
+    for (const [blind, {from, target, start}] of moving) {
+      const travel = Math.max(0, now - start) / 650;
+      const extension = from + Math.sign(target - from) * Math.min(travel, Math.abs(target - from));
+      blind.position(extension);
+      if (travel >= Math.abs(target - from)) moving.delete(blind);
+      changed = true;
+    }
+    return changed;
+  }
+  function toggleAt(ndc, camera) {
+    const blind = handles.get(pick(ndc, camera));
+    if (!blind) return false;
+    const now = performance.now();
+    const target = 1 - (moving.get(blind)?.target ?? blind.group.userData.extension);
+    update(now);
+    moving.set(blind, {from: blind.group.userData.extension, target, start: now});
+    return true;
+  }
+  return {toggleAt, update};
+}

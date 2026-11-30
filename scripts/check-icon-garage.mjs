@@ -9,15 +9,17 @@ const imports = JSON.parse(html.split('<script type="importmap">')[1].split('</s
 const THREE = await load(Buffer.from(imports.three.split(',')[1], 'base64').toString('utf8')
   .replaceAll("'three/core'", "'" + imports['three/core'] + "'"));
 const moduleSource = await read('../src/model/icon-garage.js');
-const { addIconGarage } = await load(moduleSource);
+const { addIconGarage,configureIconV60Textures } = await load(moduleSource);
+const silverAtlas=new THREE.Texture(),blueAtlas=new THREE.Texture();
+configureIconV60Textures(THREE,silverAtlas,blueAtlas);
 const { createWalkCollision, createWalkMotion, mergeInteriorNavigation } = await load(await read('../src/model/walk.js'));
 const { addIconInterior } = await load(await read('../src/model/interior.js'));
 const data = JSON.parse(await read('../trzy-domy-3d/interior-data.json'));
 const marker = 'const [source,garden,house,neighbors]=';
-const [, , house] = JSON.parse(html.slice(html.indexOf(marker) + marker.length, html.indexOf(';\nconst landscaping=')));
+const [source, garden, house, neighbors] = JSON.parse(html.slice(html.indexOf(marker) + marker.length, html.indexOf(';\nconst landscaping=')));
 const fittings = [], obstacles = [];
 const { group, navigation, garageDoor } = addIconInterior({
-  THREE, scene: new THREE.Scene(), house, data, fitGarage(context) {
+  THREE, scene: new THREE.Scene(), house, data, siteGate:garden.lines.find(line=>line.kind==='drive_gate'), fitGarage(context) {
     const count = context.group.children.length, initial = context.navigation.obstacles.length;
     addIconGarage(context);
     fittings.push(...context.group.children.slice(count));
@@ -50,48 +52,72 @@ test('fixed garage fittings leave two complete adjacent 2.50 × 5.00 m bays alig
 });
 
 
-test('left garage bay contains a white 2018 Astra K hatchback to scale', () => {
-  const astra = group.getObjectByName('garage-opel-astra-k-2018'), [left,front,right,rear] = data.garageFitout.parkingBays[0];
-  const [cx,cy,cz] = astra.position.toArray(), car = astra.clone();
-  car.position.set(0,0,0);car.updateMatrixWorld(true);
-  const bounds = new THREE.Box3().setFromObject(car,true);
-  const near = (a,b,tolerance=.0001) => assert(Math.abs(a-b)<tolerance,`${a} vs ${b}`);
-  const size = bounds.getSize(new THREE.Vector3());
-  near(size.x,2.042);near(size.y,4.370,.002);near(size.z,1.485);
-  near(bounds.min.z,0);near(cz,.008);
-  const shell = new THREE.Box3().setFromObject(car.getObjectByName('astra-sculpted-body'),true);
-  near(shell.max.x-shell.min.x,1.809);
-  assert.equal(car.getObjectByName('astra-sculpted-body').material.name,'Astra Olympic White');
-  const axles = [...new Set(car.children.filter(o=>o.name==='astra-tyre').map(o=>o.position.y))];
-  near(axles[1]-axles[0],2.662);near(axles[0]-bounds.min.y,.960,.002);
-  assert(cx+bounds.min.x>left && cx+bounds.max.x<right && cy+bounds.min.y>front && cy+bounds.max.y<rear);
-  assert.equal(group.children.filter(o=>o.userData.kind==='garage-vehicle').length,2);
+const near=(a,b,tolerance=.0001)=>assert(Math.abs(a-b)<tolerance,`${a} vs ${b}`);
+
+test('two full-size Volvo V60 MY2027 estates retain their measured envelopes and visible model features',()=>{
+  const models=group.children.filter(o=>o.userData.kind==='garage-vehicle');
+  assert.deepEqual(models.map(car=>car.name),['garage-volvo-v60','driveway-volvo-v60']);
+  assert.equal(new Set(models.map(car=>car.userData.paintHex)).size,2);
+  for(const model of models){
+    const car=model.clone();car.position.set(0,0,0);car.rotation.z=0;car.updateMatrixWorld(true);
+    const bounds=new THREE.Box3().setFromObject(car,true),size=bounds.getSize(new THREE.Vector3());
+    near(size.x,2.040);near(size.y,4.778);near(size.z,1.427);near(bounds.min.z,0);
+    const body=car.getObjectByName('v60-body');
+    const sides=new THREE.Box3();
+    ['body','passenger-side','passenger-wing','passenger-nose'].forEach(name=>
+      sides.expandByObject(car.getObjectByName('v60-'+name),true));
+    near(sides.getSize(new THREE.Vector3()).x,1.85);
+    assert.equal(body.material.map,model.userData.location==='garaż'?silverAtlas:blueAtlas);
+    const wheels=car.children.filter(o=>o.name==='v60-tyre');
+    assert.equal(wheels.length,4);
+    const axles=[...new Set(wheels.map(o=>o.position.y))];
+    near(axles[1]-axles[0],2.872);
+    for(const name of ['grille','bonnet','windscreen','estate-roof','tailgate-glass','tailgate','diamond-cut-wheel']){
+      const part=car.getObjectByName('v60-'+name);
+      assert.equal(part.material.map,body.material.map,name+' has the calibrated finish');
+      const uv=part.geometry.attributes.uv;
+      assert.equal(uv.count,part.geometry.attributes.position.count);
+      assert(uv.array.every(v=>Number.isFinite(v)&&v>=0&&v<=1),name);
+    }
+    assert.equal(car.children.filter(o=>o.name==='v60-wheelhouse').length,4);
+    assert.equal(car.children.filter(o=>o.name==='v60-diamond-cut-wheel').length,4);
+    assert.equal(car.children.filter(o=>o.name==='v60-roof-rail').length,2);
+    assert(model.matrixWorld.determinant()>0,'Reflection of the house plan preserves the Volvo badge and left-hand charging flap');
+  }
 });
 
-
-test('the right bay fits the black 2024 Audi A5 Avant with its mirrors extended', () => {
-  const spec=data.garageFitout.vehicles[1];
-  const audi=group.getObjectByName(spec.id),car=audi.clone();
-  car.position.set(0,0,0);car.updateMatrixWorld(true);
-  const bounds=new THREE.Box3().setFromObject(car,true),size=bounds.getSize(new THREE.Vector3());
-  const near=(a,b,tolerance=.0001)=>assert(Math.abs(a-b)<tolerance,`${a} vs ${b}`);
-  near(size.x,2.099);near(size.y,4.829,.002);near(size.z,1.460,.0005);
-  const shell=car.getObjectByName('audi-sculpted-body');
-  near(new THREE.Box3().setFromObject(shell,true).getSize(new THREE.Vector3()).x,1.860);
-  assert.equal(shell.material.name,'Mythos Black metallic');
-  assert.equal(shell.material.color.getHexString(),'212429');
-  const wheels=car.children.filter(o=>o.name==='audi-tyre');
-  assert.equal(wheels.length,4);
-  const axles=[...new Set(wheels.map(o=>o.position.y))];
-  near(axles[1]-axles[0],2.892);near(axles[0]-bounds.min.y,.908,.002);
-  assert.equal(car.children.filter(o=>o.name==='audi-emblem-ring').length,8);
-  for(const feature of ['audi-hatch-glass','audi-avant-roof','audi-singleframe','audi-rear-light-strip'])
-    assert(car.getObjectByName(feature));
-  const [left,front,right,rear]=data.garageFitout.parkingBays[1];
-  const [cx,cy,cz]=audi.position.toArray();near(cz,.008);
-  assert(cx+bounds.min.x>left && cx+bounds.max.x<right && cy+bounds.min.y>front && cy+bounds.max.y<rear);
-  const astra=group.getObjectByName(data.garageFitout.vehicles[0].id);
-  assert(cx+bounds.min.x-astra.position.x-astra.userData.mirrorWidth/2>.42);
+test('one Volvo fits the left garage bay and the other stays on the driveway clear of both closed gates',()=>{
+  const bay=data.garageFitout.parkingBays[0];
+  const garage=group.getObjectByName('garage-volvo-v60'),outdoor=group.getObjectByName('driveway-volvo-v60');
+  const box=object=>new THREE.Box3().setFromObject(object.clone(),true);
+  const inner=box(garage);
+  assert(inner.min.x>bay[0]&&inner.max.x<bay[2]&&inner.min.y>bay[1]&&inner.max.y<bay[3]);
+  near(inner.min.z,.008);
+  const exterior=box(outdoor);near(exterior.min.z,.045);
+  const toLocal=group.matrix.clone().invert();
+  const plot=source.variants.find(v=>v.id==='aktualny');
+  const ring=plot.driveway.coordinates[0].map(([x,y])=>new THREE.Vector3(x,y,0).applyMatrix4(toLocal));
+  function inside(p){
+    let inside=false;
+    for(let i=1;i<ring.length;i++){
+      const a=ring[i-1],b=ring[i];
+      if((a.y>p.y)!==(b.y>p.y)&&p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x)inside=!inside;
+    }
+    return inside;
+  }
+  assert.equal(outdoor.userData.headingDeg,0);
+  for(const tyre of outdoor.children.filter(o=>o.name==='v60-tyre')){
+    const footprint={x:outdoor.position.x+outdoor.scale.x*tyre.position.x,y:outdoor.position.y+tyre.position.y};
+    assert(inside(footprint),'Tyre contact patch on the driveway');
+    assert(inside({x:footprint.x-.095,y:footprint.y})&&inside({x:footprint.x+.095,y:footprint.y}));
+  }
+  assert(exterior.min.x>data.garageFitout.parkingBays[0][0]&&exterior.max.x<data.garageFitout.parkingBays[1][2]);
+  const gateFace=box(group.getObjectByName('drive-gate-sliding-leaf')).max.y;
+  const doorFace=box(group.getObjectByName('garage-door-section-0')).min.y;
+  near(doorFace-gateFace,5.729);
+  near(exterior.min.y-gateFace,.4755);
+  near(doorFace-exterior.max.y,.4755);
+  assert.equal(neighbors.cars.filter(c=>c.location==='driveway-193').length,0,'No generic car overlaps the custom V60');
 });
 
 test('walk across both car bodies and mirrors with the cabinet and garage door still solid', () => {
@@ -102,29 +128,9 @@ test('walk across both car bodies and mirrors with the cabinet and garage door s
     const [x,y]=walk.move(1,0,Math.hypot(dx,dy)/2.2,Math.atan2(dx,dy));
     return Math.hypot(x-b[0],y-b[1]);
   }
-  for(const y of [2.36,3.09])assert(route([1.37,y],[6.08,y])<.001);
+  for(const y of [2.36,3.09,-2.36])assert(route([1.37,y],[6.08,y])<.001);
   assert(route([3.60,5.40],[3.60,6.35])>.50);
   assert(route([4.81,.82],[4.81,-.40])>.50);
-});
-
-test('both Opel badges expose the chrome ring and Blitz in front of the grille and hatch', () => {
-  const car = group.getObjectByName('garage-opel-astra-k-2018').clone();
-  car.position.set(0,0,0);car.updateMatrixWorld(true);
-  for (const end of [-1,1]) {
-    const z=end<0?.64:.83,dir=new THREE.Vector3(0,-end,0);
-    const first=(x,h)=>new THREE.Raycaster(new THREE.Vector3(x,end*2.3,z+h),dir,0,.25)
-      .intersectObject(car,true)[0]?.object.name;
-    let rings=0;
-    for (let i=0;i<32;i++) {
-      const a=(i+.375)*Math.PI/16;
-      const name=first(.045*Math.cos(a),.045*Math.sin(a));
-      assert(['astra-opel-ring','astra-opel-blitz'].includes(name),'Badge is obscured by '+name);
-      if(name==='astra-opel-ring')rings++;
-    }
-    assert(rings>=28,'Chrome circle remains visible around the Blitz');
-    for(const [x,h] of [[-.052,.007],[-.02,.005],[.02,-.004],[.05,-.004]])
-      assert.equal(first(-end*x,h),'astra-opel-blitz');
-  }
 });
 
 test('the sectional door follows both curved rails and clears the entrance in the live merged walkthrough', () => {

@@ -138,319 +138,238 @@ function iconGarageToolPanel(context,spec,{steel,light},block) {
  iconGarageTubeInstances(THREE,context.group,hooks,steel);
 }
 
-function iconCarMaterials(THREE,paintName,paintColor) {
- const car=new THREE.Group(),material=(name,color,metalness,roughness)=>new THREE.MeshStandardMaterial({name,color,metalness,roughness,side:THREE.DoubleSide});
- const paint=material(paintName,paintColor,.23,.25),glass=material('Solar control glazing','#354b58',.38,.15);
- const black=material('Gloss black glazing surround','#151c20',.19,.26),grille=material('Grille and wheel wells','#202327',.10,.63);
- const alloy=material('Machined alloy','#aeb5b7',.72,.28),chrome=material('Chrome brightwork','#d6dcdc',.78,.19);
- const lamp=material('Headlamp light guide','#dfedf0',.29,.17),red=material('Rear lamp lens','#982723',.28,.23);
- lamp.emissive.setHex(0x73868a);lamp.emissiveIntensity=.24;
- const tyre=material('Tyre rubber','#25272a',.02,.94);
- function mesh(geometry,finish,name) {
-  const m=new THREE.Mesh(geometry,finish);m.castShadow=m.receiveShadow=true;if(name)m.name=name;car.add(m);return m;
+const iconV60Atlases=new WeakMap();
+
+export function configureIconV60Textures(THREE,silver,blue) {
+ for(const texture of [silver,blue]){
+  texture.colorSpace=THREE.SRGBColorSpace;
  }
- function surface(rows,finish,name) {
-  const positions=rows.flat(2),indices=[],n=rows[0].length;
-  for(let i=0;i<rows.length-1;i++)for(let j=0;j<n-1;j++){
-   const k=i*n+j;indices.push(k,k+n,k+n+1,k,k+n+1,k+1);
-  }
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+ iconV60Atlases.set(THREE,{silver,blue});
+}
+
+function iconV60Interpolate(x,knots) {
+ if(x<=knots[0][0])return knots[0][1];
+ for(let i=1;i<knots.length;i++){
+  const [a,v]=knots[i-1],[b,w]=knots[i];
+  if(x<=b)return v+(w-v)*(x-a)/(b-a);
+ }
+ return knots.at(-1)[1];
+}
+
+// Orthographic side reference in atlas pixels, pinned to both wheel centres and the bumper extremities.
+const iconV60Axles=[[18,-2.389],[169,-1.510],[749,1.362],[937,2.389]];
+const iconV60Y=x=>iconV60Interpolate(x,iconV60Axles);
+const iconV60Z=p=>iconV60Interpolate(p,[[14,1.427],[229,.329],[296,0]]);
+const iconV60SideX=y=>iconV60Interpolate(y,iconV60Axles.map(([p,m])=>[m,p]));
+const iconV60SideZ=z=>iconV60Interpolate(z,[[0,296],[.329,229],[1.427,14]]);
+const iconV60Uv=(x,y)=>[x/2048,1-y/2048];
+const iconV60SideUV=([,y,z])=>iconV60Uv(2*iconV60SideX(y),2*iconV60SideZ(z));
+
+function iconCarMaterials(THREE,spec) {
+ const car=new THREE.Group(),atlas=iconV60Atlases.get(THREE)?.[spec.location==='garaż'?'silver':'blue'];
+ const material=(color,metalness,roughness)=>new THREE.MeshStandardMaterial({color,metalness,roughness,side:THREE.DoubleSide});
+ const paint=material(atlas?'#ffffff':spec.paintHex,.25,.33);
+ const glass=material(atlas?'#ffffff':'#35434a',.19,.25);
+ const trim=material(atlas?'#ffffff':'#25292b',.13,.37);
+ const tyre=material('#222326',.02,.92),black=material('#171a1d',.12,.42);
+ const chrome=material('#a9a9a8',.72,.24),mirrorPaint=material(spec.paintHex,.53,.26);
+ for(const finish of [paint,glass,trim])finish.map=atlas??null;
+ function mesh(geometry,finish,name) {
+  const part=new THREE.Mesh(geometry,finish);
+  part.name=name;part.castShadow=part.receiveShadow=true;car.add(part);return part;
+ }
+ function surface(rows,finish,name,project,reverse=false){
+  const vertices=[],uv=[],indices=[],n=rows[0].length;
+  rows.forEach((row,i)=>row.forEach((p,j)=>{
+   vertices.push(...p);
+   uv.push(...project(p,i,j));
+   if(!i||!j)return;
+   const a=i*n+j,b=a-n,c=a-n-1,d=a-1;
+   indices.push(...(reverse?[a,c,b,a,d,c]:[a,b,c,a,c,d]));
+  }));
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+  g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   g.setIndex(indices);g.computeVertexNormals();return mesh(g,finish,name);
  }
- function line(points,r,finish) {
-  const path=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)),false,'centripetal');
-  return mesh(new THREE.TubeGeometry(path,Math.max(4,points.length*3),r,6,false),finish);
- }
- function ellipse(pos,scale,finish,name) {
-  const m=mesh(new THREE.SphereGeometry(1,24,14),finish,name);m.position.set(...pos);m.scale.set(...scale);return m;
- }
- return {THREE,car,mesh,surface,line,ellipse,paint,glass,black,grille,alloy,chrome,lamp,red,tyre};
+ return {THREE,car,mesh,surface,paint,glass,trim,tyre,black,chrome,mirrorPaint};
 }
 
-function iconAstraModel(THREE,spec) {
- const ctx=iconCarMaterials(THREE,'Astra Olympic White','#f3f3ed');
- iconAstraBody(ctx);iconAstraGlazing(ctx);iconAstraFascias(ctx);
- iconCarAlloys(ctx,[-1.225,1.437],.313,.776,'astra');
- ctx.car.name=spec.id;
- ctx.car.userData={kind:'garage-vehicle',...spec};
- return ctx.car;
+// Each row describes the silhouette, waist, rocker and roof half-width along the side photograph.
+const iconV60Sections=[
+ [40,151,154,251,.811,.844],[66,133,145,258,.810,.871],[99,123,136,262,.805,.900],
+ [150,113,128,262,.793,.921],[169,110,126,262,.788,.925],[235,103,115,263,.780,.917],
+ [278,99,110,263,.783,.914],[300,87,108,262,.769,.914],[343,62,107,260,.742,.914],
+ [390,39,105,259,.709,.916],[433,25,103,259,.680,.916],[472,18,102,258,.663,.917],
+ [535,15,100,257,.655,.919],[625,15,98,257,.651,.923],[703,16,96,257,.649,.924],
+ [749,17,93,255,.650,.925],[807,21,89,249,.658,.921],[833,26,87,245,.662,.915],
+ [850,37,85,243,.674,.910],[872,57,89,240,.698,.907],[895,80,96,238,.726,.894],
+ [910,100,109,237,.757,.871],[922,122,126,235,.783,.847],
+];
+const iconV60AtSide=(pixel,i)=>iconV60Interpolate(pixel,iconV60Sections.map(row=>[row[0],row[i]]));
+const iconV60WheelCenters=[-1.510,1.362];
+
+function iconV60SideSection(pixel,side) {
+ const y=iconV60Y(pixel),top=iconV60Z(iconV60AtSide(pixel,1))-.010,waist=iconV60Z(iconV60AtSide(pixel,2)),w=iconV60AtSide(pixel,5);
+ const lip=.373,dy=Math.min(...iconV60WheelCenters.map(axle=>Math.abs(y-axle)));
+ const sill=iconV60Z(iconV60AtSide(pixel,3));
+ const bottom=dy<lip?.329+Math.sqrt(Math.max(0,lip*lip-dy*dy)):sill;
+ const r=iconV60AtSide(pixel,4),p=(x,z)=>[x*side,y,z];
+ return [p(w-.038,bottom),p(w-.008,bottom+.014),p(w-.016,bottom+(waist-bottom)*.27),
+  p(w,bottom+(waist-bottom)*.67),p(w-.016,waist-.017),p(w-.035,waist),
+  p((w-.035+r)/2,(waist+top)/2+.008),p(r,top)];
 }
 
-function iconAstraBody({surface,line,paint,grille,black}) {
- const stations=[[-2.185,.828,.29,.735],[-1.86,.860,.26,.784]],rad=.347;
- for(const [axle,belt] of [[-1.225,.864],[1.437,.976]]){
-  for(let i=0;i<=18;i++){
-   const a=Math.PI-i*Math.PI/18;
-   stations.push([axle+rad*Math.cos(a),.9045,.313+rad*Math.sin(a),belt+.015*Math.cos(a)]);
-  }
-  if(axle<0)stations.push([-.51,.895,.201,.905],[.25,.893,.196,.932],[.92,.891,.204,.958]);
+function iconV60Body(ctx) {
+ const {surface,paint,black}=ctx,stations=new Set(iconV60Sections.map(row=>row[0]));
+ for(let p=40;p<922;p+=6)stations.add(p);
+ for(const axle of iconV60WheelCenters){
+  for(const s of [-1,1])stations.add(iconV60SideX(axle+s*.374));
+  for(let i=0;i<=40;i++)stations.add(iconV60SideX(axle+.37298*Math.cos(Math.PI*i/40)));
  }
- stations.push([1.94,.881,.257,.988],[2.185,.824,.32,.995]);
- const rings=stations.map(([y,w,floor,belt],i)=>{
-  const bend=i===0?1:i===stations.length-1?-1:0, hood=y<-.72;
-  const shoulder=hood?.034:.020;
-  const half=[[0,floor],[w*.89,floor],[w*.98,floor+.015],[w,(belt+floor)/2],[w*.985,belt-shoulder-.045],[w*.95,belt-shoulder],[w*.83,belt],[0,belt+.014]];
-  return [...half,...half.slice(1,-1).reverse().map(([x,z])=>[-x,z]),half[0]]
-   .map(([x,z])=>[x,y+bend*(.010+.195*(x/.828)**2),z]);
- });
- surface(rings,paint,'astra-sculpted-body');
- for(const i of [0,rings.length-1]){
-  const cap=rings[i],half=(cap.length-1)/2;
-  const end=i===0?-1:1;
-  surface(Array.from({length:half+1},(_,j)=>Array.from({length:25},(_,k)=>{
-   const [w,,z]=cap[j],x=w*(k/12-1);return [x,end*(2.175-.195*(x/.828)**2),z];
-  })),paint);
- }
- surface([[[-.68,-1.87,.26],[.68,-1.87,.26]],[[-.68,1.92,.26],[.68,1.92,.26]]],grille);
- function bodySurfaceX(y,z) {
-  const n=stations.findIndex(row=>row[0]>y);
-  function at(i){
-   const ring=rings[i].slice(1,8),k=ring.findIndex(p=>p[2]>=z);
-   if(k<=0)return ring[k===0?0:ring.length-1][0];
-   const [x0,,z0]=ring[k-1],[x1,,z1]=ring[k];
-   return x0+(x1-x0)*(z-z0)/(z1-z0);
-  }
-  const t=(y-stations[n-1][0])/(stations[n][0]-stations[n-1][0]);
-  return at(n-1)*(1-t)+at(n)*t+.0035;
- }
+ const px=[...stations,76,226,292,895].filter(p=>p>=76&&p<=895).sort((a,b)=>a-b);
  for(const side of [-1,1]){
-  const p=(x,y,z)=>[side*x,y,z];
-  line([p(.872,-.84,.247),p(.893,-.56,.239),p(.895,.55,.294),p(.888,1.09,.454)],.009,paint);
-  for(const [y,z] of [[-.08,.872],[1.02,.927]]){
-   line([p(.878,y-.055,z),p(.888,y-.03,z+.009),p(.888,y+.045,z+.009),p(.878,y+.069,z)],.012,paint);
+  const sides=px.map(u=>iconV60SideSection(u,side));
+  if(side>0)surface(sides,paint,'v60-body',iconV60SideUV,true);
+  else{
+   const first=px.indexOf(226),last=px.indexOf(292);
+   surface(sides.slice(0,first+1),paint,'v60-passenger-nose',iconV60SideUV);
+   surface(sides.slice(first,last+1),paint,'v60-passenger-wing',p=>iconV60Uv(1908+2*(iconV60SideX(p[1])-226),2*iconV60SideZ(p[2])));
+   surface(sides.slice(last),paint,'v60-passenger-side',iconV60SideUV);
   }
-  for(const pts of [[[-.78,.81],[-.8,.64],[-.77,.38],[-.75,.245]],[[.15,.889],[.113,.67],[.096,.45],[.105,.236]],[[1.29,.918],[1.19,.757],[1.08,.59],[.99,.46]]]){
-   const curve=[];
-   for(let i=1;i<pts.length;i++)for(let k=0;k<6;k++){
-    const t=k/6, y=pts[i-1][0]*(1-t)+pts[i][0]*t,z=pts[i-1][1]*(1-t)+pts[i][1]*t;
-    curve.push(p(bodySurfaceX(y,z),y,z));
+  for(const axle of iconV60WheelCenters){
+   const rim=[];
+   for(let i=0;i<=36;i++){
+    const a=i*Math.PI/36,y=axle+.372*Math.cos(a),z=.329+.372*Math.sin(a);
+    const x=Math.abs(iconV60SideSection(iconV60SideX(y),side)[0][0]);
+    rim.push([[side*(x-.005),y,z],[side*(x-.159),y,z]]);
    }
-   const [y,z]=pts.at(-1);curve.push(p(bodySurfaceX(y,z),y,z));line(curve,.0022,black);
+   surface(rim,black,'v60-wheelhouse',()=>[0,0],side>0);
   }
  }
+ const floor=[[-.70,-2.11,.25],[.70,-2.11,.25],[-.70,2.02,.29],[.70,2.02,.29]];
+ surface([floor.slice(0,2),floor.slice(2)],black,'v60-undertray',()=>[0,0]);
 }
 
-function iconAstraGlazing({surface,line,ellipse,paint,glass,black,chrome}) {
- // Stations follow the windscreen, roof crown, floating rear pillar, and tailgate glass.
- const stations=[[-.965,.922,.826,.922,.772,.925],[-.63,.928,.827,1.17,.723,1.184],
-  [-.245,.934,.829,1.413,.664,1.444],[.00,.939,.83,1.445,.660,1.478],[.46,.952,.829,1.451,.654,1.485],
-  [1.04,.973,.824,1.426,.641,1.460],[1.39,.992,.808,1.380,.620,1.413],
-  [1.70,1.006,.786,1.313,.608,1.351],[1.99,1.012,.735,1.046,.632,1.068]];
- function section(y) {
-  const hi=stations.findIndex(row=>row[0]>=y);
-  if(hi<1)return stations[hi===0?0:stations.length-1];
-  const a=stations[hi-1],b=stations[hi],t=(y-a[0])/(b[0]-a[0]);
-  return a.map((v,i)=>v+(b[i]-v)*t);
- }
- const sidePoint=(side,y,t,offset=.002)=>{
-  const [,base,w,top,r]=section(y);return [side*(w+(r-w)*t+offset),y,base+(top-base)*t];
- };
- const roof=stations.map(([y,base,w,top,r,crown])=>[[-r,y,top],[-r*.72,y,crown-.006],[0,y,crown],[r*.72,y,crown-.006],[r,y,top]]);
- surface(roof.slice(0,3),glass,'astra-windscreen');surface(roof.slice(2,8),paint,'astra-roof');surface(roof.slice(7),glass,'astra-tailgate-glass');
- for(const sign of [-1,1]){
-  surface(stations.map(([y])=>[sidePoint(sign,y,0),sidePoint(sign,y,1)]),glass);
-  for(const [bottomStart,bottomEnd,topStart,topEnd,finish] of [
-   [-.965,-.865,-.26,-.19,paint],[.079,.191,.184,.299,black],
-   [1.185,1.335,1.029,1.119,black],[1.45,1.89,1.346,1.563,paint],[1.77,1.99,1.563,1.7,black]
-  ]){
-   surface([[sidePoint(sign,bottomStart,0,.008),sidePoint(sign,bottomEnd,0,.008)],
-    [sidePoint(sign,topStart,1,.008),sidePoint(sign,topEnd,1,.008)]],finish);
-  }
-  line(stations.slice(0,8).map(([y])=>sidePoint(sign,y,.985,.008)),.009,chrome);
-  line(stations.map(([y])=>sidePoint(sign,y,0,.006)),.010,black);
-  line([[sign*.829,-.725,.95],[sign*.883,-.708,.971],[sign*.916,-.698,1.004]],.021,black);
-  ellipse([sign*.944,-.693,1.014],[.077,.113,.049],paint,'astra-mirror-cap');
-  ellipse([sign*.944,-.606,1.011],[.061,.026,.034],glass);
- }
- surface([[[-.63,1.649,1.342],[0,1.649,1.356],[.63,1.649,1.342]],
-  [[-.640,1.785,1.329],[0,1.797,1.346],[.640,1.785,1.329]]],paint);
+// The centre of each bumper extends past its shoulders, with a tucked lower lip and a crowned bonnet.
+function iconV60FaceRow(end,index,t) {
+ const pixel=end<0?76:895,edge=iconV60SideSection(pixel,1)[index],k=Math.abs(t);
+ const nose=end<0?[24,18,21,23,26,27,32,49]:[931,934,937,929,923,918,913,908];
+ return [edge[0]*t,iconV60Y(nose[index])+(edge[1]-iconV60Y(nose[index]))*(1-Math.sqrt(Math.max(0,1-k*k))),
+   edge[2]+(1-k*k)*[.01,.012,.018,.023,.019,.016,.018,.019][index]];
 }
 
-function iconAstraFascias({THREE,surface,line,mesh,grille,chrome,black,lamp,red,paint}) {
- const face=(end,x,z,offset=.004)=>[x,end*(2.175-.195*(x/.828)**2+offset),z];
- const band=(end,rows,mat,name)=>{
-  const profile=[];
-  for(let i=1;i<rows.length;i++){
-   const a=rows[i-1],b=rows[i],steps=Math.max(1,Math.ceil(Math.abs(b[0]-a[0])/.037));
-   for(let n=0;n<steps;n++)profile.push(a.map((v,k)=>v+(b[k]-v)*n/steps));
-  }
-  return surface([...profile,rows.at(-1)].map(([x,z,top])=>[face(end,x,z),face(end,x,top)]),mat,name);
- };
- const symmetric=rows=>[...rows.slice(1).reverse().map(([x,a,b])=>[-x,a,b]),...rows];
- band(-1,symmetric([[0,.544,.698],[.24,.552,.687],[.46,.59,.691],[.56,.651,.685]]),grille,'astra-wing-grille');
- band(-1,symmetric([[0,.32,.445],[.39,.332,.44],[.56,.371,.43]]),black);
- for(const x of [-.32,-.22,-.12,0,.12,.22,.32])line([face(-1,x,.345,.002),face(-1,x+.015,.428,.002)],.003,grille);
- for(const sign of [-1,1]){
-  const m=(x,z,depth)=>face(-1,sign*x,z,depth);
-  line([m(.059,.637,.003),m(.22,.64,.005),m(.41,.669,.005),m(.57,.67,.004)],.0038,chrome);
-  band(-1,[[sign*.55,.37,.432],[sign*.66,.383,.457],[sign*.75,.416,.478]],grille);
-  line([m(.605,.411,.008),m(.655,.427,.008),m(.713,.449,.008)],.007,lamp);
-  const lights=[[.45,.642,.702],[.58,.637,.725],[.697,.646,.730],[.786,.686,.718]].map(([x,a,b])=>[sign*x,a,b]);
-  band(-1,lights,black);
-  surface([[m(.481,.663,.011),m(.51,.699,.011)],[m(.642,.656,.011),m(.644,.718,.011)],
-   [m(.744,.687,.009),m(.762,.71,.009)]],lamp);
-  line([m(.535,.697,.012),m(.64,.713,.012),m(.747,.706,.012)],.006,lamp);
-  const wrapped=(x,y,z)=>[sign*x,y,z];
-  surface([[wrapped(.747,-2.015,.685),wrapped(.747,-2.015,.720)],
-   [wrapped(.846,-1.88,.704),wrapped(.846,-1.88,.765)],[wrapped(.853,-1.75,.759),wrapped(.853,-1.75,.779)]],lamp);
-  band(1,[[sign*.45,.829,.912],[sign*.62,.828,.928],[sign*.77,.87,.946]],red);
-  surface([[wrapped(.77,2.012,.869),wrapped(.77,2.012,.946)],[wrapped(.864,1.908,.853),wrapped(.862,1.908,.958)],
-   [wrapped(.891,1.638,.882),wrapped(.882,1.638,.933)]],red);
- }
+function iconV60CapUV(end,row,t) {
+ const heights=end<0?[0,.026,.255,.62,.89,.92,.966,1]:[0,.019,.182,.453,.651,.665,.711,.742,.774,.807,.843,.873,.904,.935,.966,1];
+ const lo=Math.min(heights.length-2,Math.floor(row));
+ const height=heights[lo]+(heights[lo+1]-heights[lo])*(row-lo);
+ return iconV60Uv((end<0?410:1224)+.5+(t+1)*402,1352.5+659*(1-height));
+}
+
+function iconV60Faces(ctx) {
  for(const end of [-1,1]){
-  band(end,[[-.253,end<0?.425:.602,end<0?.532:.708],[0,end<0?.425:.602,end<0?.532:.708],[.253,end<0?.425:.602,end<0?.532:.708]],paint);
-  const z=end<0?.64:.83;
-  const emblem=mesh(new THREE.TorusGeometry(.045,.005,8,36),chrome,'astra-opel-ring');emblem.rotation.x=Math.PI/2;emblem.position.set(0,end*2.180,z);
-  const outline=[[-.064,.011],[.011,.011],[.001,.001],[.064,.001],[.052,-.009],[-.014,-.009],[-.005,.002],[-.054,.002]];
-  const shape=new THREE.Shape(outline.map(([x,y])=>new THREE.Vector2(x,y)));
-  const bolt=mesh(new THREE.ExtrudeGeometry(shape,{depth:.003,bevelEnabled:false}),chrome,'astra-opel-blitz');
-  bolt.rotation.set(Math.PI/2,0,end>0?Math.PI:0,'ZXY');bolt.position.set(0,end*2.182,z);
+  const t=j=>Math.sin((j/24-1)*Math.PI/2);
+  const rows=Array.from({length:8},(_,i)=>Array.from({length:49},(_,j)=>iconV60FaceRow(end,i,t(j))));
+  ctx.surface(rows,ctx.paint,end<0?'v60-grille':'v60-tailgate',(_,i,j)=>iconV60CapUV(end,i,t(j)),end<0);
  }
 }
 
-function iconCarAlloys({THREE,mesh,line,tyre,black,alloy,chrome},axles,radius,trackHalf,prefix) {
- for(const y of axles)for(const side of [-1,1]){
-  const wheelX=side*trackHalf,z=radius,offset=trackHalf-.776;
-  const circular=(geometry,x,finish,name)=>{
-   const m=mesh(geometry,finish,name);m.position.set(x,y,z);m.rotation.z=Math.PI/2;return m;
-  };
-  circular(new THREE.CylinderGeometry(radius,radius,.204,40),wheelX,tyre,prefix+'-tyre');
-  circular(new THREE.CylinderGeometry(.211,.211,.011,40),side*(.881+offset),black);
-  const rim=mesh(new THREE.TorusGeometry(.207,.009,8,40),alloy);rim.rotation.y=Math.PI/2;rim.position.set(side*(.889+offset),y,z);
-  const p=(r,a,x)=>[side*(x+offset),y+r*Math.cos(a),z+r*Math.sin(a)];
-  for(let i=0;i<5;i++)for(const s of [-1,1]){
-   const a=i*2*Math.PI/5;
-   line([p(.044,a,.893),p(.115,a+s*.065,.89),p(.196,a+s*.17,.888)],.0105,alloy);
+const iconV60RoofPhoto=[
+ [40,637,134],[85,602,153],[169,535,161],[278,430,155],[390,321,121],
+ [467,274,106],[540,228,103],[749,82,91],[827,35,85],[853,18,80],
+];
+function iconV60Deck(ctx) {
+ const strips=[
+  ['v60-bonnet',76,278,ctx.paint,'roof'],['v60-windscreen',278,460,ctx.glass,'roof'],
+  ['v60-estate-roof',460,836,ctx.paint,'roof'],['v60-tailgate-spoiler',836,852,ctx.paint,'rear'],
+  ['v60-tailgate-glass',852,895,ctx.glass,'rear']
+ ];
+ for(const [name,start,end,finish,face] of strips){
+  const rows=[],uv=[];
+  const count=Math.ceil((end-start)/6);
+  for(let i=0;i<=count;i++){
+   const pixel=start+(end-start)*i/count,p=iconV60SideSection(pixel,1).at(-1),py=iconV60Interpolate(pixel,iconV60RoofPhoto.map(v=>[v[0],v[1]]));
+   const span=iconV60Interpolate(pixel,iconV60RoofPhoto.map(v=>[v[0],v[2]])),row=[],rowUV=[];
+   for(let j=0;j<=32;j++){
+    const t=j/16-1;
+    const crown=(pixel<278?.019:pixel<430?.035:.011)*(1-t*t);
+    let point=[t*p[0],p[1],p[2]+crown];
+    if(name==='v60-bonnet'){
+     const nose=iconV60FaceRow(-1,7,t),base=iconV60Y(76);
+     point[1]+=(nose[1]-base)*Math.max(0,(169-pixel)/(169-76));
+    }
+    if(face==='rear'){
+     const back=iconV60FaceRow(1,7,t);
+     point[1]+=(back[1]-iconV60Y(895))*Math.max(0,(pixel-852)/(895-852));
+    }
+    row.push(point);rowUV.push(face==='roof'?iconV60Uv(194+t*span,1350+py):iconV60CapUV(1,7+(895-pixel)*8/59,t));
+   }
+   rows.push(row);uv.push(rowUV);
   }
-  circular(new THREE.CylinderGeometry(.053,.053,.014,24),side*(.890+offset),alloy);
-  circular(new THREE.CylinderGeometry(.027,.027,.012,20),side*(.898+offset),chrome);
+  ctx.surface(rows,finish,name,(_,i,j)=>uv[i][j],true);
  }
 }
 
-function iconAudiAvantModel(THREE,spec) {
- const ctx=iconCarMaterials(THREE,'Mythos Black metallic','#212429');
- ctx.paint.metalness=.50;
- iconAudiAvantBody(ctx);
- iconAudiAvantGlazing(ctx);
- iconAudiAvantFascias(ctx);
- iconCarAlloys(ctx,[-1.5065,1.3855],.335,.805,'audi');
- ctx.car.name=spec.id;
- ctx.car.userData={kind:'garage-vehicle',...spec};
+function iconCarAlloys({THREE,mesh,surface,tyre,trim,black,chrome}) {
+ for(const y of iconV60WheelCenters)for(const side of [-1,1]){
+  const wheelX=side*.802,r=.329;
+  const tire=mesh(new THREE.CylinderGeometry(r,r,.194,64,1,true),tyre,'v60-tyre');
+  tire.rotation.z=Math.PI/2;tire.position.set(wheelX,y,r);
+  const x=side*.899;
+  const profile=[[0,.001],[.048,.002],[.105,-.010],[.189,-.009],[.224,.001],[.239,.004],[.253,.003],[.286,.009],[.309,.008],[.326,0],[r,-.013]];
+  const rows=[],uv=[];
+  for(const [radius,depth] of profile){
+   const ring=[],tex=[];
+   for(let i=0;i<=64;i++){
+    const a=2*Math.PI*i/64,dy=radius*Math.cos(a),dz=radius*Math.sin(a);
+    ring.push([x+side*depth,y+dy,r+dz]);
+    tex.push(iconV60Uv(2*(169+dy*193),2*(229-dz*193)));
+   }
+   rows.push(ring);uv.push(tex);
+  }
+  surface(rows,trim,'v60-diamond-cut-wheel',(_,i,j)=>uv[i][j],side>0);
+  const inner=mesh(new THREE.CylinderGeometry(.309,.309,.008,48),black,'v60-inner-wheel');
+  inner.rotation.z=Math.PI/2;inner.position.set(side*.705,y,r);
+  for(const offset of [-.045,.014,.065]){
+   const groove=mesh(new THREE.TorusGeometry(.3277,.0010,4,64),black,'v60-tyre-groove');
+   groove.rotation.y=Math.PI/2;groove.position.set(wheelX+offset,y,r);
+  }
+ }
+}
+
+function iconV60Accessories({THREE,mesh,black,chrome,mirrorPaint}) {
+ const oval=(name,center,radii,finish)=>{
+  const o=mesh(new THREE.SphereGeometry(1,28,12),finish,name);
+  o.scale.set(...radii);o.position.set(...center);return o;
+ };
+ for(const side of [-1,1]){
+  const px=(a,b,c)=>[side*a,b,c];
+  oval('v60-mirror-stalk',px(.887,-.574,.945),[.085,.054,.042],black);
+  oval('v60-mirror-rim',px(.935,-.57,.975),[.084,.109,.047],black);
+  oval('v60-mirror',px(.935,-.58,.994),[.085,.106,.051],mirrorPaint);
+  oval('v60-mirror-insert',px(.935,-.500,.988),[.071,.042,.049],chrome);
+  const path=[];
+  for(const [pixel,z] of [[455,1.356],[480,1.385],[565,1.401],[711,1.397],[803,1.375],[826,1.355]])
+   path.push(new THREE.Vector3(side*.637,iconV60Y(pixel),z));
+  mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(path),28,.010,8),chrome,'v60-roof-rail');
+ }
+ oval('v60-roof-aerial',[0,iconV60Y(766),1.393],[.028,.080,.034],mirrorPaint);
+}
+
+function iconV60Model(THREE,spec,mirrorPlan) {
+ const ctx=iconCarMaterials(THREE,spec);
+ iconV60Body(ctx);iconV60Faces(ctx);iconV60Deck(ctx);iconCarAlloys(ctx);iconV60Accessories(ctx);
+ ctx.car.name=spec.id;ctx.car.userData={...spec,kind:'garage-vehicle'};
+ if(mirrorPlan)ctx.car.scale.x=-1;
  return ctx.car;
-}
-
-function iconAudiAvantBody({surface,line,paint,black,grille}) {
- // Sections are local metres, with the front at negative Y. The lower edge follows both wheel arches.
- const stations=[[-2.4145,.785,.29,.70],[-2.18,.866,.215,.77],[-1.90,.91,.188,.82]];
- for(const [axle,belt] of [[-1.5065,.87],[1.3855,.99]]){
-  for(let i=0;i<=20;i++){
-   const a=Math.PI-i*Math.PI/20;
-   stations.push([axle+.362*Math.cos(a),.930,.329+.362*Math.sin(a),belt+.023*Math.cos(a)]);
-  }
-  if(axle<0)stations.push([-.99,.91,.180,.902],[-.55,.911,.173,.913],[.35,.909,.173,.945],[.95,.914,.187,.965]);
- }
- stations.push([1.91,.912,.230,1.009],[2.19,.899,.252,1.010],[2.4145,.811,.304,.987]);
- const rings=stations.map(([y,w,bottom,belt],i)=>{
-  const end=i===0?-1:i===stations.length-1?1:0;
-  const half=[[0,bottom],[w*.90,bottom],[w*.978,bottom+.021],[w,bottom+(belt-bottom)*.62],
-   [w*.991,belt-.064],[w*.947,belt-.018],[w*.854,belt],[0,belt+.018]];
-  return [...half,...half.slice(1,-1).reverse().map(([x,z])=>[-x,z]),half[0]]
-   .map(([x,z])=>[x,y-end*(.0065+.149*(x/.85)**2),z]);
- });
- surface(rings,paint,'audi-sculpted-body');
- for(const i of [0,rings.length-1]){
-  const end=i===0?-1:1;
-  surface(rings[i].slice(0,8).map(([w,,z])=>Array.from({length:25},(_,k)=>{
-   const x=w*(k/12-1);return [x,end*(2.408-.149*(x/.85)**2),z];
-  })),paint);
- }
- surface([[[-.72,-2.05,.225],[.72,-2.05,.225]],[[-.72,2.11,.225],[.72,2.11,.225]]],grille);
- for(const sign of [-1,1]){
-  const p=(x,y,z)=>[sign*x,y,z];
-  line([p(.885,-1.11,.211),p(.899,-.54,.206),p(.9,.48,.206),p(.902,1.00,.24)],.016,black);
-  for(const [y,z] of [[-.02,.812],[1.05,.857]])line([p(.915,y-.064,z),p(.921,y,z+.004),p(.916,y+.064,z)],.009,black);
-  for(const [y,lean] of [[-1.05,-.004],[.152,-.038],[1.25,-.258]]){
-   const rear=y>1;
-   line([p(rear?.914:.904,y,rear?.962:.889),p(rear?.927:.914,y+.010,rear?.894:.81),
-    p(.914,y+lean,rear?.674:.508),p(.90,y+lean-.019,rear?.472:.249)],.0032,black);
-  }
- }
-}
-
-function iconAudiAvantGlazing({THREE,mesh,surface,line,ellipse,glass,paint,black,chrome}) {
- // The long roof, raked rear pillar and fixed quarter glass follow Audi's Avant side elevation.
- const sections=[[-1.125,.904,.837,.906,.838,.92],[-.75,.912,.838,1.160,.761,1.184],
-  [-.373,.922,.839,1.355,.709,1.386],[-.14,.928,.840,1.398,.687,1.421],[.25,.945,.84,1.414,.684,1.438],
-  [1.00,.968,.840,1.406,.677,1.426],[1.47,.982,.834,1.379,.665,1.398],[1.82,.992,.825,1.326,.656,1.347],
-  [2.32,1.008,.785,1.016,.704,1.042]];
- const roof=sections.map(([y,, ,top,w,crown])=>[[-w,y,top],[-w*.75,y,crown-.005],[0,y,crown],[w*.75,y,crown-.005],[w,y,top]]);
- surface(roof.slice(0,3),glass,'audi-windscreen');surface(roof.slice(2,8),paint,'audi-avant-roof');
- surface(roof.slice(7),glass,'audi-hatch-glass');
- const edge=(sign,y,t,offset=0)=>{
-  const i=Math.max(0,sections.findIndex(row=>row[0]>=y)-1),a=sections[i],b=sections[i+1],u=(y-a[0])/(b[0]-a[0]);
-  const [,base,w,top,r]=a.map((v,k)=>v+(b[k]-v)*u);
-  return [sign*(w+(r-w)*t+offset),y,base+(top-base)*t];
- };
- for(const sign of [-1,1]){
-  surface(sections.map(([y])=>[edge(sign,y,0),edge(sign,y,1)]),glass,'audi-side-glazing');
-  for(const [a,b,c,d,finish] of [[-1.125,-1.033,-.378,-.290,paint],[.075,.182,.210,.310,black],
-   [1.18,1.26,.989,1.077,black],[1.862,2.32,1.514,1.82,paint]]){
-   surface([[edge(sign,a,0,.006),edge(sign,b,0,.006)],[edge(sign,c,1,.006),edge(sign,d,1,.006)]],finish);
-  }
-  line(sections.slice(0,8).map(([y])=>edge(sign,y,.99,.006)),.009,chrome);
-  line(sections.map(([y])=>edge(sign,y,0,.004)),.009,chrome);
-  line([[sign*.834,-.778,.941],[sign*.909,-.754,.965],[sign*.963,-.738,1.005]],.017,black);
-  ellipse([sign*.9645,-.734,1.026],[.085,.126,.052],paint,'audi-mirror-cap');
-  ellipse([sign*.966,-.640,1.026],[.073,.021,.04],glass);
-  line([[sign*.623,-.28,1.398],[sign*.63,-.05,1.43],[sign*.628,.42,1.445],[sign*.62,1.04,1.430],[sign*.611,1.59,1.39]],.009,chrome);
- }
- surface([[[-.66,1.722,1.350],[0,1.722,1.365],[.66,1.722,1.350]],
-  [[-.665,1.874,1.323],[0,1.901,1.345],[.665,1.874,1.323]]],paint,'audi-hatch-spoiler');
- const fin=new THREE.Shape();fin.moveTo(-.095,0);fin.quadraticCurveTo(-.052,.031,.062,.057);fin.lineTo(.075,.014);fin.lineTo(.077,0);
- const antenna=mesh(new THREE.ExtrudeGeometry(fin,{depth:.026,bevelEnabled:false}),paint,'audi-roof-aerial');
- antenna.rotation.set(Math.PI/2,Math.PI/2,0,'ZXY');antenna.position.set(-.013,1.36,1.403);
-}
-
-function iconAudiAvantFascias({THREE,mesh,surface,line,paint,chrome,black,grille,lamp,red}) {
- const face=(end,x,z,depth=.003)=>[x,end*(2.408-.149*(x/.85)**2+depth),z];
- const band=(end,rows,mat,name,depth=.003)=>surface(rows.map(([x,z,top])=>[face(end,x,z,depth),face(end,x,top,depth)]),mat,name);
- const mirror=rows=>[...rows.slice(1).reverse().map(([x,a,b])=>[-x,a,b]),...rows];
- const frame=mirror([[0,.299,.667],[.325,.301,.659],[.458,.325,.614],[.521,.441,.56]]);
- band(-1,frame,grille,'audi-singleframe');
- for(const edge of [1,2])line(frame.map(row=>face(-1,row[0],row[edge],.0028)),.004,black);
- for(let row=0;row<4;row++)for(let i=-4;i<=4;i++){
-  const x=i*.091+(row%2)*.037,z=.342+row*.076;
-  line([face(-1,x-.036,z+.015,.0028),face(-1,x,z-.006,.0028),face(-1,x+.036,z+.015,.0028)],.0038,black);
- }
- for(const sign of [-1,1]){
-  const side=rows=>rows.map(([x,a,b])=>[sign*x,a,b]);
-  band(-1,side([[.445,.599,.650],[.552,.597,.676],[.697,.632,.700],[.802,.662,.714]]),black,'audi-headlamp');
-  band(-1,side([[.446,.633,.646],[.562,.641,.655],[.69,.665,.681],[.794,.682,.696]]),lamp,'audi-daytime-running-light',.006);
-  band(-1,side([[.576,.281,.31],[.639,.283,.548],[.747,.295,.534],[.788,.326,.373]]),black,'audi-lower-intake');
-  band(1,side([[.36,.845,.897],[.535,.842,.940],[.747,.879,.944],[.808,.895,.936]]),red,'audi-rear-lamp');
-  surface([[[sign*.788,2.275,.888],[sign*.788,2.275,.943]],[[sign*.888,2.11,.891],[sign*.888,2.11,.941]],
-   [[sign*.915,1.9,.911],[sign*.913,1.9,.932]]],red);
- }
- band(1,mirror([[0,.869,.889],[.28,.868,.890],[.54,.869,.898]]),red,'audi-rear-light-strip');
- band(1,mirror([[0,.282,.340],[.5,.291,.356],[.76,.317,.398]]),grille,'audi-diffuser');
- for(const end of [-1,1]){
-  const z=end<0?.592:.939,plateZ=end<0?.414:.67;
-  band(end,[[-.243,plateZ,plateZ+.097],[0,plateZ,plateZ+.097],[.243,plateZ,plateZ+.097]],chrome,'audi-number-plate',.005);
-  for(const x of [-.0711,-.0237,.0237,.0711]){
-   const ring=mesh(new THREE.TorusGeometry(.035,.004,8,40),chrome,'audi-emblem-ring');
-   ring.rotation.x=Math.PI/2;ring.scale.y=.86;ring.position.set(...face(end,x,z,.0026));
-  }
- }
 }
 
 export function addIconGarage(context) {
  const {THREE,group,box,beam,obstacle,mats,data}=context,spec=data.garageFitout;
  iconGarageCabinet(context,spec.workbench);
- const vehicles=[iconAstraModel,iconAudiAvantModel];
- for(const [index,build] of vehicles.entries()){
-  const [left,front,right,back]=spec.parkingBays[index];
-  const car=build(THREE,spec.vehicles[index]);
-  car.position.set((left+right)/2,(front+back)/2,.008);group.add(car);
+ for(const vehicle of spec.vehicles){
+  const car=iconV60Model(THREE,vehicle,group.matrix.determinant()<0);
+  car.position.set(...vehicle.center);car.rotation.z=vehicle.headingDeg*Math.PI/180;group.add(car);
  }
  for(const bike of spec.bikes){
   group.add(iconBicycle(THREE,bike));

@@ -19,8 +19,12 @@ export function addIconInterior(options) {
  iconLivingWallSconce(context);
  iconLivingMediaAccessories(context);
  iconInteriorLightingAndRoof(context);
+ const atticHatch=iconLoftAccess(context);
  iconMoodEntryBathFinishes(context);
+ iconVentilationTerminals(context);
  iconFramedArt(context);
+ iconChildBedroomFinishes(context);
+ iconStairPhotoGallery(context);
  if(context.data.electrical)iconLoftElectrical(context);
  options.joinStory?.(options.THREE,context.group);
  const exteriorLights=iconExteriorLighting(context);
@@ -29,12 +33,56 @@ export function addIconInterior(options) {
  const sitePower=iconSitePowerEquipment(context,driveGate);
  const updateHallDoors=iconHallDoorMotion(context);
  const {group,navigation,data,world} = context;
- return {group,navigation,rooms:data.rooms,metadata:data.metadata,localToWorld:world,updateHallDoors,projector,appliances,officeWindow,exteriorLights,sitePower,driveGate,intercom,robotCabinet,garageDoor};
+ return {group,navigation,rooms:data.rooms,metadata:data.metadata,localToWorld:world,updateHallDoors,atticHatch,projector,appliances,officeWindow,exteriorLights,sitePower,driveGate,intercom,robotCabinet,garageDoor};
 }
 
 const iconInteriorContains = (p,r)=>{let yes=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const a=r[i],b=r[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])yes=!yes;}return yes;};
 
 const iconGroundFacadeDepth=facade=>facade?.thickness??.48;
+
+function iconVentilationTerminals({THREE,data,mesh,material,ceilingAt}) {
+ const enamel=material('#ece8de',{roughness:.58}),recess=material('#555651');
+ const layers=[
+  ['bezel',new THREE.CylinderGeometry(.097,.097,.012,32),.004,enamel],
+  ['annulus',new THREE.CylinderGeometry(.078,.078,.012,32),.013,recess],
+  ['valve',new THREE.CylinderGeometry(.062,.065,.016,32),.023,enamel]
+ ];
+ const down=[0,0,-1],north=[0,1,0],south=[0,-1,0];
+ const slabEdge=data.void.box[1];
+ const wallFace=(id,side)=>{
+  const wall=data.walls.find(w=>w.id===id);
+  return wall.a[1]+side*wall.thickness/2;
+ };
+ const terminals=[
+  ['salon','0.4','supply',1.76,slabEdge,2.99,north],
+  ['jadalnia','0.4','supply',7.06,slabEdge,2.99,north],
+  ['bawialnia','0.8','supply',13.12,5.64],
+  ['gabinet','0.9','supply',12.78,10.73],
+  ['pokoj-1','1.1','supply',4.19,wallFace('u-room1',-1),5.55,south],
+  ['pokoj-2','1.3','supply',3.23,8.35],
+  ['sypialnia','1.8','supply',11.27,wallFace('u-suite-front',1),5.55,north],
+  ['spizarnia','0.2','extract',1.40,7.61],
+  ['techniczne','0.3','extract',4.64,7.16],
+  ['kuchnia','0.4','extract',3.50,9.65],
+  ['wiatrolap','0.6','extract',9.42,5.62],
+  ['lazienka-dol','0.7','extract',10.53,7.07],
+  ['lazienka-gora','1.2','extract',3.46,4.52],
+  ['pralnia','1.5','extract',7.08,6.99],
+  ['lazienka-prywatna','1.6','extract',10.37,7.24],
+  ['garderoba','1.7','extract',12.57,7.16]
+ ];
+ const axis=new THREE.Vector3(0,1,0);
+ for(const [id,room,side,x,y,wallZ,normal=down] of terminals){
+  const z=wallZ??(room.startsWith('0.')?data.levels.groundCeiling:ceilingAt(x,y));
+  const direction=new THREE.Vector3(...normal);
+  for(const [name,geometry,offset,finish] of layers){
+   const part=mesh(geometry,finish,'hrv-'+id+'-'+name);
+   part.position.set(x,y,z).addScaledVector(direction,offset);
+   part.quaternion.setFromUnitVectors(axis,direction);
+   if(name==='valve')part.userData={kind:'finished-air-terminal',room,side};
+  }
+ }
+}
 
 function iconAtticSection(data) {
  const {kneeClearHeightM=.78,eaveToFinishedWallFaceM=.50,pitchDeg=45}=data.atticSection??{};
@@ -1541,10 +1589,10 @@ function iconVelvetSectional(THREE,frame,s,p) {
 
 function iconSeatedLounge(context) {
  const seats=[
-  {support:'sofa',cushion:'seat-0',id:'sofa-guest-1',size:1,turn:.22,tuckedFeet:true,skin:'#c48e71',hair:'#342720',shirt:'#ad6047',trousers:'#354958'},
-  {support:'sofa',cushion:'seat',id:'sofa-guest-2',size:.94,turn:-.18,skin:'#e1b794',hair:'#756049',shirt:'#768985',trousers:'#bfb29e'},
-  {support:'sofa',cushion:'seat-2',id:'sofa-guest-3',size:1.04,turn:.32,skin:'#a47152',hair:'#2e2825',shirt:'#e3d6ba',trousers:'#4f574d',chaise:true},
-  {support:'living-armchair',cushion:'seat',id:'armchair-guest',size:.98,turn:-.42,bun:true,skin:'#d5a187',hair:'#5a4339',shirt:'#756477',trousers:'#384654'}
+  {support:'sofa',cushion:'seat-0',id:'sofa-guest-1',size:1,turn:-.24,tuckedFeet:true,skin:'#c48e71',hair:'#342720',shirt:'#ad6047',trousers:'#354958'},
+  {support:'sofa',cushion:'seat',id:'sofa-guest-2',size:.94,turn:.16,skin:'#e1b794',hair:'#756049',shirt:'#768985',trousers:'#bfb29e'},
+  {support:'sofa',cushion:'seat-2',id:'sofa-guest-3',size:1.04,turn:.51,skin:'#a47152',hair:'#2e2825',shirt:'#e3d6ba',trousers:'#4f574d',chaise:true},
+  {support:'living-armchair',cushion:'seat',id:'armchair-guest',size:.98,turn:.16,bun:true,skin:'#d5a187',hair:'#5a4339',shirt:'#756477',trousers:'#384654'}
  ];
  for(const guest of seats){
   const chair=context.data.furniture.find(item=>item.id===guest.support);
@@ -1810,6 +1858,27 @@ function iconDiningChair(THREE,frame,s,p) {
  iconDiningChairBack(THREE,frame,s,p,wood);
 }
 
+function iconIslandStool(THREE,frame,s,p) {
+ const {width:w,depth:d,item,line}=frame,h=item.seatHeightM,c=w/2;
+ for(const [i,x] of [.032,w-.032].entries())for(const [j,y] of [.032,d-.032].entries()){
+  const hipX=i?w-.075:.075,hipY=j?d-.085:.088;
+  s.disc('glide-'+i+'-'+j,x,y,0,.013,.013,.014,p.black);
+  line('leg-'+i+'-'+j,[x,y,.012],[hipX,hipY,h-.049],.012,p.black);
+ }
+ const railZ=.235,alongLeg=(railZ-.012)/(h-.049-.012);
+ const railX=.032+(.075-.032)*alongLeg;
+ const frontY=d-.032-(.085-.032)*alongLeg,rearY=.032+(.088-.032)*alongLeg;
+ line('footrest',[railX,frontY,railZ],[w-railX,frontY,railZ],.013,p.black);
+ for(const x of [railX,w-railX])line('stretcher-'+x,[x,rearY,railZ],[x,frontY,railZ],.008,p.black);
+ iconVelvetBlock(THREE,s,'plywood-seat',c,d*.51,h-.045,w-.012,d-.025,.032,p.walnut);
+ iconVelvetBlock(THREE,s,'seat',c,d*.51,h-.022,w-.020,d-.035,.044,p.linen);
+ for(const x of [.076,w-.076])line('back-post-'+x,[x,.088,h-.058],[x,.072,h+.108],.010,p.black);
+ const back=iconVelvetBlock(THREE,s,'curved-back',c,.038,h+.145,w-.026,.024,.125,p.walnut);
+ const vertices=back.geometry.attributes.position;
+ for(let i=0;i<vertices.count;i++)vertices.setY(i,vertices.getY(i)+.055*(vertices.getX(i)/c)**2-.10*vertices.getZ(i));
+ back.geometry.computeVertexNormals();
+}
+
 function iconMadoxTable(THREE,frame,s,p) {
  const {width:w,depth:d,item,part}=frame,top=item.height,wood=iconLongGrainOak(THREE,'Beliani MADOX lacquered dark walnut',[100,65,48]);
  const radius=.044,edge=.004,shape=new THREE.Shape(),r=radius-edge;
@@ -1853,22 +1922,10 @@ function iconLongGrainOak(THREE,name,base) {
 
 function iconKitchenFinishes({THREE}) {
  const lacquer=(name,color)=>new THREE.MeshStandardMaterial({name,color,roughness:.60});
- const laminate=new THREE.MeshPhysicalMaterial({name:'Smoked walnut matte HPL',color:'#5c4a3b',roughness:.87,specularIntensity:.14});
  const veneer=iconLongGrainOak(THREE,'Light honey oak cabinet veneer',[191,151,107]);
  veneer.userData.surfaceProfile='kitchenFrontVeneer';
- laminate.userData.surfaceProfile='kitchenWorktopSmokedWalnut';
- laminate.onBeforeCompile=shader=>{
-  shader.vertexShader='attribute float bandDistance; varying float vBandDistance;\n'+shader.vertexShader
-   .replace('#include <begin_vertex>','#include <begin_vertex>\nvBandDistance=bandDistance;');
-  shader.fragmentShader='varying float vBandDistance;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
-   #include <map_fragment>
-   float bandAA = max(fwidth(vBandDistance), 0.0001);
-   float band = clamp((0.0015 - vBandDistance)/bandAA + 0.5, 0.0, 1.0);
-   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.090, 0.050, 0.029), band);
-  `);
- };
  return {
-  laminate,veneer,
+  veneer,
   recess:lacquer('Umber cabinet shadow line','#55413a'),
   grip:{metal:iconKitchenPullSteel(THREE),tall:iconKitchenPullParts(THREE,.32,.019,6),
    short:iconKitchenPullParts(THREE,.18,.013,5)}
@@ -2170,18 +2227,25 @@ function iconIslandDrawer(frame,steel,p,column,row,left,right,face,bottom,top,de
 
 function iconIslandCabinets(context,frame,s,p,steel,cx,cy,hob) {
  const {width:w,depth:d,item,part}=frame,{moduleWidthsM,ovenColumn,extractorColumns}=item.cabinetry;
+ const {firstColumn,kneeDepthM}=item.cabinetry.seating;
  const face=.045,near=face+.021,rear=d-.19,cap=item.height-iconIslandTopThickness;
  let edge=(w-moduleWidthsM.reduce((sum,v)=>sum+v,0))/2;
  const bodyEnd=w-edge,centerSeam=extractorColumns[1];
  const lining=p.shadow;
- part('body',[edge,rear,bodyEnd,rear+.018],.118,cap-.118,lining);
+ const bayStart=edge+moduleWidthsM.slice(0,firstColumn).reduce((sum,v)=>sum+v,0);
+ const kneeFace=d-kneeDepthM,shallowRear=kneeFace-.036;
+ part('body',[edge,rear,bayStart-.018,rear+.018],.118,cap-.118,lining);
+ part('seating-body',[bayStart,shallowRear,bodyEnd,shallowRear+.018],.118,cap-.118,lining);
  for(const [id,l,r] of [['left',iconIslandCheek,edge],['right',bodyEnd,w-iconIslandCheek]])
   part('end-filler-'+id,[l,face,r,near],.118,cap-.118,steel);
- for(const [id,l,r] of [['left',.064,cx-.23],['right',cx+.23,w-.064]])
-  part('plinth-'+id,[l,face+.049,r,rear],.014,.104,steel);
+ for(const [id,l,r,back] of [['left',.064,cx-.23,rear],['right',cx+.23,bayStart-.018,rear],['seating',bayStart-.018,w-.064,shallowRear]])
+  part('plinth-'+id,[l,face+.049,r,back],.014,.104,steel);
  const rearFace=d-.002,kickHeight=.065;
- part('steel-salon',[iconIslandCheek,rearFace-.018,w-iconIslandCheek,rearFace],kickHeight,cap-kickHeight,steel);
- part('plinth-salon',[iconIslandCheek,rearFace-.073,w-iconIslandCheek,rearFace-.055],0,kickHeight,steel);
+ part('steel-salon',[iconIslandCheek,rearFace-.018,bayStart,rearFace],kickHeight,cap-kickHeight,steel);
+ part('plinth-salon',[iconIslandCheek,rearFace-.073,bayStart-.018,rearFace-.055],0,kickHeight,steel);
+ part('seating-return',[bayStart-.018,kneeFace,bayStart,rearFace-.018],0,cap,steel);
+ part('seating-back',[bayStart,kneeFace-.018,w-iconIslandCheek,kneeFace],kickHeight,cap-kickHeight,steel);
+ part('seating-plinth',[bayStart,kneeFace-.073,w-iconIslandCheek,kneeFace-.055],0,kickHeight,steel);
  const hobRear=cy+(hob.box[3]-hob.box[1])/2;
  // Keep the NYTTIG plinth unit at its standard length behind a recessed central grille.
  const outletFace=hobRear-.014+.0275-.4867;
@@ -2189,13 +2253,14 @@ function iconIslandCabinets(context,frame,s,p,steel,cx,cy,hob) {
  for(const [i,width] of moduleWidthsM.entries()){
   const right=edge+width,paired=extractorColumns.includes(i),mid=(edge+right)/2;
   // Paired 600 mm fronts share a 1200 mm chassis opening above a low rail support.
-  const low=i===centerSeam,wallBack=low?near+.405:rear,wallTop=low?.680:cap,wallBase=low?.136:.118;
+  const cabinetRear=i>=firstColumn?shallowRear:rear;
+  const low=i===centerSeam,wallBack=low?near+.405:cabinetRear,wallTop=low?.680:cap,wallBase=low?.136:.118;
   part('side-'+i,[edge-.009,near,edge+.009,wallBack],wallBase,wallTop-wallBase,lining);
   if(!low){
    const railEnd=i+1===centerSeam?right+moduleWidthsM[centerSeam]:right;
    part('worktop-support-'+i,[edge+.009,near+.03,railEnd-.009,near+.105],cap-.018,.018,p.ash);
   }
-  part('support-'+i,[low?edge:edge+.009,near,i+1===centerSeam?right:right-.009,paired?near+.405:rear],.118,.018,p.ash);
+  part('support-'+i,[low?edge:edge+.009,near,i+1===centerSeam?right:right-.009,paired?near+.405:cabinetRear],.118,.018,p.ash);
   if(i===ovenColumn){
    part('oven-support',[edge+.009,near,right-.009,near+.55],.276,.018,p.ash);
    iconIslandOven(context,frame,s,p,mid,face);
@@ -2207,7 +2272,7 @@ function iconIslandCabinets(context,frame,s,p,steel,cx,cy,hob) {
   }
   edge=right;
  }
- part('side-end',[edge-.009,near,edge+.009,rear],.118,cap-.118,lining);
+ part('side-end',[edge-.009,near,edge+.009,shallowRear],.118,cap-.118,lining);
 }
 
 function iconSamsungFinishes({THREE}) {
@@ -2499,19 +2564,6 @@ function iconTacknan({THREE},frame,s,p) {
  s.cushion('blower',cx,d/2,h-.1495,.43,.435,.201,.028,iron);
 }
 
-function iconWorktopUV(THREE,geometry,base,height){
- const {position,normal,uv}=geometry.attributes;
- const bandDistance=new Float32Array(position.count);
- const sampleDepth=1.05,sampleLength=sampleDepth*1642/1528;
- for(let i=0;i<position.count;i++){
-  const x=position.getX(i),y=position.getY(i),drop=height-base-position.getZ(i);
-  const nx=normal.getX(i),ny=normal.getY(i);
-  uv.setXY(i,(x+nx*drop)/sampleLength,(y+ny*drop)/sampleDepth);
-  bandDistance[i]=Math.abs(ny)>.99?drop:1;
- }
- geometry.setAttribute('bandDistance',new THREE.BufferAttribute(bandDistance,1));
-}
-
 function iconIslandWorktop({THREE},frame,s,p,steel,cutout) {
  const {width:w,depth:d,item}=frame,{height,socket}=item,base=height-iconIslandTopThickness;
  const shape=(outline,holes=[])=>{
@@ -2694,7 +2746,7 @@ function iconMountDishwasher(context,{door,hinge,left,right}) {
  };
 }
 
-function iconKitchenBackCounter(context,frame,s,k,face) {
+function iconKitchenBackCounter(context,frame,s,k,face,steel) {
  const {THREE,data}=context;
  const {width:w,depth:d,item,part}=frame,h=item.height;
  const outline=new THREE.Shape();
@@ -2723,8 +2775,7 @@ function iconKitchenBackCounter(context,frame,s,k,face) {
   outline.holes.push(iconKitchenOutline(new THREE.Path(),l+.009,b+.009,r-l-.018,f-b-.018,.024));
  }
  const slab=new THREE.ExtrudeGeometry(outline,{depth:.05,bevelEnabled:false,curveSegments:8});
- iconWorktopUV(THREE,slab,h-.05,h);
- s.add('top',slab,k.laminate,0,0,h-.05);
+ s.add('top',iconIslandSteelUV(slab),steel,0,0,h-.05);
 }
 
 function iconKitchenSink({THREE},frame,s,p) {
@@ -2777,15 +2828,15 @@ function iconLivingKitchen(context,frame,s,p) {
  const face=d-.065;
  if(tall)part('recessed-plinth',[.064,.049,w-.064,(tall?d-.035:face)-.064],.014,.105,p.shadow);
  if(tall){iconSamsungTower(context,frame,k,d-.035);return;}
+ const steel=context.islandSteel??=iconIslandSteel(context,item);
  if(island){
   const hob=context.data.furniture.find(unit=>unit.id==='hob');
   const cx=(hob.box[0]+hob.box[2])/2-item.box[0],cy=(hob.box[1]+hob.box[3])/2-item.box[1];
   const [cw,cd]=hob.cutout;
-  const steel=context.islandSteel??=iconIslandSteel(context,item);
   iconIslandWorktop(context,frame,s,p,steel,[cx-cw/2,cy-cd/2,cw,cd]);
   iconIslandCabinets(context,frame,s,p,steel,cx,cy,hob);
  }else{
-  iconKitchenBackCounter(context,frame,s,k,face);
+  iconKitchenBackCounter(context,frame,s,k,face,steel);
   iconKitchenNiche(context,frame,s,p,k);
  }
 }
@@ -3245,13 +3296,156 @@ function iconLivingCoffeeTable(THREE,s,p) {
  s.disc('top-1',.76,.26,.22,.235,.235,.033,p.stone);
 }
 
+function iconStairSideboardOak(THREE) {
+ const tau=2*Math.PI;
+ return iconFinishTexture(THREE,'Quarter-sawn oak with curved veneer splice',768,256,.58,(u,v)=>{
+  const arc=.19*Math.exp(-((u-.67)**2)/.012),splice=.43+arc;
+  const upper=v>splice;
+  const grain=v+(upper?.036:0)+.012*Math.sin(tau*(u+.26*v))+(upper?.24:.60)*arc;
+  const rings=tau*(grain*31+.32*Math.sin(4*tau*grain));
+  const pore=Math.max(0,Math.cos(rings*3+.65*Math.sin(tau*u*2)))**10;
+  const shade=4*Math.sin(rings)-9*Math.max(0,Math.cos(rings))**6-4*pore+
+   3*Math.cos(4*tau*grain)+(upper?1:-4);
+  return [184+shade,137+shade*.86,88+shade*.64];
+ },[1,1]);
+}
+
+function iconStairSideboardAccessories({THREE},frame,s,p) {
+ const {width:w,item:{height:h}}=frame;
+ const lathe=(name,profile,finish,u,v)=>s.add(name,new THREE.LatheGeometry(
+  profile.map(([r,z])=>new THREE.Vector2(r,z)),48).rotateX(Math.PI/2),finish,u,v,h);
+ const lampAt=w*.86;
+ lathe('lamp-base',[[0,0],[.082,0],[.091,.012],[.092,.055],[.077,.107],[.032,.14],[.027,.21],[0,.21]],p.clay,lampAt,.25);
+ lathe('lamp-shade',[[.145,.164],[.146,.168],[.100,.298],[.096,.30],[.094,.296],[.142,.166]],p.linen,lampAt,.25);
+ const artHeight=.51,tilt=.14,base=.009+artHeight*Math.sin(tilt);
+ const lean=(name,geometry,mat)=>s.add(name,geometry.rotateX(tilt),mat,w*.62,base,h);
+ lean('print-frame',new THREE.BoxGeometry(.42,.018,artHeight).translate(0,0,artHeight/2),p.espresso);
+ const paper=iconPrintPaper(THREE,'Linoryt na kredensie',300,380,iconStillLifePrint);
+ const sheet=new THREE.PlaneGeometry(.395,.484).rotateX(Math.PI/2).rotateZ(Math.PI);
+ lean('print',sheet.translate(0,.0095,artHeight/2),paper);
+}
+
+function iconStairSideboardPanel({THREE,mesh},frame,name,[left,back,right,front],z,height,finish) {
+ const width=right-left,depth=front-back,centerU=(left+right)/2,centerV=(front+back)/2;
+ const geometry=new THREE.BoxGeometry(depth,width,height,1,Math.ceil(width/.025),1);
+ const {position,normal,uv}=geometry.attributes;
+ const waveStart=frame.width*.33,waveSpan=frame.width*.50;
+ for(let i=0;i<position.count;i++){
+  const u=centerU+position.getY(i),v=centerV-position.getX(i);
+  const angle=2*Math.PI*THREE.MathUtils.clamp((u-waveStart)/waveSpan,0,1);
+  const frontWeight=THREE.MathUtils.smoothstep(v,.12,.32);
+  const inset=.033*(1-Math.cos(angle))*frontWeight;
+  const slope=.033*2*Math.PI/waveSpan*Math.sin(angle)*frontWeight;
+  const nx=normal.getX(i),ny=normal.getY(i),nz=normal.getZ(i);
+  const across=Math.abs(ny)>.5?v:u,up=Math.abs(nz)>.5?v-inset:z+height/2+position.getZ(i);
+  uv.setXY(i,across/frame.width,up/frame.item.height);
+  position.setX(i,position.getX(i)+inset);
+  if(nx){
+   const length=Math.hypot(1,slope);
+   normal.setXYZ(i,nx/length,-nx*slope/length,0);
+  }
+ }
+ const panel=mesh(geometry,finish,frame.item.id+'-'+name);
+ panel.position.set(...frame.point(centerU,centerV,z+height/2));
+}
+
+function iconLivingStairSideboard(context,frame,s,p) {
+ const {item,width:w,depth:d}=frame,h=item.height,oak=iconStairSideboardOak(context.THREE);
+ const panel=(name,box,z,height,finish=oak)=>iconStairSideboardPanel(context,frame,name,box,z,height,finish);
+ panel('inset-plinth',[.061,.035,w-.061,d-.075],0,.062,p.espresso);
+ panel('carcass',[.019,0,w-.019,d-.021],.062,h-.081,p.shadow);
+ panel('left-end',[0,0,.019,d],.062,h-.062);
+ panel('right-end',[w-.019,0,w,d],.062,h-.062);
+ panel('top',[.019,0,w-.019,d],h-.019,.019);
+ const leaf=(w-.038)/4;
+ for(let i=0;i<4;i++)panel('front-'+i,[.0205+i*leaf,d-.019,.0175+(i+1)*leaf,d],.064,h-.085);
+ iconStairSideboardAccessories(context,frame,s,p);
+ frame.walkCover={ramp:context.navigation.ramps.find(r=>r.id==='stair-lower'),
+  landing:context.navigation.floors.find(f=>f.id==='stair-landing')};
+}
+
+function iconBookcaseBoard(context,s,name,outline,thickness,divider,finish,u,z,offset) {
+ const {THREE}=context;
+ const board=new THREE.ExtrudeGeometry(outline,{depth:thickness,bevelEnabled:false,curveSegments:16});
+ if(divider)board.applyMatrix4(new THREE.Matrix4().makeBasis(
+  new THREE.Vector3(0,1,0),new THREE.Vector3(0,0,1),new THREE.Vector3(1,0,0)));
+ const {position,normal,uv}=board.attributes;
+ for(let i=0;i<position.count;i++){
+  const x=position.getX(i),y=position.getY(i),h=position.getZ(i);
+  const face=divider?Math.abs(normal.getX(i))>.65:Math.abs(normal.getZ(i))>.65;
+  const across=face?y:divider?x:h;
+  const along=divider?h:Math.abs(normal.getX(i))>.65?y:x;
+  uv.setXY(i,offset+across/.31,along/.80+.45*offset);
+ }
+ return s.add(name,board,finish,u,0,z);
+}
+
+function iconBookcaseContents(context,frame,s,p,decks) {
+ const {THREE}=context,{part}=frame;
+ const covers=[p.indigo,p.clay,p.espresso,p.ivory,p.olive,p.black];
+ function books(bay,u,row,count,stack=false){
+  let z=decks[row]+.024;
+  for(let i=0;i<count;i++){
+   const id='book-'+bay+'-'+i,cover=covers[(i+bay)%covers.length];
+   const breadth=.025+((i+bay)%4)*.006,height=.205+((i*3+bay)%5)*.023;
+   const w=stack?height:breadth,h=stack?breadth:height,v=.219+(i%3)*.008;
+   part(id+'-pages',[u,.045,u+w,v-.006],z,h,p.chalk);
+   part(id+'-spine',[u,v-.006,u+w,v],z,h,cover);
+   part(id+'-foil',[u+w*.13,v,u+w*.87,v+.001],z+h*(stack?.44:.78),.003,p.linen);
+   if(stack)z+=h;else u+=w+.002;
+  }
+ }
+ books(0,.17,0,5);books(1,1.07,0,3,true);books(2,.58,1,6);
+ books(3,.145,2,3,true);books(4,.62,3,4);books(5,1.04,3,3,true);
+ function vase(name,u,row,h,r,contour,material){
+  const profile=contour.map(([width,level])=>new THREE.Vector2(width*r,level*h));
+  const body=new THREE.LatheGeometry(profile,32).rotateX(Math.PI/2);
+  s.add(name,body,material,u,.153,decks[row]+.024);
+ }
+ vase('round-vase',1.19,1,.204,.082,[[0,0],[.56,0],[.98,.23],[1,.5],[.79,.72],[.39,.81],[.39,1],[.30,1],[.29,.84]],p.olive);
+ vase('small-vase',.34,3,.185,.07,[[0,0],[.76,0],[1,.14],[.91,.60],[.62,1],[.52,1],[.56,.86]],p.clay);
+}
+
+function iconProjectorBookcase(context,frame,s,p) {
+ const {THREE}=context,{width:w,depth:d,item}=frame;
+ const veneer=iconOfficeVeneer(context).clone();veneer.userData.surfaceProfile='projectorBookcaseVeneer';
+ const uprights=[.105,.505,.98,w-.136];
+ const t=.024,decks=[.081,.61,1.185,1.70,item.height-t];
+ for(const [row,z] of decks.entries()){
+  const right=w-[0,.036,.008,.049,.093][row],left=[0,.055,.006,.070,.096][row];
+  const shape=new THREE.Shape(),r=.080;
+  shape.moveTo(left,0);shape.lineTo(right,0);shape.lineTo(right,d-r);
+  shape.quadraticCurveTo(right,d,right-r,d);shape.lineTo(left+r,d);
+  shape.quadraticCurveTo(left,d,left,d-r);shape.closePath();
+  iconBookcaseBoard(context,s,'deck-'+row,shape,t,false,veneer,0,z,row*.19);
+ }
+ for(let row=0;row<decks.length-1;row++){
+  const base=decks[row]+t,h=decks[row+1]-base;
+  for(const [i,u] of uprights.entries()){
+   const lip=d-.013,shape=new THREE.Shape(),scoop=(row+i)%3===0;
+   shape.moveTo(0,0);shape.lineTo(lip,0);
+   if(scoop){shape.bezierCurveTo(lip,h*.27,lip-.108,h*.28,lip-.108,h*.50);
+    shape.bezierCurveTo(lip-.108,h*.73,lip,h*.75,lip,h);}
+   else shape.lineTo(lip,h);
+   shape.lineTo(0,h);shape.closePath();
+   iconBookcaseBoard(context,s,'fin-'+row+'-'+i,shape,t,true,veneer,u,base,i*.37+row*.12);
+  }
+ }
+ for(const [i,u] of uprights.entries())
+  frame.part('foot-'+i,[u,.018,u+t,d-.058],0,decks[0],veneer);
+ iconBookcaseContents(context,frame,s,p,decks);
+}
+
 function iconLivingFurniture(context,frame) {
  const {item,width:w,depth:d,part}=frame,p=iconLivingPalette(context),s=iconLivingShapes(context,frame);
- if(item.chairStyle)iconDiningChair(context.THREE,frame,s,p);
+ if(item.type==='stool')iconIslandStool(context.THREE,frame,s,p);
+ else if(item.chairStyle)iconDiningChair(context.THREE,frame,s,p);
  else if(item.type==='armchair')iconHorseshoeChair(context.THREE,frame,s,p);
  else if(item.type==='sofa'||item.type==='ottoman')iconVelvetSectional(context.THREE,frame,s,p);
  else if(item.id.startsWith('kitchen-')||item.id==='hob')iconLivingKitchen(context,frame,s,p);
+ else if(item.id==='projector-bookcase')iconProjectorBookcase(context,frame,s,p);
  else if(item.id==='media-console')iconLivingYoffers(context,frame,s);
+ else if(item.id==='stair-sideboard')iconLivingStairSideboard(context,frame,s,p);
  else if(item.id==='dining-table')iconMadoxTable(context.THREE,frame,s,p);
  else if(item.id==='coffee-table'){
   iconLivingCoffeeTable(context.THREE,s,p);
@@ -3667,6 +3861,7 @@ function iconInteriorFurnitureObject(context, frame) {
  if(frame.item.type==='rug' && context.data.textiles?.[frame.item.id])return iconPhotoRug(context,frame);
  if(frame.item.id.startsWith('office-under-stair-'))return iconOfficeFittedCabinet(context,frame);
  if(frame.item.type==='pet-bed')return iconPugBed(context,frame);
+ if(frame.item.type==='pet-bowls')return iconPugBowls(context,frame);
  if(iconGroundRoomFurniture(context,frame))return;
  if(frame.item.room.startsWith('1.')&&iconUpperFurniture(context,frame))return;
  if(frame.item.room==='0.4'&&iconLivingFurniture(context,frame))return;
@@ -3693,7 +3888,7 @@ function iconInteriorFurnishings(context) {
   for(const object of objects)object.userData={furnitureId:item.id,room:item.room,facing:item.facing,source:item.source,approximation:item.approximation||null};
   if(item.type==='rug'||item.type==='concealed-door'||item.support)continue;
   const bounds=objects.reduce((max,object)=>{object.updateMatrix();object.geometry.computeBoundingBox();return Math.max(max,object.geometry.boundingBox.clone().applyMatrix4(object.matrix).max.z);},frame.z);
-  obstacle('furniture-'+item.id,frame.walkBox??item.box,frame.z,bounds);
+  obstacle('furniture-'+item.id,frame.walkBox??item.box,frame.z,bounds,frame.walkCover);
   for(const leaf of frame.wardrobeDoors??[])
    (context.wardrobeDoors??=[]).push(iconMountWardrobeDoor(context,leaf));
   if(frame.entryLeaves)iconMountEntryJoinery(context,frame);
@@ -3836,7 +4031,7 @@ function iconIndoorPlants(context) {
  const clay=color=>new THREE.MeshStandardMaterial({color,roughness:.87});
  const soil=clay('#473b30'),foliageMaterial=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.73});
  const placements=[
-  ['parlour-palm',1.26,12.57,0,.219,.45,'#b47c60'],
+  ['parlour-palm',1.26,11.85,0,.219,.45,'#b47c60'],
   ['cast-iron-plant',13.87,12.00,0,.143,.27,'#bba988'],
   ['prayer-plant',3.77,.97,3.215,.156,.255,'#aa785f']
  ];
@@ -4009,12 +4204,94 @@ function iconPrintPaper(THREE,title,width,height,draw) {
  paper.color.set(0xffffff);return paper;
 }
 
+function iconChildBedroomPanelling(context,room,burgundy) {
+ const {THREE,data,box}=context,[left,front,right,back]=room.box,base=data.levels.upper;
+ const basePaint=context.material('#91aeb9');
+ const blue=iconFinishTexture(THREE,'Powder blue tongue and groove',128,16,.85,u=>{
+  const groove=18*Math.exp(-((u-.025)**2)/.00014)-6*Math.exp(-((u-.056)**2)/.00011);
+  return [148-groove,175-groove,187-groove];
+ },[7.5,1]);
+ const dado=Math.min(.98,context.section.roof(left,front)-base-.026);
+ const divider=data.walls.find(w=>w.id==='u-room1'),[jamb,end]=divider.doors[0].map(d=>d+divider.a[0]);
+ // The front gable window reaches the floor. Stop the planks at its two jambs.
+ const runs=[[[left,back],[jamb-.006,back]],[[end+.006,back],[right,back]],
+  [[left,front],[left,back]],[[right,back],[right,front]],[[.9,front],[left,front]],[[right,front],[4.25,front]]];
+ for(const [i,[a,b]] of runs.entries()){
+  const length=Math.hypot(b[0]-a[0],b[1]-a[1]),normal=[(b[1]-a[1])/length,(a[0]-b[0])/length];
+  const offset=(p,d)=>p.map((v,k)=>v+normal[k]*d);
+  const plankFace=.0035;
+  iconMoodWallPanel(context,'child-wainscot-'+i,offset(a,plankFace),offset(b,plankFace),base+.008,dado-.008,blue);
+  const trim=(id,depth,z,h,mat)=>{
+   const c=offset(a,depth),d=offset(b,.0005);
+   box('child-'+id+'-'+i,[Math.min(c[0],d[0]),Math.min(c[1],d[1]),Math.max(c[0],d[0]),Math.max(c[1],d[1])],z,h,mat);
+  };
+  trim('baseboard',.011,base+.004,.058,basePaint);
+  trim('picture-rail',.017,base+dado-.012,.025,burgundy);
+ }
+}
+
+function iconNurseryMotif(THREE,points,rotation) {
+ const s=new THREE.Shape();
+ if(points===0){
+  s.moveTo(-.25,.98);s.bezierCurveTo(-1.35,.53,-1.2,-.78,-.21,-.97);
+  s.bezierCurveTo(.23,-1.05,.65,-.91,.96,-.60);s.bezierCurveTo(-.05,-.79,-.76,.03,-.25,.98);
+ }else{
+  for(let i=0;i<2*points;i++){
+   const angle=Math.PI/2+i*Math.PI/points+rotation;
+   const r=i%2?(points===4?.23:.35):1-.13*Math.sin(3*i+rotation);
+   const x=Math.cos(angle)*r*(points===4?.72:1),y=Math.sin(angle)*r;
+   if(i===0)s.moveTo(x,y);else s.lineTo(x,y);
+  }
+ }
+ s.closePath();return new THREE.ShapeGeometry(s);
+}
+
+function iconChildBedroomFinishes(context) {
+ const {THREE,data,mesh,box,material,obstacle}=context,room=data.rooms.find(r=>r.id==='1.1');
+ const [,front,,back]=room.box,base=data.levels.upper;
+ const oxblood=material('#843b39'),powder=material('#9fb7be');
+ iconChildBedroomPanelling(context,room,oxblood);
+ const placeMotifs=(face,side,motifs)=>{
+  for(const [i,[x,z,r,tips,angle,ink]] of motifs.entries()){
+   const cut=iconNurseryMotif(THREE,tips,angle);
+   cut.scale(r,r,1).rotateX(Math.PI/2);
+   if(side>0)cut.rotateZ(Math.PI);
+   const motif=mesh(cut,ink,'child-wall-motif-'+side+'-'+i);
+   motif.position.set(x,face+side*.0012,base+z);motif.castShadow=false;
+  }
+ };
+ placeMotifs(back,-1,[[1.30,1.27,.097,6,.2,oxblood],[1.76,1.70,.085,4,-.08,powder],
+  [2.04,1.09,.098,7,.19,oxblood],[2.37,2.04,.116,5,-.32,oxblood],[2.92,2.37,.055,4,.09,powder],
+  [3.32,1.63,.085,0,0,oxblood],[3.75,2.29,.081,6,.34,oxblood],[4.28,1.53,.083,4,-.12,powder],
+  [4.56,2.01,.129,7,.2,oxblood],[4.77,1.13,.071,5,-.24,oxblood],[6.46,1.61,.082,6,-.1,oxblood],
+  [6.87,1.28,.058,4,.02,powder],[7.30,.99,.079,5,-.17,oxblood]]);
+ placeMotifs(front,1,[[6.53,1.51,.102,6,.18,oxblood],[6.85,1.10,.055,4,.02,powder],[7.19,1.32,.068,5,-.19,oxblood]]);
+ const wood=iconLongGrainOak(THREE,'Oiled oak nursery shelf',[135,94,65]);
+ wood.map.rotation=Math.PI/2;wood.map.center.set(.5,.5);
+ const iron=material('#403c38',{metalness:.4,roughness:.60});
+ for(const [i,height] of [1.19,1.79].entries()){
+  const bounds=[2.15,back-.219,3.97,back-.004],z=base+height;
+  box('child-display-shelf-'+i,bounds,z,.024,wood);
+  for(const [j,x] of [2.39,3.72].entries()){
+   box('child-shelf-wall-strap-'+i+'-'+j,[x-.017,back-.017,x+.017,back],z-.092,.133,iron);
+   box('child-shelf-bracket-'+i+'-'+j,[x-.017,back-.178,x+.017,back-.011],z-.008,.008,iron);
+  }
+  obstacle('child-display-shelf-'+i,bounds,z-.008,z+.024);
+ }
+}
+
+function iconPictureFrame(THREE,w,h,rim,depth) {
+ const corners=inset=>[[-w/2+inset,-h/2+inset],[w/2-inset,-h/2+inset],[w/2-inset,h/2-inset],[-w/2+inset,h/2-inset]].map(([u,v])=>new THREE.Vector2(u,v));
+ const profile=new THREE.Shape(corners(0));profile.holes.push(new THREE.Path(corners(rim)));
+ return new THREE.ExtrudeGeometry(profile,{depth,bevelEnabled:false});
+}
+
 function iconFramedArt(context) {
  const {THREE,data,mesh}=context,{ash,walnut}=iconLivingPalette(context);
  const pieces=[
   {id:'hall-still-life',title:'Dzbanek i gruszka',support:'hall-front',along:8.90,normal:[0,1],z:1.65,w:.54,h:.68,wood:walnut,sheet:[300,380],draw:iconStillLifePrint},
   {id:'playroom-hare',title:'Zając w biegu',support:'facade-wing-end',along:6.12,normal:[-1,0],z:1.57,w:.94,h:.68,wood:ash,sheet:[420,300],draw:iconHarePrint},
-  {id:'bedroom-lake',title:'Cisza nad jeziorem',support:'u-room1',along:3.45,normal:[0,-1],z:4.74,w:1.14,h:.64,wood:walnut,sheet:[500,272],draw:iconReedbedPrint},
+  {id:'bedroom-lake',title:'Cisza nad jeziorem',support:'u-room1',along:2.69,normal:[0,-1],z:4.564,w:.38,h:.30,wood:walnut,sheet:[500,272],draw:iconReedbedPrint},
   {id:'suite-lunaria',title:'Miesiącznica',support:'u-suite-hall',along:10.56,normal:[1,0],z:4.54,w:.69,h:.91,wood:ash,sheet:[300,400],draw:iconLunariaPrint}
  ];
  for(const {id,title,support,along,normal:[nx,ny],z,w,h,wood,sheet,draw} of pieces){
@@ -4022,9 +4299,7 @@ function iconFramedArt(context) {
   const offset=facade?iconGroundFacadeDepth(facade):wall.thickness/2;
   const x=nx?wall.a[0]+nx*offset:along,y=ny?wall.a[1]+ny*offset:along;
   const rim=.014,depth=.030;
-  const corners=inset=>[[-w/2+inset,-h/2+inset],[w/2-inset,-h/2+inset],[w/2-inset,h/2-inset],[-w/2+inset,h/2-inset]].map(([u,v])=>new THREE.Vector2(u,v));
-  const profile=new THREE.Shape(corners(0));profile.holes.push(new THREE.Path(corners(rim)));
-  const frame=new THREE.ExtrudeGeometry(profile,{depth,bevelEnabled:false});
+  const frame=iconPictureFrame(THREE,w,h,rim,depth);
   const mount=(geometry,material,suffix,distance)=>{
    geometry.rotateX(Math.PI/2);geometry.rotateZ(Math.atan2(nx,-ny));
    const piece=mesh(geometry,material,'wall-art-'+id+'-'+suffix);
@@ -4033,6 +4308,63 @@ function iconFramedArt(context) {
   mount(frame,wood,'frame',.001);
   const print=mount(new THREE.PlaneGeometry(w-rim*2,h-rim*2),iconPrintPaper(THREE,title,...sheet,draw),'print',depth-.006);
   print.castShadow=false;
+ }
+}
+
+function iconGalleryPrint(THREE,index,width,height,mirrored) {
+ const plane=new THREE.PlaneGeometry(width,height),uv=plane.attributes.uv;
+ for(let i=0;i<uv.count;i++){
+  const u=mirrored?1-uv.getX(i):uv.getX(i);
+  uv.setXY(i,(index%4+.008+.984*u)/4,(3-Math.floor(index/4)+.008+.984*uv.getY(i))/4);
+ }
+ return plane;
+}
+
+function iconStairPhotoGallery(context) {
+ const {THREE,data,mesh}=context,p=iconLivingPalette(context);
+ const wall=data.walls.find(w=>w.id==='u-suite-hall'),face=wall.a[0]-wall.thickness/2;
+ const paper=color=>new THREE.MeshStandardMaterial({color,roughness:.92});
+ const red=paper('#922f35'),blue=paper('#a6b5c6'),grey=paper('#8d8a91'),blush=paper('#d09a99');
+ const photo=paper('#ffffff');photo.name='Miniaturowe odbitki rodzinne';photo.userData.surfaceProfile='stairGalleryPhotos';
+ // Each ID resolves at https://www.loc.gov/resource/<id>/ in the free-to-reuse Families collection.
+ const sources=[
+  ['fsa.8d27790',263],['fsa.8d23370',283],['npcc.17266',231],['fsac.1a34129',390],
+  ['fsa.8b25604',199],['fsa.8d21147',283],['highsm.16605',327],['ggbain.35778',193],
+  ['ppmsca.08772',218],['ppmsca.15857',332],['fsa.8a25678',406],['ppmsc.03979',249],
+  ['fsa.8c01399',203],['cph.3g05584',388],['fsac.1a34169',204],['ppprs.00250',201]
+ ];
+ const pieces=[
+  {id:'oak',y:11.52,z:3.57,w:.24,h:.21,frame:p.ash,mat:p.ivory,prints:[2],size:.095},
+  {id:'blue',y:11.18,z:3.85,w:.44,h:.32,frame:p.slate,mat:blue,prints:[7],size:.115},
+  {id:'walnut',y:11.39,z:4.20,w:.34,h:.29,frame:p.espresso,mat:p.ivory,inner:grey,prints:[6],size:.074},
+  {id:'red',y:11.075,z:4.17,w:.14,h:.19,frame:red,mat:blush,prints:[3],size:.053},
+  {id:'strip',y:10.78,z:4.26,w:.26,h:.34,frame:p.slate,mat:p.chalk,prints:[0,1,5],size:.046},
+  {id:'ash',y:10.78,z:3.91,w:.26,h:.20,frame:p.ash,mat:p.ivory,prints:[4],size:.125},
+  {id:'ensemble',y:11.91,z:3.50,w:.33,h:.24,frame:p.espresso,mat:p.ivory,prints:[8],size:.112},
+  {id:'portrait',y:11.73,z:3.84,w:.23,h:.30,frame:p.ash,mat:blush,prints:[9],size:.078},
+  {id:'sister',y:10.43,z:4.23,w:.23,h:.31,frame:p.ash,mat:p.ivory,prints:[10],size:.078},
+  {id:'steppe',y:10.39,z:4.57,w:.30,h:.25,frame:p.espresso,mat:p.chalk,prints:[11],size:.099},
+  {id:'trailer',y:10.06,z:4.43,w:.35,h:.25,frame:p.slate,mat:blue,prints:[12],size:.118},
+  {id:'dock',y:9.98,z:4.80,w:.24,h:.31,frame:red,mat:p.ivory,prints:[13],size:.077},
+  {id:'homestead',y:9.68,z:4.65,w:.27,h:.21,frame:p.ash,mat:p.ivory,prints:[14],size:.102},
+  {id:'miyatake',y:9.42,z:4.99,w:.32,h:.26,frame:p.espresso,mat:p.chalk,inner:grey,prints:[15],size:.092}
+ ];
+ const depth=.022,mirrored=context.group.matrix.determinant()<0;
+ for(const {id,y,z,w,h,frame,mat,inner,prints,size} of pieces){
+  const rim=id==='red'?.016:.011;
+  const mount=(geometry,material,suffix,distance,offset=0)=>{
+   geometry.rotateX(Math.PI/2).rotateZ(-Math.PI/2);
+   const piece=mesh(geometry,material,'gallery-frame-stair-'+id+'-'+suffix);
+   piece.position.set(face-distance,y+offset,z);return piece;
+  };
+  mount(iconPictureFrame(THREE,w,h,rim,depth),frame,'rim',0);
+  mount(new THREE.PlaneGeometry(w-rim,h-rim),mat,'mount',depth-.006).castShadow=false;
+  if(inner)mount(new THREE.PlaneGeometry(w*.63,h*.56),inner,'inner-mount',depth-.005).castShadow=false;
+  for(const [slot,index] of prints.entries()){
+   const [source,pixelHeight]=sources[index],height=size*pixelHeight/268,offset=(slot-(prints.length-1)/2)*(size+.010);
+   mount(new THREE.PlaneGeometry(size+.006,height+.008),p.ivory,'border-'+slot,depth-.0035,offset).castShadow=false;
+   mount(iconGalleryPrint(THREE,index,size,height,mirrored),photo,source+'-photo',depth-.002,offset).castShadow=false;
+  }
  }
 }
 
@@ -4095,6 +4427,126 @@ function iconSplitRoofPolygon(polygon,axis,limit) {
  return [below,above];
 }
 
+const iconLoftOpening=[3.85,6.53,4.65,7.95];
+
+function iconAroundOpening([left,front,right,back],[x0,y0,x1,y1]){
+ return [[left,front,x0,back],[x1,front,right,back],[x0,front,x1,y0],[x0,y1,x1,back]];
+}
+
+function iconLoftDeck(context,height,deck){
+ const {data,box,beam,section,material,mats,floor,obstacle}=context;
+ const [,front,right,back]=data.rooms.find(r=>r.id==='1.3').box;
+ const left=4.25-(section.ridge-deck)/section.pitch+.015;
+ const oak=iconLongGrainOak(context.THREE,'Unfinished spruce loft boards',[192,158,116]);
+ const rim=material('#886748'),[x0,y0,x1,y1]=iconLoftOpening;
+ for(const [i,panel] of iconAroundOpening([left,front,right,back],iconLoftOpening).entries()){
+  floor('loft-deck-'+i,panel,deck);
+  const [a,b,c,d]=panel,count=Math.ceil((c-a)/.19);
+  for(let n=0;n<count;n++){
+   const x=a+(c-a)*n/count,end=a+(c-a)*(n+1)/count;
+   box('loft-board-'+i+'-'+n,[x+.0008,b,end-.0008,d],height,deck-height,oak);
+  }
+ }
+ for(const [i,b] of [[x0-.035,y0-.035,x0,y1+.035],[x1,y0-.035,x1+.035,y1+.035],
+  [x0,y0-.035,x1,y0],[x0,y1,x1,y1+.035]].entries())box('loft-opening-trim-'+i,b,height-.013,.03,mats.white);
+ for(let y=front+.26;y<back;y+=.76){
+  beam('loft-rafter-'+y,[left,y,section.roof(left,y)-.037],[4.25,y,section.ridge-.037],.035,rim);
+  beam('loft-rafter-return-'+y,[4.25,y,section.ridge-.037],[right,y,section.roof(right,y)-.037],.035,rim);
+ }
+ const crate=material('#bda282');
+ for(const [i,y] of [front+.30,front+.88,back-.75].entries()){
+  const bounds=[left+.29,y,left+.61,y+.46];
+  box('loft-storage-crate-'+i,bounds,deck,.24,crate);
+  for(const yy of [y+.065,y+.365])box('loft-crate-batten-'+i+'-'+yy,[bounds[0],yy,bounds[2],yy+.03],deck+.24,.015,rim);
+  obstacle('loft-storage-'+i,bounds,deck,deck+.26);
+ }
+}
+
+function iconLoftStairAssembly({THREE,group,mats,material},height,deck,upper){
+ const [x0,y0,x1,y1]=iconLoftOpening,x=(x0+x1)/2;
+ const assembly=new THREE.Group();assembly.name='loft-folding-stair';group.add(assembly);
+ assembly.position.set(x,y1,deck);
+ const joint=(parent,name,y=0,z=0)=>{
+  const g=new THREE.Group();g.name=name;g.position.set(0,y,z);parent.add(g);return g;
+ };
+ function piece(parent,name,w,d,h,px,py,pz,mat){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,d,h),mat);m.name=name;
+  m.position.set(px,py,pz);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
+ }
+ const pivot=joint(assembly,'loft-hatch-hinge',-.004,height-deck+.027);
+ const length=y1-y0-.01,width=x1-x0-.01;
+ piece(pivot,'loft-hatch-leaf',width,length,.054,0,-length/2,0,mats.ceiling);
+ piece(pivot,'loft-hatch-edge',width-.012,length-.012,.009,0,-length/2,.031,mats.wood);
+ piece(pivot,'loft-hatch-recess',.076,.12,.004,0,-length+.14,-.029,mats.metal);
+ piece(pivot,'loft-hatch-pull',.025,.080,.014,0,-length+.14,-.035,mats.dark);
+ const rise=deck-upper,run=1.6,slope=Math.atan2(rise,run),section=Math.hypot(run,rise)/3;
+ const timber=material('#c89c69'),rungs=[],joints=[];
+ let parent=assembly;
+ for(let i=0;i<3;i++){
+  const link=joint(parent,'loft-ladder-joint-'+i,i?-section:0);joints.push(link);parent=link;
+  for(const side of [-1,1]){
+   piece(link,'loft-ladder-stringer',.036,section,.062,side*.286,-section/2,0,timber);
+   piece(link,'loft-ladder-hinge-plate',.008,.102,.049,side*.307,-.058,0,mats.metal);
+  }
+  for(let n=0;n<4;n++){
+   const tread=piece(link,'loft-ladder-tread',.54,.088,.028,0,-section*(n+.45)/4,0,timber);
+   rungs.push({tread,i});
+  }
+ }
+ return {assembly,run,pose(progress){
+  pivot.rotation.x=progress*1.35;
+  const angles=[slope*progress,-Math.PI*(1-progress),Math.PI*(1-progress)];
+  let total=0;
+  joints.forEach((g,i)=>{
+   total+=angles[i];g.rotation.x=angles[i];
+   g.position.z=i?(i===1?.076:-.076)*(1-progress):.047*(1-progress);
+   for(const {tread,i:index} of rungs)if(index===i)tread.rotation.x=-total*progress;
+  });
+ }};
+}
+
+function iconLoftAccess(context){
+ const {THREE,data,group,world,section,navigation}=context;
+ const {upper,upperCeiling:height}=data.levels,deck=height+.08;
+ iconLoftDeck(context,height,deck);
+ const stair=iconLoftStairAssembly(context,height,deck,upper);
+ const [x0,y0,x1,y1]=iconLoftOpening,x=(x0+x1)/2,bottom=y1-stair.run;
+ const pick=iconVisiblePick(context,[stair.assembly]),inverse=group.matrix.clone().invert();
+ let progress=0,target=0,last=null;
+ stair.pose(0);
+ navigation.ramps.push({id:'folding-loft-stairs',start:world([x,bottom]).slice(0,2),
+  end:world([x,y1]).slice(0,2),z0:upper,z1:deck,width:.56,enabled:()=>progress===1});
+ const room=data.rooms.find(room=>room.id==='1.3'),roomRing=room.outline??context.ring(room.box);
+ const local=new THREE.Vector3(),below=navigation.ceilingHeight;
+ navigation.ceilingHeight=(point,feet=-Infinity)=>{
+  const p=local.set(point[0],point[1],0).applyMatrix4(inverse);
+  const through=progress===1&&p.x>x0&&p.x<x1&&p.y>=y0&&p.y<=y1+.00001;
+  const onDeck=feet>=deck-.002&&context.contains([p.x,p.y],roomRing);
+  return through||onDeck?section.roof(p.x,p.y):below(point,feet);
+ };
+ function occupied(state){
+  if(!state?.active)return false;
+  const p=new THREE.Vector3(...state.position).applyMatrix4(inverse),feet=p.z-state.eyeHeightM;
+  if(feet>=deck-.10&&context.contains([p.x,p.y],roomRing))return true;
+  return p.x>x0-.18&&p.x<x1+.18&&p.y>bottom-.18&&p.y<y1+.18&&feet>=upper-.05&&feet<deck;
+ }
+ return {
+  toggleAt(ndc,camera,state){
+   if(!pick(ndc,camera))return false;
+   if(target===0||!occupied(state)){target=1-target;last=null;}
+   return true;
+  },
+  update(now){
+   if(progress===target)return false;
+   if(last===null)last=now;
+   const delta=Math.max(0,now-last)/900;last=now;
+   progress=target?Math.min(1,progress+delta):Math.max(0,progress-delta);
+   stair.pose(progress);return true;
+  },
+  getState:()=>({progress,open:progress===1,target:!!target}),
+ };
+}
+
 function iconRoofLining(context,part,inverse,neutral,white,bedroom) {
  const {THREE,group,mesh,data,cutRoof,section}=context,{left,front,right,back,oak}=bedroom;
  const points=part.vertices.map(v=>{const p=new THREE.Vector3(...v).applyMatrix4(inverse);p.z=section.roof(p.x,p.y);return p;});
@@ -4105,9 +4557,12 @@ function iconRoofLining(context,part,inverse,neutral,white,bedroom) {
   const vertices=positions.get(material);
   for(let i=1;i<face.length-1;i++)for(const p of [face[0],face[i],face[i+1]])vertices.push(p.x,p.y,p.z);
  };
+ const room=data.rooms.find(r=>r.id==='1.3').box;
+ const panels=section.closed.flatMap(bounds=>bounds.slice(0,4).every((v,i)=>v===room[i])?
+  iconAroundOpening(room,iconLoftOpening).map(b=>[...b,bounds[4]]):[bounds]);
  for(const indices of part.faces){
   let face=indices.map(i=>points[i]);
-  for(const [x0,y0,x1,y1,height] of section.closed){
+  for(const [x0,y0,x1,y1,height] of panels){
    let panel=iconSplitRoofPolygon(face,'z',height)[1];
    for(const [axis,limit,side] of [['x',x0,1],['y',y0,1],['x',x1,0],['y',y1,0]]){
     panel=iconSplitRoofPolygon(panel,axis,limit)[side];
@@ -4685,6 +5140,51 @@ function iconStudyChair({item,width:w,depth:d,line},s,p,THREE) {
   line('arm-support-'+x,[x,d*.53,.398],[x,d*.53,.605],.017,p.graphite);
   s.cushion('arm-rest-'+x,x,d*.52,.622,.067,d*.42,.044,.019,p.black);
  }
+}
+
+function iconBowlKibble(THREE) {
+ const pellet=new THREE.IcosahedronGeometry(1,0).attributes.position;
+ const positions=[],colors=[],shade=new THREE.Color(),vertex=new THREE.Vector3();
+ for(let i=0;i<61;i++){
+  const angle=i*Math.PI*(3-Math.sqrt(5)),distance=.071*Math.sqrt(i/60);
+  const x=distance*Math.cos(angle),y=distance*Math.sin(angle),size=.009+.002*Math.cos(i*5);
+  shade.setHex([0x704025,0x89562e,0x9b6437,0x76482d][i%4]);
+  for(let j=0;j<pellet.count;j++){
+   vertex.fromBufferAttribute(pellet,j);
+   const turn=i*1.7,dx=vertex.x*size,dy=vertex.y*size*.82;
+   positions.push(x+dx*Math.cos(turn)-dy*Math.sin(turn),y+dx*Math.sin(turn)+dy*Math.cos(turn),
+    .026+.022*(1-i/60)+vertex.z*size*.69);
+   colors.push(shade.r,shade.g,shade.b);
+  }
+ }
+ const food=new THREE.BufferGeometry();
+ food.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+ food.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+ food.computeVertexNormals();return food;
+}
+
+function iconPugBowls(context,frame) {
+ const {THREE,material}=context,{width,depth,item}=frame,s=iconLivingShapes(context,frame);
+ const matThickness=.005,corner=.035,outline=new THREE.Shape();
+ outline.absarc(corner,corner,corner,Math.PI,1.5*Math.PI,false);
+ outline.absarc(width-corner,corner,corner,1.5*Math.PI,2*Math.PI,false);
+ outline.absarc(width-corner,depth-corner,corner,0,.5*Math.PI,false);
+ outline.absarc(corner,depth-corner,corner,.5*Math.PI,Math.PI,false);outline.closePath();
+ s.add('mat',new THREE.ExtrudeGeometry(outline,{depth:matThickness,bevelEnabled:false,curveSegments:8}),
+  material('#657c73',{name:'Sage silicone mat',roughness:.86}),0,0,0);
+ const radius=item.bowlDiameterM/2,h=item.bowlHeightM;
+ const profile=[[0,0],[.78,0],[.85,h*.07],[.90,h*.38],[.995,h*.88],[1,h*.95],
+  [.985,h],[.952,h],[.935,h*.96],[.84,h*.48],[.71,h*.23],[.54,h*.18],[0,h*.18]];
+ const glaze=material('#e7ddc7',{name:'Cream stoneware glaze',roughness:.27});
+ const water=width*.25,food=width*.75,v=depth/2;
+ for(const [name,u] of [['water',water],['food',food]]){
+  iconUpperCeramic(s,THREE,name+'-bowl',u,v,matThickness,radius,radius,profile,glaze);
+ }
+ const surface=material('#98bec3',{name:'Water surface',roughness:.08,metalness:.15});
+ s.disc('water',water,v,matThickness+h*.72,radius*.892,radius*.892,.0006,surface);
+ iconUpperCeramic(s,THREE,'food-base',food,v,matThickness,.078,.078,
+  [[1,.022],[.90,.025],[.65,.035],[.32,.041],[0,.043]],material('#6e4227'));
+ s.add('kibble',iconBowlKibble(THREE),material('#ffffff',{vertexColors:true,roughness:.96}),food,v,matThickness);
 }
 
 function iconPugBed(context,frame) {
@@ -5747,20 +6247,20 @@ function iconEntryStar(x,y,straight,diagonal,waist) {
 
 function iconEntryFloor(context) {
  const {THREE,data,group,mesh}=context;
- const ink=[39,37,34],cream=[234,226,209],tile=.335;
- const field=iconFinishTexture(THREE,'graphite and ivory double-star cement tile',256,256,.79,(u,v)=>{
+ const ink=[29,29,28],white=[245,244,241],tile=.335;
+ const field=iconFinishTexture(THREE,'Black stars on white cement tile',256,256,.79,(u,v)=>{
   const x=u-.5,y=v-.5,cornerX=.5-Math.abs(x),cornerY=.5-Math.abs(y);
-  const pale=iconEntryStar(x,y,.215,.31,.098)||iconEntryStar(cornerX,cornerY,.5,.36,.146);
+  const star=iconEntryStar(x,y,.215,.31,.098)||iconEntryStar(cornerX,cornerY,.5,.36,.146);
   const pigment=1.6*Math.sin(47*u+2*Math.cos(29*v))*Math.cos(41*v-u);
   const joint=Math.min(cornerX,cornerY)<.0026;
-  return (joint?[110,106,96]:pale?cream:ink).map(channel=>channel+pigment);
+  return (joint?[166,165,162]:star?ink:white).map(channel=>channel+pigment);
  },[1/tile,1/tile]);
  field.map.offset.set(-7.50/tile+.5,-5.27/tile+.5);
  group.getObjectByName('finish-0.6').material=field;
- const border=iconFinishTexture(THREE,'ivory rosettes between ink pinstripes',128,128,.79,(u,v)=>{
+ const border=iconFinishTexture(THREE,'Black rosettes and pinstripes on white',128,128,.79,(u,v)=>{
   if(v<.08||v>.92||v>.17&&v<.22||v>.78&&v<.83)return ink;
-  if(v<.25||v>.75)return cream;
-  return iconEntryStar(u-.5,(v-.5)*1.38,.35,.19,.105)?cream:ink;
+  if(v<.25||v>.75)return white;
+  return iconEntryStar(u-.5,(v-.5)*1.38,.35,.19,.105)?ink:white;
  },[1,1]);
  const room=data.rooms.find(r=>r.id==='0.6'),rear=data.furniture.find(f=>f.id==='entry-wardrobe-rear');
  const side=data.furniture.find(f=>f.id==='entry-wardrobe-side'),[left,front,,back]=room.box;

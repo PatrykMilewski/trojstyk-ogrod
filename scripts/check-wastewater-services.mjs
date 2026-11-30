@@ -125,9 +125,9 @@ test('the tunnel footprint is entirely inside /193, away from structures, vehicl
 test('the front-corner tank and parallel front-boundary rows preserve the service ring and access from the nearest corner',()=>{
   const tankPlan=system.position.clone().applyMatrix4(siteToPlan);
   const fieldPlan=field.getWorldPosition(new THREE.Vector3()).applyMatrix4(siteToPlan);
-  assert(Math.hypot(tankPlan.x-15.60,tankPlan.y+1.99)<.02);
-  assert(Math.hypot(fieldPlan.x-10.50,fieldPlan.y+2.40)<.02);
-  for(const [i,y] of [-3.15,-1.65].entries()){
+  assert(Math.hypot(tankPlan.x-15.60,tankPlan.y+2.49)<.02);
+  assert(Math.hypot(fieldPlan.x-10.50,fieldPlan.y+2.90)<.02);
+  for(const [i,y] of [-3.65,-2.15].entries()){
     const ends=['inlet','end'].map(id=>field.getObjectByName('drain-row-'+(i+1)+'-'+id+'-cap')
       .getWorldPosition(new THREE.Vector3()).applyMatrix4(siteToPlan));
     assert(ends.every(p=>close(p.y,y)));

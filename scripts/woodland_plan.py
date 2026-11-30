@@ -38,7 +38,7 @@ def sources(model):
 def garden_services(house):
     repository = ROOT.parent if (ROOT.parent / "src/model").is_dir() else ROOT.parent / "trojstyk-pages-publish"
     script = """
-import {wastewaterServiceAccess193} from './src/model/wastewater.js';
+import {wastewaterServiceAccess193,wastewaterFieldLawns193} from './src/model/wastewater.js';
 import {rainGardenCanopies193,rainGardenFootprint193,rainFieldFootprints193,rainServiceAccess193,rainTankFootprint193} from './src/model/rain-services.js';
 import {iconPlanPoint} from './src/model/roof-windows.js';
 import {readFileSync} from 'node:fs';
@@ -46,9 +46,8 @@ const house=JSON.parse(readFileSync(0,'utf8'));
 const wastewater=wastewaterServiceAccess193();
 console.log(JSON.stringify({
   rainWoody:rainGardenCanopies193(house,iconPlanPoint),
-  frontLawns:[[9.62,2.14,13.39,3.10],[10.55,-.52,14.05,1.15],[14.40,2.22,16.04,3.36]]
-    .map(([x0,y0,x1,y1])=>[[x0,y0],[x1,y0],[x1,y1],[x0,y1]].map(([x,y])=>
-      iconPlanPoint(house.metadata,x,y,0).slice(0,2))),
+  frontLawns:[...wastewaterFieldLawns193(), [[9.62,2.14],[13.39,2.14],[13.39,3.10],[9.62,3.10]]
+    .map(([x,y])=>iconPlanPoint(house.metadata,x,y,0).slice(0,2))],
   access:[...wastewater,...rainServiceAccess193(house,iconPlanPoint)],
   footprints:[
     ...wastewater.filter(item=>item.footprint).map(({id,footprint})=>({id,ring:footprint})),

@@ -114,7 +114,8 @@ test('finished attic slopes, collar height and eight skylight reveals follow the
   const own=openings.filter(o=>o.parcel==='193');
   const interior=addIconInterior({THREE,scene:new THREE.Scene(),house,data,cutRoof:(g,m)=>cutRoofGeometry(THREE,g,own,m)});
   interior.group.updateMatrixWorld(true);
-  const lining=interior.group.children.filter(m=>m.name.startsWith('interior-roof-lining-'));
+  const lining=[...interior.group.children.filter(m=>m.name.startsWith('interior-roof-lining-')),
+    interior.group.getObjectByName('loft-hatch-leaf')];
   const close=(a,b)=>assert(Math.abs(a-b)<1e-4,`${a} versus ${b}`);
   assert.deepEqual(data.atticSection.flatCeilingRoomIds,['1.2','1.3','1.5','1.6','1.7']);
   const samples=[
@@ -267,4 +268,87 @@ test('12 SW and 8 SE modules fit the actual Icon roof, every rooflight, seam and
     assert.equal(rails.filter(rail=>contains(rail,point(foot,0,0,.0275))).length,1,'Foot contacts rail underside');
   }
   for(const rail of rails)assert(feet.filter(foot=>contains(rail,point(foot,0,0,.0275))).length>=2,'Rail rests on multiple feet');
+});
+
+test('eight independent inside blackout blinds follow their glazing and exclude the other parcels', async () => {
+  const {createRoofBlinds193} = await load(moduleSource);
+  const modelSource = await readFile(new URL('../src/model/interior.js',import.meta.url), 'utf8');
+  const {iconVisiblePick, addIconInterior} = await load(modelSource + '\nexport {iconVisiblePick};');
+  const scene = new THREE.Scene();
+  for (const opening of openings) scene.add(createRoofWindowGlazing(THREE, opening));
+  const controls = createRoofBlinds193(THREE, scene, openings, roots => iconVisiblePick({THREE, scene}, roots));
+  const getBlind = opening => scene.getObjectByName(opening.id + '-blind');
+  const own = openings.filter(o => o.parcel === '193');
+  assert.equal(own.length, 8);
+  assert(openings.filter(o => o.parcel !== '193').every(o => !getBlind(o)));
+  const ray = new THREE.Raycaster();
+  const camera = new THREE.PerspectiveCamera(62, 1, .02, 10);
+  const advance = () => controls.update(performance.now() + 1000);
+  function rayThrough(blind, x, y, direction) {
+    const point = blind.localToWorld(new THREE.Vector3(x, y, 0));
+    ray.set(point.clone().addScaledVector(direction, -.3), direction);
+    return ray.intersectObjects(blind.children.filter(mesh => mesh.visible), false);
+  }
+  for (const opening of own) {
+    const blind = getBlind(opening), glass = blind.parent;
+    scene.updateMatrixWorld(true);
+    const normal = new THREE.Vector3(0, 0, 1).transformDirection(blind.matrixWorld);
+    const fabric = blind.getObjectByName(blind.name + '-fabric');
+    assert.equal(fabric.visible, false);
+    assert.equal(fabric.material.transparent, false);
+    assert.equal(fabric.castShadow, true);
+    for (const p of opening.vertices) {
+      const q = blind.worldToLocal(new THREE.Vector3(...p));
+      assert(Math.abs(q.z - .073 * normal.z) < 1e-6, 'The entire fabric is parallel to and below the glazing');
+    }
+    const target = new THREE.Vector3(...opening.center);
+    camera.position.copy(target).addScaledVector(normal, -.6);
+    camera.lookAt(target);
+    const tap = () => controls.toggleAt({x: 0, y: 0}, camera);
+    const down = new THREE.Vector3(0, 0, -1);
+    for (const y of [.12, .5, .95, 1.42]) for (const x of [-.32, 0, .32]) {
+      assert.equal(rayThrough(blind, x, y, normal).length, 0, 'Open blind gives a clear view');
+    }
+    const blocker = new THREE.Mesh(new THREE.SphereGeometry(.12), material);
+    blocker.position.copy(camera.position).lerp(target, .5);
+    scene.add(blocker);
+    assert.equal(tap(), false, 'An intervening opaque object prevents operating the blind');
+    scene.remove(blocker);
+    assert(tap());
+    controls.update(performance.now() + 220);
+    assert(blind.userData.extension > .2 && blind.userData.extension < .9);
+    assert(tap(), 'Reverse the blind while it is moving');
+    assert(advance());
+    assert.equal(blind.userData.extension, 0);
+    assert(tap());
+    assert(advance());
+    assert.equal(blind.userData.extension, 1);
+    assert.equal(controls.update(performance.now() + 1200), false);
+    assert(own.filter(o => o !== opening).every(o => getBlind(o).userData.extension === 0));
+    assert.equal(fabric.visible, true);
+    assert.equal(glass.castShadow, false);
+    scene.updateMatrixWorld(true);
+    const reveal = glass.getObjectByName(opening.id + '-reveal');
+    const blockers = [...blind.children, reveal].filter(mesh => mesh.visible && mesh.castShadow);
+    for (const u of [.001,.015,.1,.5,.9,.985,.999]) for (const v of [.001,.015,.1,.5,.9,.985,.999]) {
+      const p = new THREE.Vector3(...sample(opening, u, v));
+      for (const direction of [down, normal.clone().negate(), down.clone().addScaledVector(normal, -.4).normalize()]) {
+        ray.set(p.clone().addScaledVector(direction, -.01), direction);
+        assert(ray.intersectObjects(blockers, false).length > 0, opening.id + ' closed blind leaks direct light at ' + [u,v]);
+      }
+    }
+    assert(tap(), 'Closed fabric is operable');
+    assert(advance());
+    assert.equal(blind.userData.extension, 0);
+    assert.equal(fabric.visible, false);
+  }
+  const data = JSON.parse(await readFile(new URL('../trzy-domy-3d/interior-data.json', import.meta.url), 'utf8'));
+  const interior = addIconInterior({THREE, scene, house, data, cutRoof: (geom, matrix) => cutRoofGeometry(THREE, geom, own, matrix)});
+  scene.add(...meshes(models[0], true));
+  camera.position.set(...interior.localToWorld([2.20, 7.22, data.levels.upper + 1.7]));
+  camera.up.set(0, 0, 1);
+  camera.lookAt(new THREE.Vector3(...own.find(o => o.id === 'icon-rooflight-1.3-1').center));
+  assert(controls.toggleAt({x: 0, y: 0}, camera), 'The bedroom preview can operate the first blind through the finished lining');
+  advance();
+  assert.equal(getBlind(own.find(o => o.id === 'icon-rooflight-1.3-1')).userData.extension, 1);
 });

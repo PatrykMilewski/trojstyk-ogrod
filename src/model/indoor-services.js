@@ -441,7 +441,7 @@ function serviceWater(levels,data,pipe) {
  }
 }
 
-const iconSewerExit=[8.74235626,4.20878006,-.6798043083901801];
+const iconSewerExit=[8.74235626,4.20878006,-.6698043083901801];
 
 function soilVentRoofPosition193(levels) {
  const x=4.70,y=7.77,pitch=(levels.ridge-levels.eave)/4.25;
