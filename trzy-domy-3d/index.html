@@ -20075,7 +20075,8 @@ const view191FrontBtn=document.createElement('button');view191FrontBtn.id='view-
 view191FrontBtn.onclick=()=>setCamera191Preset('191-front');
 enterInterior191Button.after(view191GardenBtn,view191FrontBtn);
 const urlParams=new URLSearchParams(location.search);
-if(urlParams.get('design191')){choose191Design.value=urlParams.get('design191');set191Design(choose191Design.value);}
+const init191=urlParams.get('design191')||'stodola';
+choose191Design.value=init191;set191Design(init191);
 if(urlParams.get('cam'))setTimeout(()=>setCamera191Preset(urlParams.get('cam')),120);
 document.getElementById('enter-interior').onclick=()=>{walk.exit();walk.enter(interior.navigation.entry,interior.navigation.entryDirection);};
 document.getElementById('enter-interior-190').onclick=()=>{walk.exit();walk.enter(florydaInterior.navigation.entry,florydaInterior.navigation.entryDirection);};
