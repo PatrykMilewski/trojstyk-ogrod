@@ -6578,8 +6578,8 @@ const polyColors={shared_boundary:'#a5b58c',shared_path:'#dbd6c7',sand:'#e4d2a5'
 // bez ogrodzenia za sauną (sauna stanowi ogrodzenie), reszta granicy na /191 jako żywopłot z krzewów
 const saunaShift191=[1.36,1.46]; // +2,0 m wzdłuż granicy /190–/191 w stronę drogi /191
 const sharedHedge191Segs=[
- [[24.7321495,-4.9051331],[24.20,-1.63],[24.28,-0.70]],
- [[24.37,0.49],[24.44,1.42],[24.25,4.00]]
+ [[25.75,-3.81],[25.20,-0.35]],
+ [[24.95,0.85],[24.25,4.00]]
 ];
 {
  const saunaObj=landscaping.objects.find(o=>o.id==='item-4'||o.kind==='sauna');
@@ -6592,8 +6592,8 @@ const sharedHedge191Segs=[
  const sz=landscaping.polygons.find(p=>p.id==='shared-zone');
  if(sz&&sz.ring){
   sz.ring=sz.ring.map(([x,y])=>{
-   if(Math.abs(x-24.88)<0.1&&Math.abs(y+1.63)<0.1)return [24.20,-1.63];
-   if(Math.abs(x-25.12)<0.1&&Math.abs(y-1.42)<0.1)return [24.44,1.42];
+   if(Math.abs(x-24.88)<0.1&&Math.abs(y+1.63)<0.1)return [25.75,-3.81];
+   if(Math.abs(x-25.12)<0.1&&Math.abs(y-1.42)<0.1)return [24.95,0.85];
    if(Math.abs(x-25.47)<0.1&&Math.abs(y-3.41)<0.1)return [24.25,4.00];
    if(Math.abs(x-22.34)<0.1&&Math.abs(y-6.35)<0.1)return [25.88,5.76];
    if(Math.abs(x-22.85)<0.1&&Math.abs(y-6.91)<0.1)return [23.68,7.80];
