@@ -6574,6 +6574,35 @@ const streetWalk=landscaping.polygons.find(p=>p.id==='street-walk-193');
 scene.add(createIconGraniteCurbs(THREE,plot,landscaping.lines.find(l=>l.kind==='drive_gate'),streetWalk));
 // Context at the three-parcel junction is limited to the actual shared garden.
 const polyColors={shared_boundary:'#a5b58c',shared_path:'#dbd6c7',sand:'#e4d2a5',podest:'#a89173',baza:'#a89173',gravel:'#d4c5a9',paving:'#bcbdb1',path:'#d5d1c1',planting:'#6f7758',lawn:'#9db286'};
+// Strefa wspólna na części działki /191: przesunięcie sauny i granicy o 2 m w stronę drogi/wjazdu /191,
+// bez ogrodzenia za sauną (sauna stanowi ogrodzenie), reszta granicy na /191 jako żywopłot z krzewów
+const saunaShift191=[1.36,1.46]; // +2,0 m wzdłuż granicy /190–/191 w stronę drogi /191
+const sharedHedge191Segs=[
+ [[24.7321495,-4.9051331],[24.20,-1.63],[24.28,-0.70]],
+ [[24.37,0.49],[24.44,1.42],[24.25,4.00]]
+];
+{
+ const saunaObj=landscaping.objects.find(o=>o.id==='item-4'||o.kind==='sauna');
+ if(saunaObj){
+  if(saunaObj.center)saunaObj.center=[saunaObj.center[0]+saunaShift191[0],saunaObj.center[1]+saunaShift191[1]];
+  if(saunaObj.ring)saunaObj.ring=saunaObj.ring.map(([x,y])=>[x+saunaShift191[0],y+saunaShift191[1]]);
+ }
+ const pod=landscaping.polygons.find(p=>p.id==='item-4-part-0'&&p.kind==='podest');
+ if(pod&&pod.ring)pod.ring=pod.ring.map(([x,y])=>[x+saunaShift191[0],y+saunaShift191[1]]);
+ const sz=landscaping.polygons.find(p=>p.id==='shared-zone');
+ if(sz&&sz.ring){
+  sz.ring=sz.ring.map(([x,y])=>{
+   if(Math.abs(x-24.88)<0.1&&Math.abs(y+1.63)<0.1)return [24.20,-1.63];
+   if(Math.abs(x-25.12)<0.1&&Math.abs(y-1.42)<0.1)return [24.44,1.42];
+   if(Math.abs(x-25.47)<0.1&&Math.abs(y-3.41)<0.1)return [24.25,4.00];
+   if(Math.abs(x-22.34)<0.1&&Math.abs(y-6.35)<0.1)return [25.88,5.76];
+   if(Math.abs(x-22.85)<0.1&&Math.abs(y-6.91)<0.1)return [23.68,7.80];
+   return [x,y];
+  });
+ }
+ const sand=landscaping.polygons.find(p=>p.id==='item-2'&&p.kind==='sand');
+ if(sand&&sand.ring)sand.ring=sand.ring.map(([x,y])=>[x>24.20?24.20:x,y]);
+}
 for(const p of cutTerrainSurfaces(landscaping.polygons,rainTerrainCuts.surfaces)){
  const mesh=surface(p.ring,p.z+.01,polyColors[p.kind]||p.color,p.holes||[],p.height||0);
  mesh.name='surface-'+p.kind;
@@ -6645,9 +6674,47 @@ function streetMailbox(f,direction){
 }
 let streetLeaf;
 for(const f of landscaping.lines){
+ if(f.id==='brama-191-0')continue; // naturalne przejście przez żywopłot na /191
+ if(f.id==='shared-fence-0'&&f.points.length>=3){fence(f.points.slice(0,3),f.height);continue;}
+ if(f.id==='shared-fence-1'&&f.points.length>=5){fence([[23.68,7.80],...f.points.slice(5)],f.height);continue;}
  if(f.kind==='wicket')timberWicket(f,landscaping.polygons.find(p=>p.kind==='shared_boundary').ring);
  else if(f.kind==='street_wicket'){streetLeaf=timberWicket(f,parcelRing);streetMailbox(f,streetLeaf.userData.swingDirection);}
  else if(f.kind.includes('fence'))fence(f.points,f.height);
+}
+// Naturalny żywopłot z krzewów wzdłuż przesuniętej granicy strefy wspólnej na działce /191
+{
+ const hedgeGroup=new THREE.Group();hedgeGroup.name='shared-zone-hedge-191';scene.add(hedgeGroup);
+ const hMats=[mat('#476938',{roughness:.92}),mat('#567a42',{roughness:.90}),mat('#3b592f',{roughness:.94})];
+ const stemMat=mat('#4a3a2a',{roughness:.95});
+ const clumpGeo=new THREE.IcosahedronGeometry(1,1);
+ const stemGeo=new THREE.CylinderGeometry(.035,.048,1,6);stemGeo.rotateX(Math.PI/2);
+ let hs=918273;const hRand=()=>((hs=(Math.imul(hs,1664525)+1013904223)>>>0)/4294967296);
+ for(const poly of sharedHedge191Segs){
+  for(let j=0;j<poly.length-1;j++){
+   const [ax,ay]=poly[j],[bx,by]=poly[j+1],dx=bx-ax,dy=by-ay,L=Math.hypot(dx,dy);
+   const steps=Math.max(2,Math.round(L/0.40));
+   const nx=-dy/(L||1),ny=dx/(L||1);
+   for(let i=0;i<=steps;i++){
+    const t=i/steps,px=ax+dx*t,py=ay+dy*t;
+    const hBase=1.32+hRand()*0.30;
+    const stem=new THREE.Mesh(stemGeo,stemMat);
+    stem.scale.set(1,1,hBase*0.55);stem.position.set(px,py,hBase*0.27);
+    hedgeGroup.add(stem);
+    for(let c=0;c<3;c++){
+     const r=0.28+hRand()*0.18;
+     const ox=(hRand()-0.5)*0.22+nx*(hRand()-0.5)*0.18;
+     const oy=(hRand()-0.5)*0.22+ny*(hRand()-0.5)*0.18;
+     const oz=0.42+c*0.36+(hRand()-0.5)*0.12;
+     const m=new THREE.Mesh(clumpGeo,hMats[(i+c+j)%hMats.length]);
+     m.scale.set(r*(0.9+hRand()*0.3),r*(0.9+hRand()*0.3),r*(0.85+hRand()*0.35));
+     m.position.set(px+ox,py+oy,Math.min(hBase,oz));
+     m.rotation.set(hRand()*3,hRand()*3,hRand()*3);
+     m.castShadow=true;m.receiveShadow=true;
+     hedgeGroup.add(m);
+    }
+   }
+  }
+ }
 }
 function updateStreetWicket(eye){
  if(!streetLeaf)return false;
@@ -6691,7 +6758,10 @@ const fence191StreetGroup=new THREE.Group();fence191StreetGroup.name='fence-191-
 const fence191StodolaOpenGroup=new THREE.Group();fence191StodolaOpenGroup.name='fence-191-stodola-open';fence191StodolaOpenGroup.visible=false;scene.add(fence191StodolaOpenGroup);
 const front191ClosedSegs=[],front191StreetSegs=[];
 neighbors.fences.forEach((f,idx)=>{
- if(idx===4&&f.points.length===5){
+ if(idx===0&&f.points.length===2){
+  // Granica /190–/191 przesunięta o 2 m w stronę drogi (zaczyna się za narożnikiem przesuniętej sauny)
+  fence([[23.68,7.80],[24.24,8.40],f.points[1]],f.height);
+ }else if(idx===4&&f.points.length===5){
   fence(f.points.slice(0,4),f.height);
   front191StreetSegs.push({points:f.points.slice(3),height:f.height});
  }else if(idx===5){
