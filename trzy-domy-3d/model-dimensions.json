@@ -1840,10 +1840,10 @@
   "integrity": {
     "geometryBaselineCommit": "3dc4fefce08a22fc9edbc84a297002ebad27caeb",
     "inputsSha256": "ca0437e83f258d87d93345c552d690bdca762e121b162ef41d2a2671487fdf23",
-    "proceduralCodeSha256": "b19454a329da069002148222f5f7fe9a05eb87b94fc995dc48ab83f25daada02",
+    "proceduralCodeSha256": "67aa49dcd3e617d1ae8fa9ec6cf01af2e1939443e664c60a79229124260486b8",
     "scope": "Hash danych obejmuje granice, powierzchnie, wszystkie siatki domów i ustawienie wyposażenia. Hash kodu obejmuje proceduralne wyposażenie, rośliny, ludzi i psy; jest celowo czuły także na inne zmiany tego kodu.",
     "planSha256": "540241237e002da82936696f65dca416836a0c88eaf340b7899f8e246433c9b7",
-    "runtimeSha256": "b86946c8fe8ecb4cfb63d65cbe35a9eb905fa1e5f88c0274bae1d59ec80e9db1"
+    "runtimeSha256": "ebd579560bbe2de437ef30acf743021f2f2ae46f631a1664a0f31c49f9834b6f"
   },
   "revisionNotes": [
     "Na /191 można wybrać Stodołę Icon lub jedną z dwóch wersji Domu w felicjach 4 (G2), me122419a0b30c. Wymiary i odsunięcia ścian dla aktualnych domów zawiera parcel191Designs. Wspólny ogród w modelu 3D ma odrębny wariant po stronie /191.",
