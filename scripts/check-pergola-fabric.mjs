@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import test from 'node:test';
+import {runInNewContext} from 'node:vm';
 
 const read = file => readFile(new URL(file, import.meta.url), 'utf8');
 const load = code => import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
@@ -265,10 +266,44 @@ test('winter removal stops travel, removes all removable parts, and reinstalls t
   model.setDeployed(true); assert(model.deployed);
 });
 
+test('each house picks its own canopy and both move on the same rendered frame', () => {
+  const scene=new THREE.Scene(), interior={group:new THREE.Group()}, interior191Stodola={group:new THREE.Group()};
+  interior191Stodola.group.position.x=40;
+  scene.add(interior.group,interior191Stodola.group);
+  const button={},renderer={shadowMap:{}};
+  const context={THREE,scene,interior,interior191Stodola,createPergolaFabric193,iconVisiblePick,
+    document:{getElementById:()=>button},renderer,requestDraw(){}};
+  const start=html.indexOf('interior.pergolaFabric=createPergolaFabric193(');
+  runInNewContext(html.slice(start,html.indexOf('const facadeAndGarageDetails=',start)),context);
+  const original=interior.pergolaFabric,neighbor=interior191Stodola.pergolaFabric;
+  assert.equal(original.group.name,'pergola-fabric-193');
+  assert.equal(neighbor.group.name,'pergola-fabric-191');
+  const camera=new THREE.PerspectiveCamera(50,1,.02,50),center=new THREE.Vector2();
+  camera.up.set(0,0,1);
+  for(const [x,own,other] of [[13,original,neighbor],[53,neighbor,original]]){
+    camera.position.set(x,14,1);camera.lookAt(x,14,3.2);
+    assert.equal(other.toggleAt(center,camera),false);
+    assert.equal(own.toggleAt(center,camera),true);
+  }
+  const draw=html.slice(html.indexOf('if(applianceMoving||windowMoving)requestDraw();')+'if(applianceMoving||windowMoving)requestDraw();'.length,
+    html.indexOf('if(interior.garageDoor.update(now'));
+  runInNewContext(draw,{...context,now:performance.now()+300});
+  assert.equal(renderer.shadowMap.needsUpdate,true);
+  for(const model of [original,neighbor]){
+    const x=model.group.getObjectByName('pergola-sliding-waterproof-fabric').geometry.boundingBox.max.x;
+    assert(x>9.46&&x<14.68,model.group.name+' must move on this frame');
+  }
+  for(const installed of [false,true]){
+    button.onclick({currentTarget:button});
+    assert.equal(original.installed,installed);
+    assert.equal(neighbor.installed,installed);
+  }
+});
+
 test('the published scene carries the interactive model and the retained frame without the old louvres', () => {
   assert(html.includes(moduleSource.replaceAll('export ', '')));
   assert(html.includes('pergolaFabric.toggleAt(') && html.includes('pergolaFabric?.update('));
-  assert(html.includes('id="pergola-season"') && html.includes('shade.setInstalled(!shade.installed)'));
+  assert(html.includes('id="pergola-season"'));
   assert.equal(house.meshes.filter(m => m.kind === 'pergola-louver').length, 0);
   const fixed = house.meshes.filter(m => /^terrace-pergola-(frame-|post-)/.test(m.id));
   assert.equal(fixed.length, 30);
