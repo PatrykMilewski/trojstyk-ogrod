@@ -54,9 +54,9 @@ test('fixed garage fittings leave two complete adjacent 2.50 × 5.00 m bays alig
 
 const near=(a,b,tolerance=.0001)=>assert(Math.abs(a-b)<tolerance,`${a} vs ${b}`);
 
-test('two full-size Volvo V60 MY2027 estates retain their measured envelopes and visible model features',()=>{
+test('three full-size Volvo V60 MY2027 estates retain their measured envelopes and visible model features',()=>{
   const models=group.children.filter(o=>o.userData.kind==='garage-vehicle');
-  assert.deepEqual(models.map(car=>car.name),['garage-volvo-v60','driveway-volvo-v60']);
+  assert.deepEqual(models.map(car=>car.name),['garage-volvo-v60','garage-right-volvo-v60','driveway-volvo-v60']);
   assert.equal(new Set(models.map(car=>car.userData.paintHex)).size,2);
   for(const model of models){
     const car=model.clone();car.position.set(0,0,0);car.rotation.z=0;car.updateMatrixWorld(true);
@@ -86,14 +86,31 @@ test('two full-size Volvo V60 MY2027 estates retain their measured envelopes and
   }
 });
 
-test('one Volvo fits the left garage bay and the other stays on the driveway clear of both closed gates',()=>{
-  const bay=data.garageFitout.parkingBays[0];
-  const garage=group.getObjectByName('garage-volvo-v60'),outdoor=group.getObjectByName('driveway-volvo-v60');
-  const box=object=>new THREE.Box3().setFromObject(object.clone(),true);
-  const inner=box(garage);
-  assert(inner.min.x>bay[0]&&inner.max.x<bay[2]&&inner.min.y>bay[1]&&inner.max.y<bay[3]);
-  near(inner.min.z,.008);
-  const exterior=box(outdoor);near(exterior.min.z,.045);
+const localBounds=object=>new THREE.Box3().setFromObject(object.clone(),true);
+
+test('both parked Volvos clear the door, workbench and each other with their mirrors unfolded',()=>{
+  const {parkingBays}=data.garageFitout;
+  const cars=group.children.filter(o=>o.userData.location==='garaż');
+  assert.equal(cars.length,2);
+  const envelopes=cars.map(localBounds).sort((a,b)=>a.min.x-b.min.x);
+  const door=localBounds(group.getObjectByName('garage-door-section-0'));
+  const workbench=localBounds(group.getObjectByName('garage-workbench-beech-top'));
+  for(const [i,car] of envelopes.entries()){
+    const [left,front,right,rear]=parkingBays[i];
+    near(car.min.x-left,.230);
+    near(right-car.max.x,.230);
+    near(car.min.y-front,.111);
+    near(rear-car.max.y,.111);
+    near(car.min.z,.008);
+    assert(car.min.y-door.max.y>.08);
+    near(workbench.min.y-car.max.y,.561);
+  }
+  near(envelopes[1].min.x-envelopes[0].max.x,.460);
+});
+
+test('the third Volvo stands on the driveway clear of both closed gates',()=>{
+  const outdoor=group.getObjectByName('driveway-volvo-v60');
+  const exterior=localBounds(outdoor);near(exterior.min.z,.045);
   const toLocal=group.matrix.clone().invert();
   const plot=source.variants.find(v=>v.id==='aktualny');
   const ring=plot.driveway.coordinates[0].map(([x,y])=>new THREE.Vector3(x,y,0).applyMatrix4(toLocal));
@@ -112,15 +129,15 @@ test('one Volvo fits the left garage bay and the other stays on the driveway cle
     assert(inside({x:footprint.x-.095,y:footprint.y})&&inside({x:footprint.x+.095,y:footprint.y}));
   }
   assert(exterior.min.x>data.garageFitout.parkingBays[0][0]&&exterior.max.x<data.garageFitout.parkingBays[1][2]);
-  const gateFace=box(group.getObjectByName('drive-gate-sliding-leaf')).max.y;
-  const doorFace=box(group.getObjectByName('garage-door-section-0')).min.y;
+  const gateFace=localBounds(group.getObjectByName('drive-gate-sliding-leaf')).max.y;
+  const doorFace=localBounds(group.getObjectByName('garage-door-section-0')).min.y;
   near(doorFace-gateFace,5.729);
   near(exterior.min.y-gateFace,.4755);
   near(doorFace-exterior.max.y,.4755);
   assert.equal(neighbors.cars.filter(c=>c.location==='driveway-193').length,0,'No generic car overlaps the custom V60');
 });
 
-test('walk across both car bodies and mirrors with the cabinet and garage door still solid', () => {
+test('walk across all three car bodies and mirrors with the cabinet and garage door still solid', () => {
   const world=(x,y)=>new THREE.Vector3(x,y,0).applyMatrix4(group.matrix).toArray();
   function route(from,to){
     const a=world(...from),b=world(...to),walk=createWalkMotion(createWalkCollision([]),navigation);
@@ -128,7 +145,12 @@ test('walk across both car bodies and mirrors with the cabinet and garage door s
     const [x,y]=walk.move(1,0,Math.hypot(dx,dy)/2.2,Math.atan2(dx,dy));
     return Math.hypot(x-b[0],y-b[1]);
   }
-  for(const y of [2.36,3.09,-2.36])assert(route([1.37,y],[6.08,y])<.001);
+  const cars=group.children.filter(o=>o.userData.kind==='garage-vehicle');
+  for(const car of cars){
+    const mirror=car.getObjectByName('v60-mirror');
+    for(const y of [car.position.y,car.position.y+mirror.position.y])
+      assert(route([1.37,y],[6.08,y])<.001,car.name+' stays walk-through');
+  }
   assert(route([3.60,5.40],[3.60,6.35])>.50);
   assert(route([4.81,.82],[4.81,-.40])>.50);
 });

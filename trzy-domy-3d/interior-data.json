@@ -3027,7 +3027,7 @@
   },
   "garageFitout": {
     "unit": "m",
-    "source": "Rozmieszczenie koncepcyjne. Jedno Volvo V60 stoi na lewym stanowisku garażowym, drugie na wprost prawego stanowiska, między zamkniętymi bramami. Wymiary pochodzą z polskiej instrukcji Volvo dla roku modelowego 2027.",
+    "source": "Rozmieszczenie koncepcyjne. W garażu stoją dwa Volvo V60, po jednym na każdym stanowisku. Trzecie stoi na podjeździe na wprost prawego stanowiska, między zamkniętymi bramami. Wymiary pochodzą z polskiej instrukcji Volvo dla roku modelowego 2027.",
     "parkingBays": [
       [
         1.06,
@@ -3086,6 +3086,26 @@
         "location": "garaż",
         "center": [
           2.31,
+          3.09,
+          0.008
+        ],
+        "headingDeg": 0,
+        "paint": "srebrny metalik",
+        "paintHex": "#b8bdba",
+        "length": 4.778,
+        "bodyWidth": 1.85,
+        "mirrorWidth": 2.04,
+        "height": 1.427,
+        "wheelbase": 2.872,
+        "source": "https://www.volvocars.com/pl/support/car/v60-plug-in-hybrid/article/47d2c97fd33effd3c0a8cc3718c999b7-cf578f17ce837790c0a8b04a1abf9aaa-8664b2fa77a7e089c0a8296870d1a409/47d2c97fd33effd3c0a8cc3718c999b7-350655bc554de2a7c0a8b097561c9a50-8664b2fa77a7e089c0a8296870d1a409/0ed816eed33d98cac0a8cc377bc12bc7-e6a7973b2bf222b2c0a8b09757c97ec8-8664b2fa77a7e089c0a8296870d1a409/"
+      },
+      {
+        "id": "garage-right-volvo-v60",
+        "model": "Volvo V60 Plug-in Hybrid MY2027",
+        "bodyStyle": "kombi",
+        "location": "garaż",
+        "center": [
+          4.81,
           3.09,
           0.008
         ],

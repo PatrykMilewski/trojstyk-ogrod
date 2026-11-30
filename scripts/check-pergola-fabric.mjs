@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import test from 'node:test';
+import {runInNewContext} from 'node:vm';
 
 const read = file => readFile(new URL(file, import.meta.url), 'utf8');
 const load = code => import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
@@ -265,10 +266,58 @@ test('winter removal stops travel, removes all removable parts, and reinstalls t
   model.setDeployed(true); assert(model.deployed);
 });
 
+test('each visible house picks its own canopy and all three animate on the same frame', async () => {
+  const {createPergolaFabric191} = await load(await read('../src/model/stodola-191.js'));
+  const {createPergolaFabric191Stodola2} = await load(await read('../src/model/stodola2-191.js'));
+  const scene = new THREE.Scene(), button = {}, renderer = {shadowMap: {}};
+  const interior = {group: new THREE.Group(), atticHatch: {update: () => false}};
+  const interior191Stodola = {group: new THREE.Group()}, interior191Stodola2 = {group: new THREE.Group()};
+  const houses = [interior, interior191Stodola, interior191Stodola2];
+  for (const neighbor of houses.slice(1)) neighbor.group.position.x = 40;
+  scene.add(...houses.map(house => house.group));
+  const context = {THREE, scene, interior, interior191Stodola, interior191Stodola2, iconVisiblePick,
+    createPergolaFabric193, createPergolaFabric191, createPergolaFabric191Stodola2,
+    document: {getElementById: () => button}, renderer, requestDraw() {}};
+  const start = html.indexOf('interior.pergolaFabric=createPergolaFabric193(');
+  const end = html.indexOf('const electricLightsBtn=', start);
+  assert(start >= 0 && end > start);
+  runInNewContext(html.slice(start, end), context);
+  const models = houses.map(house => house.pergolaFabric);
+  assert.deepEqual(models.map(model => model.group.name), ['pergola-fabric-193', 'pergola-fabric-191', 'pergola-fabric-191-stodola2']);
+  const camera = new THREE.PerspectiveCamera(50, 1, .02, 50), center = new THREE.Vector2();
+  camera.up.set(0, 0, 1);
+  const leadingEdge = model => model.group.getObjectByName('pergola-sliding-waterproof-fabric').geometry.boundingBox.max.x;
+  const extended = models.map(leadingEdge);
+  for (const [i, own] of models.entries()) {
+    interior191Stodola.group.visible = i !== 2;
+    interior191Stodola2.group.visible = i === 2;
+    const grip = own.group.getObjectByName('pergola-pull-grip').getWorldPosition(new THREE.Vector3());
+    camera.position.copy(grip).x -= 1; camera.lookAt(grip);
+    const previous = models.map(model => model.deployed);
+    for (const other of models.filter(model => model !== own)) assert.equal(other.toggleAt(center, camera), false);
+    assert(own.toggleAt(center, camera));
+    previous[i] = false;
+    assert.deepEqual(models.map(model => model.deployed), previous);
+  }
+  const drawStart = 'if(applianceMoving||windowMoving)requestDraw();';
+  const draw = html.indexOf(drawStart), garage = html.indexOf('if(interior.garageDoor.update(now', draw);
+  assert(draw >= 0 && garage > draw);
+  runInNewContext(html.slice(draw + drawStart.length, garage), {...context, now: performance.now() + 300});
+  assert.equal(renderer.shadowMap.needsUpdate, true);
+  for (const [i, model] of models.entries()) {
+    const edge = leadingEdge(model);
+    assert(edge < extended[i] && edge > extended[i] - (6 - .78), model.group.name + ' must advance on this frame');
+  }
+  for (const installed of [false, true]) {
+    button.onclick({currentTarget: button});
+    for (const model of models) assert.equal(model.installed, installed);
+  }
+});
+
 test('the published scene carries the interactive model and the retained frame without the old louvres', () => {
   assert(html.includes(moduleSource.replaceAll('export ', '')));
   assert(html.includes('pergolaFabric.toggleAt(') && html.includes('pergolaFabric?.update('));
-  assert(html.includes('id="pergola-season"') && html.includes('shade.setInstalled(!shade.installed)'));
+  assert(html.includes('id="pergola-season"'));
   assert.equal(house.meshes.filter(m => m.kind === 'pergola-louver').length, 0);
   const fixed = house.meshes.filter(m => /^terrace-pergola-(frame-|post-)/.test(m.id));
   assert.equal(fixed.length, 30);

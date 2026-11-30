@@ -79,6 +79,21 @@ function iconGarageTubeInstances(THREE,group,segments,material) {
 }
 
 function iconGarageCabinet(context,spec) {
+ if(spec.facing==='-x'){
+  const {THREE}=context,[fx0,fy0,fx1,fy1]=spec.footprint;
+  const sub=new THREE.Group();sub.name='garage-workbench-group';
+  sub.position.set(fx0,fy1,0);sub.rotation.z=-Math.PI/2;
+  context.group.add(sub);
+  const wrapped={
+   ...context,group:sub,
+   box:(...a)=>{const m=context.box(...a);sub.add(m);return m;},
+   beam:(...a)=>{const m=context.beam(...a);sub.add(m);return m;},
+   obstacle:()=>{}
+  };
+  iconGarageCabinet(wrapped,{...spec,footprint:[0,0,fy1-fy0,fx1-fx0],facing:undefined});
+  context.obstacle('garage-workbench',spec.footprint,0,spec.upperCabinetTop);
+  return;
+ }
  const {THREE,box,mats}=context,[x,y,ex,ey]=spec.footprint;
  const mat=(color,metalness=.3)=>new THREE.MeshStandardMaterial({color,roughness:.51,metalness});
  const lacquer=mat('#3f5857'), steel=mat('#606969',.56), light=mat('#bdc2bb',.72);

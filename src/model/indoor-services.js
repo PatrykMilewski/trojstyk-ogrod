@@ -443,6 +443,8 @@ function serviceWater(levels,data,pipe) {
 
 const iconSewerExit=[8.74235626,4.20878006,-.6698043083901801];
 
+const soilVentHeaderZ193=5.99;
+
 function soilVentRoofPosition193(levels) {
  const x=4.70,y=7.77,pitch=(levels.ridge-levels.eave)/4.25;
  return {x,y,pitch,z:levels.ridge-(x-4.25)*pitch,poeY:y+.155};
@@ -451,7 +453,7 @@ function soilVentRoofPosition193(levels) {
 export function soilVentRoofCut193(metadata,project=iconPlanPoint) {
  const {x,y,poeY}=soilVentRoofPosition193(metadata.dimensions),r=.065;
  const ring=[[x-r,y-r],[x-r,poeY+.030],[x+r,poeY+.030],[x+r,y-r]].map(([u,v])=>project(metadata,u,v,0).slice(0,2));
- return {parcel:'193',ring};
+ return {parcel:'193',ring,minZ:soilVentHeaderZ193};
 }
 
 export function createSoilVentSurface(THREE,house,interior) {
@@ -499,7 +501,7 @@ export function createSoilVentSurface(THREE,house,interior) {
 }
 
 function serviceSewerVent(group,data,pipe) {
- const floor=data.levels.upper,headerZ=5.99,color=iconServiceColors.sewer;
+ const floor=data.levels.upper,headerZ=soilVentHeaderZ193,color=iconServiceColors.sewer;
  const {x:roofX,y:roofY,z:roofZ}=soilVentRoofPosition193(data.levels);
  const chases={family:[3.72,5.71],laundry:[6.30,7.96],suite:[8.84,6.45]};
  const header=x=>[x,roofY,headerZ-.015*Math.abs(roofX-x)];

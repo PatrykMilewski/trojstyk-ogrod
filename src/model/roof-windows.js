@@ -57,10 +57,10 @@ export function roofWindowOpenings(house, neighbors) {
   });
 }
 
-function roofWindowHalfPlane(polygon, a, b, inside) {
+function roofWindowHalfPlane(polygon, distance, inside) {
   const result=[];
   for(let i=0;i<polygon.length;i++) {
-    const p=polygon[i],q=polygon[(i+1)%polygon.length],dp=roofWindowCross(a,b,p),dq=roofWindowCross(a,b,q);
+    const p=polygon[i],q=polygon[(i+1)%polygon.length],dp=distance(p),dq=distance(q);
     const pin=inside?dp>=-roofWindowEpsilon:dp<=roofWindowEpsilon;
     const qin=inside?dq>=-roofWindowEpsilon:dq<=roofWindowEpsilon;
     if(pin)result.push(p);
@@ -69,12 +69,18 @@ function roofWindowHalfPlane(polygon, a, b, inside) {
   return result;
 }
 
-function roofWindowSubtract(polygon, ring) {
+function roofWindowSubtract(polygon, {ring,minZ}) {
+  if(minZ!==undefined&&polygon.every(p=>p[2]<minZ))return [polygon];
   let remainder=polygon;const outside=[];
   for(let i=0;i<ring.length&&remainder.length>=3;i++) {
-    const a=ring[i],b=ring[(i+1)%ring.length],piece=roofWindowHalfPlane(remainder,a,b,false);
+    const a=ring[i],b=ring[(i+1)%ring.length],distance=p=>roofWindowCross(a,b,p);
+    const piece=roofWindowHalfPlane(remainder,distance,false);
     if(piece.length>=3)outside.push(piece);
-    remainder=roofWindowHalfPlane(remainder,a,b,true);
+    remainder=roofWindowHalfPlane(remainder,distance,true);
+  }
+  if(minZ!==undefined&&remainder.length>=3){
+    const below=roofWindowHalfPlane(remainder,p=>p[2]-minZ,false);
+    if(below.length>=3)outside.push(below);
   }
   return outside;
 }
@@ -90,7 +96,7 @@ export function cutRoofGeometry(THREE, geometry, openings, localToWorld) {
       triangle.push(point.toArray());
     }
     let pieces=[triangle];
-    for(const opening of openings)pieces=pieces.flatMap(piece=>roofWindowSubtract(piece,opening.ring));
+    for(const opening of openings)pieces=pieces.flatMap(piece=>roofWindowSubtract(piece,opening));
     for(const piece of pieces)for(let j=1;j<piece.length-1;j++)triangles.push(piece[0],piece[j],piece[j+1]);
   }
   const inverse=localToWorld?.clone().invert();

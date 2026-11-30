@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "modelVersion": "2026-11-30.9",
+  "modelVersion": "2026-11-30.10",
   "title": "Stały rejestr wymiarów — trzy domy i trójstyk",
   "units": {
     "length": "m",
@@ -62,7 +62,8 @@
     "PVGIS 5.3 · połać południowo-zachodnia": "https://re.jrc.ec.europa.eu/api/v5_3/PVcalc?lat=54.4321&lon=18.4407&peakpower=1&loss=14&angle=44.86&aspect=43.89&raddatabase=PVGIS-SARAH3&outputformat=json",
     "PVGIS 5.3 · połać południowo-wschodnia": "https://re.jrc.ec.europa.eu/api/v5_3/PVcalc?lat=54.4321&lon=18.4407&peakpower=1&loss=14&angle=44.86&aspect=-46.11&raddatabase=PVGIS-SARAH3&outputformat=json",
     "Roborock Qrevo Curv 2 Pro – ustawienie stacji, sekcja B3": "https://support.roborock.com/hc/en-us/article_attachments/51127863799065",
-    "Volvo V60 Plug-in Hybrid MY2027 · wymiary nadwozia": "https://www.volvocars.com/pl/support/car/v60-plug-in-hybrid/article/47d2c97fd33effd3c0a8cc3718c999b7-cf578f17ce837790c0a8b04a1abf9aaa-8664b2fa77a7e089c0a8296870d1a409/47d2c97fd33effd3c0a8cc3718c999b7-350655bc554de2a7c0a8b097561c9a50-8664b2fa77a7e089c0a8296870d1a409/0ed816eed33d98cac0a8cc377bc12bc7-e6a7973b2bf222b2c0a8b09757c97ec8-8664b2fa77a7e089c0a8296870d1a409/"
+    "Volvo V60 Plug-in Hybrid MY2027 · wymiary nadwozia": "https://www.volvocars.com/pl/support/car/v60-plug-in-hybrid/article/47d2c97fd33effd3c0a8cc3718c999b7-cf578f17ce837790c0a8b04a1abf9aaa-8664b2fa77a7e089c0a8296870d1a409/47d2c97fd33effd3c0a8cc3718c999b7-350655bc554de2a7c0a8b097561c9a50-8664b2fa77a7e089c0a8296870d1a409/0ed816eed33d98cac0a8cc377bc12bc7-e6a7973b2bf222b2c0a8b09757c97ec8-8664b2fa77a7e089c0a8296870d1a409/",
+    "felicje4-191": "https://www.archon.pl/projekty-domow/projekt-dom-w-felicjach-4-g2-me122419a0b30c"
   },
   "houses": [
     {
@@ -91,7 +92,7 @@
     },
     {
       "parcel": "191",
-      "name": "Dom w felicjach 6 (G2) — odbicie modelu 2026-11-16.2",
+      "name": "Dom w felicjach 6 (G2) — geometria referencyjna do ustawienia domu /191",
       "source": "catalogue-191",
       "catalogueEnvelopeM": {
         "width": 15.3,
@@ -1812,10 +1813,10 @@
   "integrity": {
     "geometryBaselineCommit": "3dc4fefce08a22fc9edbc84a297002ebad27caeb",
     "inputsSha256": "f757d9dd5b4621c95fee35e4bbc5abdb52529d25c5e6437165448f2efdd529d4",
-    "proceduralCodeSha256": "c4458d97d357337e84728b676e97b199f61bf13f79e39653056a93f69f9538d9",
+    "proceduralCodeSha256": "880727be390962cca24ebeaa149bfdf7f44093d5fdf9ce3f96cfbb7854f2c3b0",
     "scope": "Hash danych obejmuje granice, powierzchnie, wszystkie siatki domów i ustawienie wyposażenia. Hash kodu obejmuje proceduralne wyposażenie, rośliny, ludzi i psy; jest celowo czuły także na inne zmiany tego kodu.",
     "planSha256": "023cc029dfa558a1ff298b470b67631b43a06a9b0dd0e93c8c06c93dc1d53350",
-    "runtimeSha256": "6b435cca070a1203579de8765d0bc155fe338754d045192733e10e93b953eb29"
+    "runtimeSha256": "83a268eadfba580205788eb30c97dba4aeab090a2d22fe363f21beb3194bbcd5"
   },
   "revisionNotes": [
     "Domy /190 i /191 odbito względem rzeczywistego modelu 2026-11-16.2, bez zmiany skali.",
@@ -1916,7 +1917,11 @@
     "Dom /193: rekuperacja obu kondygnacji, dwa Volvo V60 na odrębnych miejscach i osiem indywidualnie otwieranych rolet zaciemniających w połaciach.",
     "Dom /193: przywrócono wnętrze bez projektowanych kanałów rekuperacji. Rozprowadzenie przewodów czeka na projekt branżowy. Zaktualizowano bryłę i detale nadwozia obu Volvo V60.",
     "Dodano metrówkę z punktami na powierzchniach modelu i otwierany właz ze składanymi schodami na strych /193. Dom odsunięto o 50 cm od bramy, wydłużając podjazd.",
-    "Dom /193: przywrócono widoczne od strony pomieszczeń anemostaty nawiewne i wywiewne. Przebieg kanałów określi projekt instalacji."
+    "Dom /193: przywrócono widoczne od strony pomieszczeń anemostaty nawiewne i wywiewne. Przebieg kanałów określi projekt instalacji.",
+    "Na /193 zachowano źródłowy obrys piasku i rozmieszczenie kępek trawy. Na /191 dodano furtkę w żywopłocie, podest przy wejściu do sauny oraz taras z trawertynu i pergolę przy Stodole.",
+    "Przywrócono drewnianą okładzinę obu filarów przy przeszkleniu ogrodowym /193 nad cokołem 0,30 m.",
+    "Na /191 można wybrać Stodołę Icon lub jedną z dwóch wersji Domu w felicjach 4 (G2), me122419a0b30c. Wymiary i odsunięcia ścian dla aktualnych domów zawiera parcel191Designs. Wspólny ogród w modelu 3D ma odrębny wariant po stronie /191.",
+    "Połączono warianty /191 i zagospodarowanie strefy wspólnej z wersją /193. W garażu /193 stoją dwa Volvo V60, a pokój 1.3 ma osobne warstwy sufitu i podłogi strychu."
   ],
   "contextParcels": [
     {
@@ -3682,7 +3687,7 @@
   },
   "interior": {
     "dataFile": "interior-data.json",
-    "dataSha256": "00b1ea0d497dc2640127b934a08f9adef2fdeea09552f71bef30ab230386a6d8",
+    "dataSha256": "9202d6cabd310ba16f0ec7f98cf14251ef9dbd24ad40294919bd591d1ef57f31",
     "source": "https://projektstodola.pl/produkt/projekt-stodola-icon/",
     "floorHeightsM": [
       0,
@@ -3778,7 +3783,8 @@
       "widthM": 2.5,
       "lengthM": 5,
       "occupiedBy": [
-        "garage-volvo-v60"
+        "garage-volvo-v60",
+        "garage-right-volvo-v60"
       ],
       "walkThroughVehicles": true
     }
@@ -4573,5 +4579,92 @@
     "minimumPercent": 30,
     "dataFile": "woodland-plan.json",
     "source": "https://bip.zukowo.pl/api/files/108363#page=3"
-  }
+  },
+  "parcel191Designs": [
+    {
+      "id": "stodola2",
+      "name": "Stodoła 2 (wariant domyślny)",
+      "source": "catalogue-193",
+      "catalogueEnvelopeM": {
+        "width": 15.34,
+        "depth": 17.63
+      },
+      "modelMaxZM": 8.3,
+      "wallSetbacksM": {
+        "southeast": 12.481472,
+        "northwest": 5.082491,
+        "road": 5.012259
+      }
+    },
+    {
+      "id": "stodola",
+      "name": "Stodoła Icon",
+      "source": "catalogue-193",
+      "catalogueEnvelopeM": {
+        "width": 14.64,
+        "depth": 18.13
+      },
+      "modelMaxZM": 8.3,
+      "wallSetbacksM": {
+        "southeast": 12.481472,
+        "northwest": 5.776965,
+        "road": 5.02011
+      }
+    },
+    {
+      "id": "felicje",
+      "name": "Dom w felicjach 4 (G2) z pompą ciepła i rekuperacją",
+      "source": "felicje4-191",
+      "catalogueEnvelopeM": {
+        "width": 15.4,
+        "depth": 17.5
+      },
+      "modelMaxZM": 8.893526,
+      "wallSetbacksM": {
+        "southeast": 13.461588,
+        "northwest": 4,
+        "road": 5
+      }
+    },
+    {
+      "id": "felicje-adaptacja",
+      "name": "Dom w felicjach 4 (G2) — adaptacja bezokapowa",
+      "source": "felicje4-191",
+      "catalogueEnvelopeM": {
+        "width": 15.4,
+        "depth": 17.5
+      },
+      "modelMaxZM": 8.893526,
+      "wallSetbacksM": {
+        "southeast": 13.461588,
+        "northwest": 4,
+        "road": 5
+      }
+    }
+  ],
+  "sharedGardenVariant191": {
+    "areaM2": 155.830758,
+    "saunaTranslationM": [
+      1.36,
+      1.46
+    ]
+  },
+  "parcel191Vehicles": [
+    {
+      "name": "Tesla Model 3 · garaż /191",
+      "dimensionsM": [
+        4.69,
+        2.18396,
+        1.40746
+      ]
+    },
+    {
+      "name": "Toyota Yaris Mk3 · podjazd /191",
+      "dimensionsM": [
+        3.95,
+        2.07557,
+        1.67812
+      ]
+    }
+  ]
 }

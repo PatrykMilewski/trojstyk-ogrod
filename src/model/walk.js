@@ -31,7 +31,9 @@ export function walkHouseFootprints(house, neighbors) {
       const z = Math.min(...ground.vertices.map(point => point[2]));
       footprints.push({ parcel: model.parcel, ring: ground.vertices.filter(point => point[2] === z).map(point => point.slice(0, 2)) });
     } else {
-      for (const mesh of model.meshes.filter(mesh => mesh.kind === 'floor')) {
+      const iconWalls=model.meshes.filter(mesh=>/^ground-wall-\d+$/.test(mesh.id));
+      if(iconWalls.length)footprints.push({parcel:model.parcel,ring:iconWalls.map(mesh=>mesh.vertices[0].slice(0,2))});
+      else for (const mesh of model.meshes.filter(mesh => mesh.kind === 'floor')) {
         footprints.push({ parcel: model.parcel, ring: mesh.vertices.map(point => point.slice(0, 2)) });
       }
     }
@@ -603,11 +605,16 @@ function walkTerrainSampler(THREE, meshes, groundHeight) {
 export function setupWalk({ THREE, scene, house, neighbors, camera, controls, renderer, requestDraw, onCameraChange, button, shortcutButton, interior, interiors, startView, terrainMeshes = [], groundHeight }) {
   const view = createWalkView(THREE, requestDraw, scene), perspective = view.camera;
   const sources = interiors ?? [{ parcel: '193', navigation: interior?.navigation }];
-  const navigation = mergeInteriorNavigation(sources);
-  if (navigation && (terrainMeshes.length || groundHeight)) navigation.terrainHeight = walkTerrainSampler(THREE, terrainMeshes, groundHeight);
+  const prepareNavigation = items => {
+    const next = mergeInteriorNavigation(items);
+    if (next && (terrainMeshes.length || groundHeight)) next.terrainHeight = walkTerrainSampler(THREE, terrainMeshes, groundHeight);
+    return next;
+  };
+  let navigation = prepareNavigation(sources);
   const navigableParcels = new Set(sources.filter(item => item.navigation).map(item => item.parcel));
   const footprints = walkHouseFootprints(house, neighbors).filter(item => !navigableParcels.has(item.parcel));
-  const collision = createWalkCollision(footprints), motion = createWalkMotion(collision, navigation);
+  const collision = createWalkCollision(footprints);
+  let motion = createWalkMotion(collision, navigation);
   const panel = walkMarkup(button), canvas = renderer.domElement;
   const gyro = createWalkGyroscope(THREE, panel.querySelector('#walk-gyro'), view.look);
   canvas.tabIndex = 0; canvas.setAttribute('aria-label', 'Interaktywny model 3D');
@@ -632,7 +639,7 @@ export function setupWalk({ THREE, scene, house, neighbors, camera, controls, re
     if (changed) { perspective.position.set(...motion.getState().position); view.updateLook(); }
   }
   const input = walkInput({ canvas, panel, isActive: () => active, move, look: view.look, widen: view.widen,
-    jump, togglePosture, clearSprint: motion.clearSprint, exit: () => exit() });
+    jump, togglePosture, clearSprint: () => motion.clearSprint(), exit: () => exit() });
   function tick(now) {
     frame = null; if (!active) return;
     input.tick(Math.min(.1, Math.max(0, (now - last) / 1000))); last = now; frame = requestAnimationFrame(tick);
@@ -663,9 +670,14 @@ export function setupWalk({ THREE, scene, house, neighbors, camera, controls, re
     onCameraChange(camera); controls.update(); requestDraw();
   }
   function resize() { perspective.aspect = innerWidth / innerHeight; perspective.updateProjectionMatrix(); }
+  function setInteriors(nextSources) {
+    exit();
+    navigation = prepareNavigation(nextSources);
+    motion = createWalkMotion(collision, navigation);
+  }
   walkButtons(button, () => active, enter, exit);
   shortcutButton?.addEventListener('click', () => button.click());
-  return { enter, exit, resize, move, look: view.look, jump, camera: perspective, collision, clearInput: input.clear,
+  return { enter, exit, resize, setInteriors, move, look: view.look, jump, camera: perspective, collision, clearInput: input.clear,
     getState: () => ({ ...motion.getState(), ...view.getState(), active, position: perspective.position.toArray(),
       collisionRadiusM: collision.radius, footprintParcels: [...new Set(collision.footprints.map(item => item.parcel))] }) };
 }

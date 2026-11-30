@@ -279,3 +279,42 @@ test('entry pavers meet the driveway at grade across the entire joint and rise c
     assert(hits.length,'No view through the raised edge');
   }
 });
+
+test('changing the planted area on /191 preserves the /193 lawn layout', async () => {
+  const {createLawnDetail}=await load(await readFile(new URL('../src/model/lawn-detail.js',import.meta.url),'utf8'));
+  const square=x=>({type:'Polygon',coordinates:[[[x,0],[x+2,0],[x+2,2],[x,2],[x,0]]]});
+  const parcels={'191':square(0),'193':square(5)};
+  const empty={polygons:[],objects:[],lines:[],circles:[]};
+  const mockSite={parcels,surfaces:[],layouts:{}};
+  const tiles=(group,parcel)=>group.children.filter(m=>m.name.startsWith('lawn-tufts-'+parcel+'-'))
+    .flatMap(m=>Array.from(m.instanceMatrix.array));
+  const baseline=createLawnDetail(THREE,empty,mockSite,{},[]);
+  const updated=createLawnDetail(THREE,empty,mockSite,{},[{ring:parcels['191'].coordinates[0]}]);
+  assert.ok(tiles(baseline,'193').length>16);
+  assert.notDeepEqual(tiles(baseline,'191'),tiles(updated,'191'));
+  assert.deepEqual(tiles(baseline,'193'),tiles(updated,'193'));
+});
+
+test('the shared sand retains its cadastral /193 footprint and the narrowed /191 side', async () => {
+  const {runInNewContext}=await import('node:vm');
+  const {default:polygons}=await import('polygon-clipping');
+  const original=garden.polygons.find(p=>p.id==='item-2');
+  const landscaping={polygons:[{...original}]};
+  const clip=html.slice(html.indexOf('function clipRingHalfPlane'),html.indexOf('const woodyParcelsClean='));
+  const start=html.indexOf(" const sand=landscaping.polygons.find(p=>p.id==='item-2'");
+  const block=html.slice(start,html.indexOf('\n}\nfor(const p of cutTerrainSurfaces',start));
+  assert.ok(start>=0 && block.length);
+  runInNewContext(clip+'\n'+block,{neighbors,landscaping});
+  const sand=polygons.union(...landscaping.polygons.map(p=>[p.ring]));
+  const area=multi=>multi.reduce((sum,poly)=>sum+Math.abs(poly.reduce((total,ring)=>total+
+    ring.slice(1).reduce((a,p,i)=>a+ring[i][0]*p[1]-ring[i][1]*p[0],0)/2,0)),0);
+  const compare=(parcel,ring)=>{
+    const boundary=neighbors.parcels[parcel].coordinates;
+    const actual=polygons.intersection(sand,boundary);
+    const expected=polygons.intersection([ring],boundary);
+    assert.ok(area(expected)>0.01,parcel);
+    assert.ok(area(polygons.xor(actual,expected))<1e-6,parcel);
+  };
+  compare('193',original.ring);
+  compare('191',original.ring.map(([x,y])=>[Math.min(x,24.20),y]));
+});

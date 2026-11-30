@@ -134,6 +134,9 @@ test('one roof and lining cut serves the open DN110 vent and a separately sealed
   const layers=[...roofs,...shell];
   for(const dy of [0,offset/2,offset]){
     assert(!ray(layers,[x,y+dy,z+.28],down,.50),'one continuous hole through roof and lining');
+    const ceiling=data.levels.upperCeiling,plaster=ray(layers,[x,y+dy,ceiling-.12],[0,0,1],.25);
+    assert(plaster&&plaster.object.name.startsWith('interior-roof-lining-')&&close(plaster.point.z,ceiling,.00001),
+      'the separate bedroom ceiling below the loft remains closed');
   }
   assert.equal(ray(all,[x,y+offset/2,z-.12],[0,0,1],.25).object.name,boot.name,'shared plate closes gap between penetrations');
   for(const dx of [-.058,.058])assert.equal(ray([boot],[x+dx,y+offset,z+.28],down,.50)?.object.name,boot.name);

@@ -4437,6 +4437,7 @@ function iconLoftDeck(context,height,deck){
  const {data,box,beam,section,material,mats,floor,obstacle}=context;
  const [,front,right,back]=data.rooms.find(r=>r.id==='1.3').box;
  const left=4.25-(section.ridge-deck)/section.pitch+.015;
+ const boardBase=height+.0125; // Allow for the plasterboard lining beneath the loft floor.
  const oak=iconLongGrainOak(context.THREE,'Unfinished spruce loft boards',[192,158,116]);
  const rim=material('#886748'),[x0,y0,x1,y1]=iconLoftOpening;
  for(const [i,panel] of iconAroundOpening([left,front,right,back],iconLoftOpening).entries()){
@@ -4444,7 +4445,7 @@ function iconLoftDeck(context,height,deck){
   const [a,b,c,d]=panel,count=Math.ceil((c-a)/.19);
   for(let n=0;n<count;n++){
    const x=a+(c-a)*n/count,end=a+(c-a)*(n+1)/count;
-   box('loft-board-'+i+'-'+n,[x+.0008,b,end-.0008,d],height,deck-height,oak);
+   box('loft-board-'+i+'-'+n,[x+.0008,b,end-.0008,d],boardBase,deck-boardBase,oak);
   }
  }
  for(const [i,b] of [[x0-.035,y0-.035,x0,y1+.035],[x1,y0-.035,x1+.035,y1+.035],

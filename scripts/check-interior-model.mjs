@@ -176,6 +176,24 @@ test('main entrance and terrace slider allow crossing the external walls', () =>
   follow(motion, [[9.2, 15.9, 0], [7.5, 15.9, 0]]);
 });
 
+test('room 1.3 has plaster below the loft boards and a wooden walking surface around the hatch', () => {
+  const group = interiorScene.getObjectByName('icon-193-interior');
+  group.updateMatrixWorld(true);
+  const surfaces = group.children.filter(part => part.name.startsWith('interior-roof-lining-') || part.name.startsWith('loft-board-'));
+  const ceiling = data.levels.upperCeiling, deck = navigation.floors.find(floor => floor.id === 'loft-deck-0').z;
+  for (const [x, y] of [[3.31, 7.21], [4.71, 7.31], [4.18, 6.15], [4.18, 8.63]]) {
+    const probe = (z, direction) => new THREE.Raycaster(new THREE.Vector3(...localToWorld([x, y, z])),
+      new THREE.Vector3(0, 0, direction), 0, .30).intersectObjects(surfaces);
+    const below = probe(ceiling - .12, 1), above = probe(deck + .12, -1);
+    assert.match(below[0].object.name, /^interior-roof-lining-/);
+    assert.ok(Math.abs(below[0].point.z - ceiling) < 1e-5);
+    const underside = below.find(hit => hit.object.name.startsWith('loft-board-'));
+    assert.ok(underside && underside.point.z - ceiling > .01, 'wood clears the plaster at ' + [x, y]);
+    assert.match(above[0].object.name, /^loft-board-/);
+    assert.ok(Math.abs(above[0].point.z - deck) < 1e-5);
+  }
+});
+
 test('a visible hatch unfolds the ladder and connects the ordinary entrance to the loft and back', () => {
   const merged = mergeInteriorNavigation([{parcel:'193',navigation}]);
   const motion = createWalkMotion(createWalkCollision([]), merged);

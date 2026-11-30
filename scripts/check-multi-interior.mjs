@@ -109,6 +109,17 @@ test('walk enters either house and travels between both houses through the open 
   walk.exit();
 });
 
+test('clearing controls immediately stops sprinting after the interior changes', () => {
+  const walk = setup({ interiors });
+  walk.setInteriors(interiors);
+  walk.enter([0, 0], [0, 1]);
+  walk.move(1, 0, .1, true);
+  assert.equal(walk.getState().sprinting, true);
+  walk.clearInput();
+  assert.equal(walk.getState().sprinting, false);
+  walk.exit();
+});
+
 test('default walking view returns to its configured position and heading after visiting another house', () => {
   const startView = { position: [-1, 2, 0], target: [-3, 4, 0] };
   const walk = setup({ interiors, startView });
