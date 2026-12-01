@@ -329,7 +329,7 @@ test('MUST battery, distribution board and three-phase charger clear equipment, 
   }
   const doorEdge=data.walls.find(wall=>wall.id==='garage-back').a[1]-.13;
   assert(doorEdge-vehicle.max.y>.95);
-  assert(garage.workbench.footprint[1]-vehicle.max.y>.55);
+  assert(garage.workbench.footprint[0]>garage.parkingBays[1][2]);
   const obstructions=[['battery',battery],['board',board],['EV charger',charger],['parked car',vehicle],
     ...leadSegments.map(segment=>['charging lead',segment]),['workbench',garageBox(garage.workbench.footprint,garage.workbench.upperCabinetTop)],
     ...garage.parkingBays.map((bay,i)=>['parking bay '+(i+1),garageBox(bay,car.height)])];

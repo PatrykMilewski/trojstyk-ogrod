@@ -580,7 +580,9 @@ test('eight Ethernet home runs connect physical rack ports to six rooms, the roo
  const backing=hits.find(h=>h.object.parent.name!=='rj45-garaz');
  assert(backing&&Math.abs(backing.distance-.60)<.004,'socket contacts finished garage wall');
  assert(wall.doors.every(([lo,hi])=>point.x+.04<wall.a[0]+lo||point.x-.04>wall.a[0]+hi));
- assert(point.x-.04>data.garageFitout.workbench.footprint[2]);
+ const [benchLeft,benchFront,benchRight,benchBack]=data.garageFitout.workbench.footprint;
+ assert(point.x+.04<benchLeft||point.x-.04>benchRight||point.y-.60>benchBack||point.y<benchFront,
+  'Workbench clears the garage data socket and its approach');
  for(const item of data.furniture.filter(f=>f.room==='0.1')){
   assert(point.x+.04<item.box[0]||point.x-.04>item.box[2]||point.z+.04<item.elevation||
    point.z-.04>item.elevation+item.height||point.y-item.box[3]>.60,'access clear of '+item.id);

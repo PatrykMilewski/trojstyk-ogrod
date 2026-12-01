@@ -39,7 +39,7 @@ test('published interior dimensions match source', { skip: sourceOnly }, () => {
   assert.deepEqual(JSON.parse(embedded[1]), data, 'Interior dimensions must match published runtime');
 });
 const interiorScene = new THREE.Scene();
-const { navigation, localToWorld, atticHatch } = addIconInterior({ THREE, scene: interiorScene, house, data });
+const { navigation, localToWorld } = addIconInterior({ THREE, scene: interiorScene, house, data });
 test('finished air valves sit against real room surfaces with a clear face and no exposed ductwork',()=>{
   const group=interiorScene.getObjectByName('icon-193-interior');
   group.updateMatrixWorld(true);
@@ -176,52 +176,49 @@ test('main entrance and terrace slider allow crossing the external walls', () =>
   follow(motion, [[9.2, 15.9, 0], [7.5, 15.9, 0]]);
 });
 
-test('room 1.3 has plaster below the loft boards and a wooden walking surface around the hatch', () => {
+test('room 1.3 opens to its pitched roof with a wall-mounted supply valve and an open rope weave', () => {
   const group = interiorScene.getObjectByName('icon-193-interior');
   group.updateMatrixWorld(true);
-  const surfaces = group.children.filter(part => part.name.startsWith('interior-roof-lining-') || part.name.startsWith('loft-board-'));
-  const ceiling = data.levels.upperCeiling, deck = navigation.floors.find(floor => floor.id === 'loft-deck-0').z;
-  for (const [x, y] of [[3.31, 7.21], [4.71, 7.31], [4.18, 6.15], [4.18, 8.63]]) {
-    const probe = (z, direction) => new THREE.Raycaster(new THREE.Vector3(...localToWorld([x, y, z])),
-      new THREE.Vector3(0, 0, direction), 0, .30).intersectObjects(surfaces);
-    const below = probe(ceiling - .12, 1), above = probe(deck + .12, -1);
-    assert.match(below[0].object.name, /^interior-roof-lining-/);
-    assert.ok(Math.abs(below[0].point.z - ceiling) < 1e-5);
-    const underside = below.find(hit => hit.object.name.startsWith('loft-board-'));
-    assert.ok(underside && underside.point.z - ceiling > .01, 'wood clears the plaster at ' + [x, y]);
-    assert.match(above[0].object.name, /^loft-board-/);
-    assert.ok(Math.abs(above[0].point.z - deck) < 1e-5);
+  const object = name => group.getObjectByName(name);
+  for (const name of ['loft-hatch-leaf', 'loft-folding-stair', 'loft-board-0-0']) assert.equal(object(name), undefined);
+  const lining = group.children.filter(part => part.name.startsWith('interior-roof-lining-'));
+  for (const [x, y, expected] of [[3.31,7.21,6.79],[4.18,6.15,7.66],[4.25,8.63,7.73]]) {
+    const ray = new THREE.Raycaster(new THREE.Vector3(...localToWorld([x,y,3.22])), new THREE.Vector3(0,0,1));
+    assert.ok(Math.abs(ray.intersectObjects(lining)[0].point.z-expected) < 1e-5);
   }
+  const valve = object('hrv-pokoj-2-valve');
+  assert.ok(new THREE.Vector3(0,1,0).applyQuaternion(valve.quaternion).y > .999);
+  const woven = object('play-net-woven-bed');
+  assert.ok(woven.isInstancedMesh && woven.count > 100);
+  const hits = [];
+  for (let i=0;i<60;i++) {
+    const ray = new THREE.Raycaster(new THREE.Vector3(...localToWorld([4.1+i*.002,7.61,4.90])), new THREE.Vector3(0,0,1));
+    hits.push(ray.intersectObject(woven).length > 0);
+  }
+  assert.ok(hits.includes(true) && hits.includes(false), 'both rope and air are visible from below');
+  for (const side of ['side','end']) assert.ok(object('play-net-guard-'+side).isInstancedMesh);
+  const support=object('play-net-corner-suspension'),length=support.geometry.parameters.height;
+  assert.ok(Math.abs(support.position.z+length/2-navigation.ceilingHeight(localToWorld([3.60,8.06])))<1e-6);
+  assert.ok(Math.abs(object('play-ladder-wall-plate-0').position.y-.011/2-5.78)<1e-6);
+  assert.ok(Math.abs(object('play-ladder-rung-9').position.z-5.35)<1e-6);
 });
 
-test('a visible hatch unfolds the ladder and connects the ordinary entrance to the loft and back', () => {
+test('the fixed ladder leads from the ordinary entrance onto the play net and back', () => {
   const merged = mergeInteriorNavigation([{parcel:'193',navigation}]);
   const motion = createWalkMotion(createWalkCollision([]), merged);
   motion.reset(navigation.entry);
   follow(motion, stairs);
-  follow(motion, [[5.6,8.6],[5.6,7.39],[3.58,7.39],[3.58,6.25]],3.2);
-  const look = (eye,target) => {
-    const camera=new THREE.PerspectiveCamera(54,1,.025,80);
-    camera.up.set(0,0,1);camera.position.set(...localToWorld(eye));
-    camera.lookAt(new THREE.Vector3(...localToWorld(target)));
-    return camera;
-  };
-  const under=look([3.58,6.25,4.90],[4.25,7.20,5.86]),center=new THREE.Vector2();
-  const walker=()=>({...motion.getState(),active:true});
-  assert.equal(atticHatch.getState().open,false);
-  assert(atticHatch.toggleAt(center,under,walker()),'click visible closed leaf from room');
-  atticHatch.update(0);atticHatch.update(950);
-  assert(atticHatch.getState().open);
-  follow(motion,[[4.25,6.22],[4.25,6.35]],3.2);
-  follow(motion,[[4.25,7.15,4.57],[4.25,7.95,5.94],[4.25,8.25,5.94],[4.24,9.20,5.94]]);
-  const opening=look([4.25,8.25,7.50],[4.25,7.86,5.78]);
-  assert(atticHatch.toggleAt(center,opening,walker()),'ladder can be picked from the loft');
-  assert(atticHatch.getState().target,'occupied loft keeps its exit open');
-  follow(motion,[[4.25,8.25,5.94],[4.25,7.95,5.94],[4.25,7.15,4.57],[4.25,6.35,3.2],[4.25,6.21,3.2],[3.58,6.25,3.2]]);
-  const toe=look([3.58,6.25,4.90],[4.25,7.56,5.27]);
-  assert(atticHatch.toggleAt(center,toe,walker()),'close from the room');
-  atticHatch.update(1000);atticHatch.update(1950);
-  assert.equal(atticHatch.getState().progress,0);
-  follow(motion,[[4.25,6.22],[4.25,7.5],[3.58,7.39],[5.6,7.39],[5.6,8.6],[8.7,8.6]],3.2);
+  const approach = [[5.6,8.6],[5.6,7.39],[3.3,7.39],[2.80,6.77],[2.80,6.22],[2.82,6.22]];
+  follow(motion,approach,3.2);
+  const climb = [[3.21,6.22,4.275],[3.60,6.22,5.35],[4.05,6.22,5.35],[4.05,7.50,5.35]];
+  follow(motion,climb);
+  const target=localToWorld([4.05,8.35]),start=motion.getState().position;
+  motion.move(1,0,.4,Math.atan2(target[0]-start[0],target[1]-start[1]));
+  const stopped=motion.getState(),edge=localToWorld([4.05,8.06]);
+  assert.ok(Math.hypot(stopped.position[0]-edge[0],stopped.position[1]-edge[1])>=.28);
+  assert.equal(stopped.floorHeightM,5.35);
+  follow(motion,[...climb].reverse());
+  follow(motion,[...approach].reverse(),3.2);
+  follow(motion,[[8.7,8.6]],3.2);
   follow(motion,[...stairs].reverse());
 });

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "modelVersion": "2026-11-30.10",
+  "modelVersion": "2026-12-01.2",
   "title": "Stały rejestr wymiarów — trzy domy i trójstyk",
   "units": {
     "length": "m",
@@ -1816,7 +1816,7 @@
     "proceduralCodeSha256": "880727be390962cca24ebeaa149bfdf7f44093d5fdf9ce3f96cfbb7854f2c3b0",
     "scope": "Hash danych obejmuje granice, powierzchnie, wszystkie siatki domów i ustawienie wyposażenia. Hash kodu obejmuje proceduralne wyposażenie, rośliny, ludzi i psy; jest celowo czuły także na inne zmiany tego kodu.",
     "planSha256": "023cc029dfa558a1ff298b470b67631b43a06a9b0dd0e93c8c06c93dc1d53350",
-    "runtimeSha256": "83a268eadfba580205788eb30c97dba4aeab090a2d22fe363f21beb3194bbcd5"
+    "runtimeSha256": "00390cccca07f6c90b6685857a9f7e4d18d9ef0749dd59b0a83722728325e084"
   },
   "revisionNotes": [
     "Domy /190 i /191 odbito względem rzeczywistego modelu 2026-11-16.2, bez zmiany skali.",
@@ -1921,7 +1921,10 @@
     "Na /193 zachowano źródłowy obrys piasku i rozmieszczenie kępek trawy. Na /191 dodano furtkę w żywopłocie, podest przy wejściu do sauny oraz taras z trawertynu i pergolę przy Stodole.",
     "Przywrócono drewnianą okładzinę obu filarów przy przeszkleniu ogrodowym /193 nad cokołem 0,30 m.",
     "Na /191 można wybrać Stodołę Icon lub jedną z dwóch wersji Domu w felicjach 4 (G2), me122419a0b30c. Wymiary i odsunięcia ścian dla aktualnych domów zawiera parcel191Designs. Wspólny ogród w modelu 3D ma odrębny wariant po stronie /191.",
-    "Połączono warianty /191 i zagospodarowanie strefy wspólnej z wersją /193. W garażu /193 stoją dwa Volvo V60, a pokój 1.3 ma osobne warstwy sufitu i podłogi strychu."
+    "Połączono warianty /191 i zagospodarowanie strefy wspólnej z wersją /193. W garażu /193 stoją dwa Volvo V60, a pokój 1.3 ma osobne warstwy sufitu i podłogi strychu.",
+    "Dom /193: pokój 1.3 otwarto pod kalenicę i dodano siatkę z drabinką. Warsztat przeniesiono na lewą ścianę garażu, patrząc od wjazdu.",
+    "Dom /193: domyślny spacer rozpoczyna się w salonie. Brama garażowa ma ocieplone segmenty 60 mm.",
+    "Dom /193: wybrano WIŚNIOWSKI UniTherm 60 mm z prowadzeniem Sj i napędem MOTO. Widok bramy z podjazdu: #brama-garazowa."
   ],
   "contextParcels": [
     {
@@ -3687,7 +3690,7 @@
   },
   "interior": {
     "dataFile": "interior-data.json",
-    "dataSha256": "9202d6cabd310ba16f0ec7f98cf14251ef9dbd24ad40294919bd591d1ef57f31",
+    "dataSha256": "e14b3e4705b81499db3561d9bb1257e91699193c268cf5004b3793fe77219df1",
     "source": "https://projektstodola.pl/produkt/projekt-stodola-icon/",
     "floorHeightsM": [
       0,

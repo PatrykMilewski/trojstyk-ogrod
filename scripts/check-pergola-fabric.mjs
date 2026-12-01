@@ -270,7 +270,7 @@ test('each visible house picks its own canopy and all three animate on the same 
   const {createPergolaFabric191} = await load(await read('../src/model/stodola-191.js'));
   const {createPergolaFabric191Stodola2} = await load(await read('../src/model/stodola2-191.js'));
   const scene = new THREE.Scene(), button = {}, renderer = {shadowMap: {}};
-  const interior = {group: new THREE.Group(), atticHatch: {update: () => false}};
+  const interior = {group: new THREE.Group()};
   const interior191Stodola = {group: new THREE.Group()}, interior191Stodola2 = {group: new THREE.Group()};
   const houses = [interior, interior191Stodola, interior191Stodola2];
   for (const neighbor of houses.slice(1)) neighbor.group.position.x = 40;

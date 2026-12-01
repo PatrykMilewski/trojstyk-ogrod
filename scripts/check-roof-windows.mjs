@@ -114,13 +114,12 @@ test('finished attic slopes, collar height and eight skylight reveals follow the
   const own=openings.filter(o=>o.parcel==='193');
   const interior=addIconInterior({THREE,scene:new THREE.Scene(),house,data,cutRoof:(g,m)=>cutRoofGeometry(THREE,g,own,m)});
   interior.group.updateMatrixWorld(true);
-  const lining=[...interior.group.children.filter(m=>m.name.startsWith('interior-roof-lining-')),
-    interior.group.getObjectByName('loft-hatch-leaf')];
+  const lining=interior.group.children.filter(m=>m.name.startsWith('interior-roof-lining-'));
   const close=(a,b)=>assert(Math.abs(a-b)<1e-4,`${a} versus ${b}`);
-  assert.deepEqual(data.atticSection.flatCeilingRoomIds,['1.2','1.3','1.5','1.6','1.7']);
+  assert.deepEqual(data.atticSection.flatCeilingRoomIds,['1.2','1.5','1.6','1.7']);
   const samples=[
     ['front bedroom 1.1',4.25,2.03,7.73],['family bathroom 1.2',4,4.55,5.86],
-    ['child bedroom 1.3',3.9,7.5,5.86],['entry corridor 1.4',5.5,4.8,5.82],
+    ['child bedroom 1.3',3.9,7.5,7.38],['entry corridor 1.4',5.5,4.8,5.82],
     ['corridor beside the sloped roof',6.15,3.76,5.82],['inside corridor mouth',5.5,7.95,5.82],
     ['open side of corridor mouth',5.5,7.97,7.24],['beside gallery glass',5.5,10.20,6.48],
     ['mezzanine 1.4',7.5,8.6,7.59],['laundry 1.5',7.25,7.2,5.86],

@@ -19,7 +19,7 @@ export function addIconInterior(options) {
  iconLivingWallSconce(context);
  iconLivingMediaAccessories(context);
  iconInteriorLightingAndRoof(context);
- const atticHatch=iconLoftAccess(context);
+ iconBedroomPlayNet(context);
  iconMoodEntryBathFinishes(context);
  iconVentilationTerminals(context);
  iconFramedArt(context);
@@ -33,7 +33,7 @@ export function addIconInterior(options) {
  const sitePower=iconSitePowerEquipment(context,driveGate);
  const updateHallDoors=iconHallDoorMotion(context);
  const {group,navigation,data,world} = context;
- return {group,navigation,rooms:data.rooms,metadata:data.metadata,localToWorld:world,updateHallDoors,atticHatch,projector,appliances,officeWindow,exteriorLights,sitePower,driveGate,intercom,robotCabinet,garageDoor};
+ return {group,navigation,rooms:data.rooms,metadata:data.metadata,localToWorld:world,updateHallDoors,projector,appliances,officeWindow,exteriorLights,sitePower,driveGate,intercom,robotCabinet,garageDoor};
 }
 
 const iconInteriorContains = (p,r)=>{let yes=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const a=r[i],b=r[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])yes=!yes;}return yes;};
@@ -59,7 +59,7 @@ function iconVentilationTerminals({THREE,data,mesh,material,ceilingAt}) {
   ['bawialnia','0.8','supply',13.12,5.64],
   ['gabinet','0.9','supply',12.78,10.73],
   ['pokoj-1','1.1','supply',4.19,wallFace('u-room1',-1),5.55,south],
-  ['pokoj-2','1.3','supply',3.23,8.35],
+  ['pokoj-2','1.3','supply',4.26,wallFace('u-bath-room2',1),6.55,north],
   ['sypialnia','1.8','supply',11.27,wallFace('u-suite-front',1),5.55,north],
   ['spizarnia','0.2','extract',1.40,7.61],
   ['techniczne','0.3','extract',4.64,7.16],
@@ -90,7 +90,7 @@ function iconAtticSection(data) {
  const ridge=data.levels.upper+kneeClearHeightM+(span-eaveToFinishedWallFaceM)*pitch;
  const roof=(x,y)=>ridge-pitch*Math.min(x<=8.500001?Math.abs(x-span):Infinity,
   x>=span-.000001&&y>=4.209999&&y<=12.710001?Math.abs(y-8.46):Infinity);
- const closedRooms=data.atticSection?.flatCeilingRoomIds??['1.2','1.3','1.5','1.6','1.7'];
+ const closedRooms=data.atticSection?.flatCeilingRoomIds??['1.2','1.5','1.6','1.7'];
  const closed=data.rooms.filter(room=>closedRooms.includes(room.id)).flatMap(room=>{
   if(!room.outline)return [room.box];
   const xs=[...new Set(room.outline.map(([x])=>x))].sort((a,b)=>a-b);
@@ -213,9 +213,8 @@ function iconInteriorSetup({THREE,scene,house,data,cutRoof=geometry=>geometry}) 
    const points=o.poly||[[o.start,o.bottom],[o.end,o.bottom],[o.end,o.top],[o.start,o.top]],recess=o.recess||0,to3=p=>[a[0]+ux*p[0]-nx*recess,a[1]+uy*p[0]-ny*recess,p[1]];
    if(recess>thickness/2)iconInteriorWindowReveal({THREE,mesh,material:id==='garden-gable'?mats.charredBoards:mats.wall,id:id+'-reveal-'+i,points:o.wallPoly||points,to3,normal:[nx,ny],depth:recess-thickness/2});
    if(o.casement)continue;
-   if(!o.flush)for(let j=0;j<points.length;j++){
+   if(!o.flush&&id!=='facade-garage')for(let j=0;j<points.length;j++){
     const p=points[j],q=points[(j+1)%points.length];
-    if(id==='facade-garage'&&p[1]===z0&&q[1]===z0)continue;
     beam(id+'-opening-'+i+'-frame-'+j,to3(p),to3(q),.025,glazingFrame);
    }
    if(o.glass){
@@ -815,7 +814,7 @@ function iconGarageRails(context,track,opening,travel,frontY){
  const steel=material('#a8afaf',{metalness:.64,roughness:.36}),length=travel+top+.09;
  const stations=[0,...Array.from({length:21},(_,i)=>track.top+(track.bendEnd-track.top)*i/20),length];
  for(const side of [-1,1]){
-  const x=(side<0?start:end)+side*.059,points=[],indices=[];
+  const x=(side<0?start:end)+side*.059,mountX=x+side*.039,points=[],indices=[];
   // Folded C-channel, with its open side facing the roller stems.
   const section=[[-.027,-.016],[-.027,-.034],[.026,-.034],[.026,.034],[-.027,.034],[-.027,.016]];
   for(const [i,s] of stations.entries()){
@@ -831,47 +830,115 @@ function iconGarageRails(context,track,opening,travel,frontY){
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
   g.setIndex(indices);g.computeVertexNormals();mesh(g,steel,'garage-door-guide-'+side);
   for(const z of [.35,1.30,top-.12]){
-   box('garage-door-jamb-bracket',[x-.025,frontY,x+.025,track.at(0).y+.015],z,.026,steel);
+   box('garage-door-jamb-bracket',[mountX-.014,frontY,mountX+.014,track.at(0).y+.015],z,.026,steel);
   }
   const railEnd=track.at(length);
+  box('garage-door-sj-reinforcement',[x-.014,frontY,x+.014,railEnd.y],railEnd.z+.040,.026,steel);
   for(const y of [railEnd.y-1.33,railEnd.y-.095]){
    const ceiling=data.levels.groundCeiling;
    box('garage-door-ceiling-anchor',[x-.065,y-.062,x+.065,y+.062],ceiling-.012,.012,steel);
-   box('garage-door-track-hanger',[x-.014,y-.016,x+.014,y+.016],railEnd.z+.026,ceiling-railEnd.z-.026,steel);
-   beam('garage-door-track-brace',[x,y-.115,railEnd.z+.018],[x,y,ceiling-.023],.009,steel);
+   box('garage-door-track-hanger',[mountX-.014,y-.016,mountX+.014,y+.016],railEnd.z+.026,ceiling-railEnd.z-.026,steel);
+   beam('garage-door-track-brace',[mountX,y-.115,railEnd.z+.018],[mountX,y,ceiling-.023],.009,steel);
   }
  }
  return steel;
 }
 
-function iconGaragePanel(context,opening,index,height,{steel,finish,inner},last){
+const iconGaragePanelThickness=.060,iconGarageHingeOffset=.008,iconGarageBottomOverhang=.032;
+
+function iconGarageFinishedOpening(facade){
+ const door=facade.openings[0],floorFinish=.008;
+ return {...door,bottom:door.bottom+floorFinish,top:door.top+floorFinish};
+}
+
+function iconGarageTorsion({THREE,box,beam,mesh,mats},opening,frontY,steel){
+ const center=(opening.start+opening.end)/2,y=frontY+.062,z=opening.top+.266;
+ const left=opening.start-.078,right=opening.end+.078;
+ beam('garage-door-torsion-shaft',[left,y,z],[right,y,z],.014,steel);
+ for(const x of [left,center,right]){
+  box('garage-door-shaft-bearing',[x-.009,frontY,x+.009,y+.023],z-.033,.066,steel);
+ }
+ for(const side of [-1,1]){
+  const x=side<0?left:right;
+  beam('garage-door-cable-drum',[x-side*.012,y,z],[x-side*.054,y,z],.047,mats.metal);
+  const helix=new THREE.Curve();
+  helix.getPoint=(t,out=new THREE.Vector3())=>{
+   const turn=t*48*Math.PI;
+   return out.set(center+side*(.032+t*.49),y+.031*Math.cos(turn),z+side*.031*Math.sin(turn));
+  };
+  mesh(new THREE.TubeGeometry(helix,24*10,.007,6,false),mats.metal,'garage-door-torsion-spring');
+  for(const u of [.029,.526]){
+   const endX=center+side*u;
+   beam('garage-door-spring-cone',[endX-.012,y,z],[endX+.012,y,z],.035,steel);
+  }
+ }
+}
+
+function iconGarageMoto({THREE,box,mesh,mats,data},opening,frontY,steel){
+ const x=(opening.start+opening.end)/2,railZ=opening.top+.386,railEnd=frontY+3.50;
+ const hardware=mats.metal;
+ box('garage-door-moto-rail',[x-.018,frontY,x+.018,railEnd],railZ,.029,steel);
+ box('garage-door-moto-header-bracket',[x-.045,frontY,x+.045,frontY+.015],railZ-.012,.048,steel);
+ const caseY=railEnd+.095,caseZ=railZ-.107,shape=new THREE.Shape();
+ for(const [u,v,a] of [[.078,.102,0],[-.078,.102,.5],[-.078,-.102,1],[.078,-.102,1.5]]){
+  shape.absarc(u,v,.034,a*Math.PI,(a+.5)*Math.PI,false);
+ }
+ shape.closePath();
+ const head=mesh(new THREE.ExtrudeGeometry(shape,{depth:.087,bevelSize:.012,bevelThickness:.012,bevelSegments:3,curveSegments:5}),hardware,'garage-door-moto-head');
+ head.position.set(x,caseY,caseZ);
+ box('garage-door-moto-light',[x-.073,caseY-.108,x+.073,caseY-.084],caseZ-.014,.004,mats.white);
+ for(const dx of [-.085,.085]){
+  box('garage-door-moto-hanger',[x+dx-.008,caseY-.018,x+dx+.008,caseY+.018],caseZ+.085,data.levels.groundCeiling-caseZ-.085,steel);
+ }
+ const carriage=box('garage-door-moto-carriage',[x-.024,0,x+.024,.086],railZ-.020,.021,hardware);
+ const length=.53,arm=mesh(new THREE.BoxGeometry(.022,.014,length),steel,'garage-door-moto-arm');
+ return tip=>{
+  const rise=railZ-.012-tip.z,run=Math.sqrt(length*length-rise*rise);
+  carriage.position.y=tip.y+run;
+  arm.position.set(x,tip.y+run/2,tip.z+rise/2);
+  arm.rotation.x=-Math.atan2(run,rise);
+ };
+}
+
+function iconGaragePanel(context,opening,index,height,{steel,finish,inner,rubber},last){
  const {THREE,group,mesh,obstacle,navigation,world}=context,{start,end}=opening,width=end-start;
  const panel=new THREE.Group();panel.name='garage-door-section-'+index;group.add(panel);
+ const innerFace=-iconGarageHingeOffset,outerFace=innerFace-iconGaragePanelThickness;
+ const centerY=(innerFace+outerFace)/2,overhang=index===0?iconGarageBottomOverhang:0;
+ const bottom=-height/2-overhang,bodyBottom=bottom+(index===0?.014:.002),bodyTop=height/2-(last?0:.002);
  function part(name,geometry,finish,x,y,z){
   const m=mesh(geometry,finish,name);panel.add(m);m.position.set(x,y,z);return m;
  }
- part('garage-door-insulated-panel',new THREE.BoxGeometry(width+.012,.046,height-.004),
-  [steel,steel,inner,finish,finish,finish],0,0,0);
- part('garage-door-bottom-seal',new THREE.BoxGeometry(width+.008,.038,.012),context.mats.dark,0,0,-height/2+.003);
+ part('garage-door-insulated-panel',new THREE.BoxGeometry(width+.012,iconGaragePanelThickness,bodyTop-bodyBottom),
+  [steel,steel,inner,finish,steel,steel],0,centerY,(bodyBottom+bodyTop)/2);
+ if(index===0){
+  part('garage-door-bottom-seal',new THREE.BoxGeometry(width+.010,.049,.014),rubber,0,centerY,bottom+.007);
+ }else{
+  part('garage-door-joint-seal',new THREE.BoxGeometry(width+.010,.054,.004),rubber,0,centerY,-height/2);
+ }
  for(const side of [-1,1]){
   const x=side*(width/2+.059);
   for(const z of last?[-height/2,height/2]:[-height/2]){
    part('garage-door-roller',new THREE.CylinderGeometry(.022,.022,.030,16),context.mats.dark,x,0,z).rotation.z=Math.PI/2;
    part('garage-door-roller-axle',new THREE.CylinderGeometry(.007,.007,.085,8),steel,x-side*.035,0,z).rotation.z=Math.PI/2;
+   part('garage-door-axle-bracket',new THREE.BoxGeometry(.032,.014,.032),steel,side*(width/2-.014),-.001,z);
   }
  }
  for(const x of [-width*.43,0,width*.43]){
-  part('garage-door-hinge-plate',new THREE.BoxGeometry(.050,.007,.071),steel,x,.026,-height/2+.041);
-  part('garage-door-hinge-barrel',new THREE.CylinderGeometry(.008,.008,.062,10),steel,x,.031,-height/2+.006).rotation.z=Math.PI/2;
+  if(index>0){
+   part('garage-door-hinge-plate',new THREE.BoxGeometry(.050,.006,.040),steel,x,innerFace+.003,-height/2+.020);
+   part('garage-door-hinge-barrel',new THREE.CylinderGeometry(.008,.008,.062,12),steel,x,0,-height/2).rotation.z=Math.PI/2;
+  }
+  if(!last)part('garage-door-hinge-plate',new THREE.BoxGeometry(.050,.006,.040),steel,x,innerFace+.003,height/2-.020);
  }
  obstacle(panel.name,[start,0,end,.001],0,height);
  const barrier=navigation.obstacles.at(-1);barrier.dynamicHeight=true;
  function pose(a,b){
-  const angle=Math.atan2(b.y-a.y,b.z-a.z);
+  const angle=Math.atan2(b.y-a.y,b.z-a.z),cos=Math.cos(angle),sin=Math.sin(angle);
   panel.position.set((start+end)/2,(a.y+b.y)/2,(a.z+b.z)/2);panel.rotation.x=-angle;
-  const dy=.025*Math.cos(angle),dz=.025*Math.sin(angle);
-  barrier.minZ=a.z-dz;barrier.maxZ=b.z+dz;
-  const ring=[[start,a.y-dy],[end,a.y-dy],[end,b.y+dy],[start,b.y+dy]];
+  const front=a.y-overhang*sin+outerFace*cos,back=b.y+iconGarageHingeOffset*cos;
+  barrier.minZ=a.z-overhang*cos-iconGarageHingeOffset*sin;barrier.maxZ=b.z-outerFace*sin;
+  const ring=[[start-.006,front],[end+.006,front],[end+.006,back],[start-.006,back]];
   for(const [i,p] of ring.entries()){
    const [x,y]=world(p);barrier.ring[i][0]=x;barrier.ring[i][1]=y;
   }
@@ -881,18 +948,25 @@ function iconGaragePanel(context,opening,index,height,{steel,finish,inner},last)
 
 function iconSectionalGarageDoor(context){
  const {THREE,data,group,box,mats}=context,facade=data.facades.find(f=>f.id==='facade-garage');
- const opening=facade.openings[0],frontY=facade.a[1]+iconGroundFacadeDepth(facade);
- const track=iconGarageTrackPath(frontY+.075,opening.top,.30),travel=track.bendEnd+.085;
- const sealFace=track.at(0).y-.023,rubber=context.material('#292c29',{name:'Garage perimeter rubber seal',roughness:.89});
- for(const x of [opening.start,opening.end]){
-  box('garage-door-jamb-seal',[x-.006,frontY-.001,x+.006,sealFace+.001],opening.bottom,opening.top-opening.bottom,rubber);
+ const opening=iconGarageFinishedOpening(facade),frontY=facade.a[1]+iconGroundFacadeDepth(facade);
+ const sealFace=frontY+.052,leafTop=opening.top+.014;
+ const track=iconGarageTrackPath(sealFace+iconGaragePanelThickness+iconGarageHingeOffset,leafTop,.28);
+ const firstAxle=opening.bottom+iconGarageBottomOverhang,travel=track.bendEnd+.085-firstAxle;
+ const rubber=context.material('#292c29',{name:'Garage perimeter rubber seal',roughness:.89});
+ for(const side of [-1,1]){
+  const x=side<0?opening.start:opening.end,edge=x-side*.020,flange=x+side*.028;
+  const rect=[Math.min(edge,flange),frontY,Math.max(edge,flange),sealFace+.001];
+  box('garage-door-jamb-seal',rect,opening.bottom,opening.top-opening.bottom,rubber);
+  context.obstacle('garage-door-jamb-seal-'+side,rect,opening.bottom,opening.top);
  }
- box('garage-door-header-seal',[opening.start-.006,frontY-.001,opening.end+.006,sealFace+.001],opening.top-.008,.014,rubber);
+ box('garage-door-header-seal',[opening.start-.028,frontY,opening.end+.028,sealFace+.001],opening.top,.014,rubber);
  const steel=iconGarageRails(context,track,opening,travel,frontY);
- const count=6,pitch=opening.top/count,x=opening.start-.17;
- const finish=context.material('#363e3b',{name:'Garage door graphite coating',roughness:.55,metalness:.35});
- const inner=context.material('#cbcfc9',{name:'Garage door interior coating',roughness:.67,metalness:.22});
- const sections=Array.from({length:count},(_,i)=>iconGaragePanel(context,opening,i,pitch,{steel,finish,inner},i===count-1));
+ iconGarageTorsion(context,opening,frontY,steel);
+ const poseMoto=iconGarageMoto(context,opening,frontY,steel);
+ const count=6,pitch=(leafTop-firstAxle)/count,x=opening.start-.17;
+ const finish=context.material('#383e42',{name:'UniTherm RAL 7016 graphite coating',roughness:.53,metalness:.34});
+ const inner=context.material('#d7d5cb',{name:'INNOVO RAL 9002 inner face',roughness:.64,metalness:.21});
+ const sections=Array.from({length:count},(_,i)=>iconGaragePanel(context,opening,i,pitch,{steel,finish,inner,rubber},i===count-1));
  const roots=sections.map(section=>section.panel);
  for(const [side,y] of [['outside',facade.a[1]-.019],['inside',frontY+.019]]){
   const plate=box('garage-door-switch-'+side,[x-.054,y-.018,x+.054,y+.018],1.10,.14,steel);
@@ -902,10 +976,11 @@ function iconSectionalGarageDoor(context){
  const pick=iconVisiblePick(context,roots),eye=new THREE.Vector3();
  let distance=0,origin=0,goal=0,since=0,moving=false;
  function pose(value){
-  distance=value;let s=value;
+  distance=value;let s=firstAxle+value;
   for(const section of sections){
    const next=track.next(s,pitch);section.pose(track.at(s),track.at(next));s=next;
   }
+  poseMoto(track.at(s));
  }
  function update(now,camera){
   if(!moving)return false;
@@ -913,7 +988,7 @@ function iconSectionalGarageDoor(context){
   const value=step===span?goal:origin+Math.sign(goal-origin)*step;
   if(goal===0&&camera?.isPerspectiveCamera){
    group.worldToLocal(camera.getWorldPosition(eye));
-   if(eye.z>=opening.bottom&&eye.z<data.levels.groundCeiling&&Math.abs(eye.y-track.at(0).y)<.32&&eye.x>opening.start-.26&&eye.x<opening.end+.26&&track.at(value).z<eye.z+.16){
+   if(eye.z>=opening.bottom&&eye.z<data.levels.groundCeiling&&Math.abs(eye.y-track.at(0).y)<.32&&eye.x>opening.start-.26&&eye.x<opening.end+.26&&track.at(firstAxle+value).z<eye.z+.16){
     origin=distance;goal=travel;since=now;return true;
    }
   }
@@ -924,13 +999,13 @@ function iconSectionalGarageDoor(context){
   origin=distance;goal=goal===0?travel:0;since=performance.now();moving=true;return true;
  }
  pose(0);
- return {toggleAt,update,get openFraction(){return distance/travel;}};
+ return {model:'WIŚNIOWSKI UniTherm',guide:'Sj',operator:'MOTO io',source:'https://www.wisniowski.pl/api/download/2173#page=9',toggleAt,update,get openFraction(){return distance/travel;}};
 }
 
 function iconInteriorFacades(context) {
  const {data, wall, box, obstacle, mats, beam, opening, section} = context;
  for(const facade of data.facades){
-  let openings=facade.openings;
+  let openings=facade.id==='facade-garage'?[{...iconGarageFinishedOpening(facade),bottom:0}]:facade.openings;
   const o=facade.id==='facade-garden'&&openings.find(o=>o.glass&&o.panels===3);
   if(o){
    const slidingPanel=1,width=(o.end-o.start)/o.panels,jambGap=.003;
@@ -4427,125 +4502,93 @@ function iconSplitRoofPolygon(polygon,axis,limit) {
  return [below,above];
 }
 
-const iconLoftOpening=[3.85,6.53,4.65,7.95];
-
-function iconAroundOpening([left,front,right,back],[x0,y0,x1,y1]){
- return [[left,front,x0,back],[x1,front,right,back],[x0,front,x1,y0],[x0,y1,x1,back]];
-}
-
-function iconLoftDeck(context,height,deck){
- const {data,box,beam,section,material,mats,floor,obstacle}=context;
- const [,front,right,back]=data.rooms.find(r=>r.id==='1.3').box;
- const left=4.25-(section.ridge-deck)/section.pitch+.015;
- const boardBase=height+.0125; // Allow for the plasterboard lining beneath the loft floor.
- const oak=iconLongGrainOak(context.THREE,'Unfinished spruce loft boards',[192,158,116]);
- const rim=material('#886748'),[x0,y0,x1,y1]=iconLoftOpening;
- for(const [i,panel] of iconAroundOpening([left,front,right,back],iconLoftOpening).entries()){
-  floor('loft-deck-'+i,panel,deck);
-  const [a,b,c,d]=panel,count=Math.ceil((c-a)/.19);
-  for(let n=0;n<count;n++){
-   const x=a+(c-a)*n/count,end=a+(c-a)*(n+1)/count;
-   box('loft-board-'+i+'-'+n,[x+.0008,b,end-.0008,d],boardBase,deck-boardBase,oak);
+function iconPlayNetWeave({THREE,group},name,width,depth,point,radius,material) {
+ const strands=[];
+ const count=Math.ceil((width+depth)/.075),spacing=(width+depth)/count;
+ for(let row=1;row<count;row++){
+  const intercept=row*spacing,from=Math.max(0,intercept-depth),to=Math.min(width,intercept);
+  for(const direction of [1,-1]){
+   const at=u=>point(direction===1?u:width-u,intercept-u);
+   const length=(to-from)*Math.SQRT2,pieces=Math.max(1,Math.ceil(length/.24));
+   let start=at(from);
+   for(let i=1;i<=pieces;i++){
+    const end=at(from+(to-from)*i/pieces);
+    strands.push([start,end]);start=end;
+   }
   }
  }
- for(const [i,b] of [[x0-.035,y0-.035,x0,y1+.035],[x1,y0-.035,x1+.035,y1+.035],
-  [x0,y0-.035,x1,y0],[x0,y1,x1,y1+.035]].entries())box('loft-opening-trim-'+i,b,height-.013,.03,mats.white);
- for(let y=front+.26;y<back;y+=.76){
-  beam('loft-rafter-'+y,[left,y,section.roof(left,y)-.037],[4.25,y,section.ridge-.037],.035,rim);
-  beam('loft-rafter-return-'+y,[4.25,y,section.ridge-.037],[right,y,section.roof(right,y)-.037],.035,rim);
+ const ropes=new THREE.InstancedMesh(new THREE.CylinderGeometry(radius,radius,1,6),material,strands.length);
+ const placement=new THREE.Object3D(),axis=new THREE.Vector3(0,1,0);
+ for(const [i,[start,end]] of strands.entries()){
+  const vector=end.clone().sub(start);
+  placement.position.copy(start).lerp(end,.5);
+  placement.scale.set(1,vector.length(),1);
+  placement.quaternion.setFromUnitVectors(axis,vector.normalize());
+  placement.updateMatrix();ropes.setMatrixAt(i,placement.matrix);
  }
- const crate=material('#bda282');
- for(const [i,y] of [front+.30,front+.88,back-.75].entries()){
-  const bounds=[left+.29,y,left+.61,y+.46];
-  box('loft-storage-crate-'+i,bounds,deck,.24,crate);
-  for(const yy of [y+.065,y+.365])box('loft-crate-batten-'+i+'-'+yy,[bounds[0],yy,bounds[2],yy+.03],deck+.24,.015,rim);
-  obstacle('loft-storage-'+i,bounds,deck,deck+.26);
- }
+ ropes.name=name;ropes.castShadow=true;ropes.receiveShadow=true;group.add(ropes);
 }
 
-function iconLoftStairAssembly({THREE,group,mats,material},height,deck,upper){
- const [x0,y0,x1,y1]=iconLoftOpening,x=(x0+x1)/2;
- const assembly=new THREE.Group();assembly.name='loft-folding-stair';group.add(assembly);
- assembly.position.set(x,y1,deck);
- const joint=(parent,name,y=0,z=0)=>{
-  const g=new THREE.Group();g.name=name;g.position.set(0,y,z);parent.add(g);return g;
- };
- function piece(parent,name,w,d,h,px,py,pz,mat){
-  const m=new THREE.Mesh(new THREE.BoxGeometry(w,d,h),mat);m.name=name;
-  m.position.set(px,py,pz);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
+function iconPlayNetLadder(context,{left,front,deck,timber,metal}) {
+ const {box,beam,data,world,navigation}=context;
+ const floorZ=data.levels.upper,toe=left-.78,near=front+.13,far=near+.62;
+ const xAt=t=>toe+(left-toe)*t,zAt=t=>floorZ+(deck-floorZ)*t;
+ for(const [side,y] of [near,far].entries()){
+  beam('play-ladder-stile-'+side,[toe,y,floorZ+.017],[left,y,deck],.038,timber);
+  beam('play-ladder-grab-'+side,[left,y,deck],[left,y,deck+.71],.032,timber);
  }
- const pivot=joint(assembly,'loft-hatch-hinge',-.004,height-deck+.027);
- const length=y1-y0-.01,width=x1-x0-.01;
- piece(pivot,'loft-hatch-leaf',width,length,.054,0,-length/2,0,mats.ceiling);
- piece(pivot,'loft-hatch-edge',width-.012,length-.012,.009,0,-length/2,.031,mats.wood);
- piece(pivot,'loft-hatch-recess',.076,.12,.004,0,-length+.14,-.029,mats.metal);
- piece(pivot,'loft-hatch-pull',.025,.080,.014,0,-length+.14,-.035,mats.dark);
- const rise=deck-upper,run=1.6,slope=Math.atan2(rise,run),section=Math.hypot(run,rise)/3;
- const timber=material('#c89c69'),rungs=[],joints=[];
- let parent=assembly;
- for(let i=0;i<3;i++){
-  const link=joint(parent,'loft-ladder-joint-'+i,i?-section:0);joints.push(link);parent=link;
-  for(const side of [-1,1]){
-   piece(link,'loft-ladder-stringer',.036,section,.062,side*.286,-section/2,0,timber);
-   piece(link,'loft-ladder-hinge-plate',.008,.102,.049,side*.307,-.058,0,mats.metal);
-  }
-  for(let n=0;n<4;n++){
-   const tread=piece(link,'loft-ladder-tread',.54,.088,.028,0,-section*(n+.45)/4,0,timber);
-   rungs.push({tread,i});
-  }
+ for(let i=1;i<=9;i++){
+  const x=xAt(i/9),z=zAt(i/9);
+  beam('play-ladder-rung-'+i,[x,near,z],[x,far,z],.024,timber);
  }
- return {assembly,run,pose(progress){
-  pivot.rotation.x=progress*1.35;
-  const angles=[slope*progress,-Math.PI*(1-progress),Math.PI*(1-progress)];
-  let total=0;
-  joints.forEach((g,i)=>{
-   total+=angles[i];g.rotation.x=angles[i];
-   g.position.z=i?(i===1?.076:-.076)*(1-progress):.047*(1-progress);
-   for(const {tread,i:index} of rungs)if(index===i)tread.rotation.x=-total*progress;
-  });
- }};
+ for(const [i,t] of [.12,.55,.92].entries()){
+  const x=xAt(t),z=zAt(t);
+  box('play-ladder-wall-plate-'+i,[x-.052,front,x+.052,front+.011],z-.057,.114,metal);
+  beam('play-ladder-wall-bracket-'+i,[x,front+.01,z],[x,near,z],.018,metal);
+ }
+ const center=(near+far)/2;
+ navigation.ramps.push({id:'play-net-ladder',start:world([toe,center]).slice(0,2),
+  end:world([left,center]).slice(0,2),z0:floorZ,z1:deck,width:far-near});
+ return far;
 }
 
-function iconLoftAccess(context){
- const {THREE,data,group,world,section,navigation}=context;
- const {upper,upperCeiling:height}=data.levels,deck=height+.08;
- iconLoftDeck(context,height,deck);
- const stair=iconLoftStairAssembly(context,height,deck,upper);
- const [x0,y0,x1,y1]=iconLoftOpening,x=(x0+x1)/2,bottom=y1-stair.run;
- const pick=iconVisiblePick(context,[stair.assembly]),inverse=group.matrix.clone().invert();
- let progress=0,target=0,last=null;
- stair.pose(0);
- navigation.ramps.push({id:'folding-loft-stairs',start:world([x,bottom]).slice(0,2),
-  end:world([x,y1]).slice(0,2),z0:upper,z1:deck,width:.56,enabled:()=>progress===1});
- const room=data.rooms.find(room=>room.id==='1.3'),roomRing=room.outline??context.ring(room.box);
- const local=new THREE.Vector3(),below=navigation.ceilingHeight;
- navigation.ceilingHeight=(point,feet=-Infinity)=>{
-  const p=local.set(point[0],point[1],0).applyMatrix4(inverse);
-  const through=progress===1&&p.x>x0&&p.x<x1&&p.y>=y0&&p.y<=y1+.00001;
-  const onDeck=feet>=deck-.002&&context.contains([p.x,p.y],roomRing);
-  return through||onDeck?section.roof(p.x,p.y):below(point,feet);
- };
- function occupied(state){
-  if(!state?.active)return false;
-  const p=new THREE.Vector3(...state.position).applyMatrix4(inverse),feet=p.z-state.eyeHeightM;
-  if(feet>=deck-.10&&context.contains([p.x,p.y],roomRing))return true;
-  return p.x>x0-.18&&p.x<x1+.18&&p.y>bottom-.18&&p.y<y1+.18&&feet>=upper-.05&&feet<deck;
+function iconBedroomPlayNet(context){
+ const {THREE,data,box,beam,material,floor,obstacle,section,navigation,contains}=context;
+ const [,front,right]=data.rooms.find(room=>room.id==='1.3').box;
+ const left=3.60,back=8.06,deck=data.levels.upper+2.15;
+ const timber=material('#b88a5e',{name:'Oiled beech play net frame'});
+ const metal=material('#5c5347',{roughness:.43,metalness:.6});
+ const flax=material('#ebcf9f',{name:'Natural braided rope',roughness:.96});
+ const selvedge=material('#a8553e',{name:'Terracotta bound rope edge',roughness:.92});
+ const entryEnd=iconPlayNetLadder(context,{left,front,deck,timber,metal});
+ const weave=(name,w,d,point,radius)=>iconPlayNetWeave(context,name,w,d,point,radius,flax);
+ const width=right-left,depth=back-front,guard=.85;
+ const vec=(x,y,z)=>new THREE.Vector3(x,y,z);
+ box('play-net-wall-ledger-front',[left,front,right,front+.045],deck-.044,.06,timber);
+ box('play-net-wall-ledger-side',[right-.045,front,right,back],deck-.044,.06,timber);
+ for(const [id,a,b] of [['side',[left,front],[left,back]],['end',[left,back],[right,back]]]){
+  beam('play-net-bound-edge-'+id,[...a,deck],[...b,deck],.021,selvedge);
  }
- return {
-  toggleAt(ndc,camera,state){
-   if(!pick(ndc,camera))return false;
-   if(target===0||!occupied(state)){target=1-target;last=null;}
-   return true;
-  },
-  update(now){
-   if(progress===target)return false;
-   if(last===null)last=now;
-   const delta=Math.max(0,now-last)/900;last=now;
-   progress=target?Math.min(1,progress+delta):Math.max(0,progress-delta);
-   stair.pose(progress);return true;
-  },
-  getState:()=>({progress,open:progress===1,target:!!target}),
- };
+ const sag=(u,v)=>.026*Math.sin(Math.PI*u/width)*Math.sin(Math.PI*v/depth);
+ weave('play-net-woven-bed',width,depth,(u,v)=>vec(left+u,front+v,deck-sag(u,v)),.006);
+ floor('play-net-bed',[left,front,right,back],deck);
+ const bed=navigation.floors.at(-1),ceiling=navigation.ceilingHeight;
+ navigation.ceilingHeight=(point,feet)=>feet>=data.levels.upper&&feet<deck-.04&&contains(point,bed.ring)?
+  deck-.033:ceiling(point,feet);
+ const roof=section.roof(left,back);
+ beam('play-net-corner-suspension',[left,back,deck],[left,back,roof],.013,metal);
+ const anchor=box('play-net-roof-anchor',[left-.068,back-.045,left+.068,back+.045],roof-.015,.015,metal);
+ anchor.rotation.y=-Math.atan(section.pitch);
+ for(const z of [deck,deck+guard]){
+  box('play-net-end-anchor-'+z,[right-.014,back-.052,right,back+.052],z-.052,.104,metal);
+ }
+ for(const [id,a,b] of [['side',[left,entryEnd],[left,back]],['end',[left,back],[right,back]]]){
+  const dx=b[0]-a[0],dy=b[1]-a[1],length=Math.hypot(dx,dy);
+  beam('play-net-guard-binding-'+id,[...a,deck+guard],[...b,deck+guard],.018,selvedge);
+  weave('play-net-guard-'+id,length,guard,(u,v)=>vec(a[0]+dx*u/length,a[1]+dy*u/length,deck+v),.0038);
+  obstacle('play-net-guard-'+id,[a[0]-.009,a[1]-.009,b[0]+.009,b[1]+.009],deck,deck+guard);
+ }
+ beam('play-net-entrance-binding',[left,entryEnd,deck+.71],[left,entryEnd,deck+guard],.018,selvedge);
 }
 
 function iconRoofLining(context,part,inverse,neutral,white,bedroom) {
@@ -4558,12 +4601,9 @@ function iconRoofLining(context,part,inverse,neutral,white,bedroom) {
   const vertices=positions.get(material);
   for(let i=1;i<face.length-1;i++)for(const p of [face[0],face[i],face[i+1]])vertices.push(p.x,p.y,p.z);
  };
- const room=data.rooms.find(r=>r.id==='1.3').box;
- const panels=section.closed.flatMap(bounds=>bounds.slice(0,4).every((v,i)=>v===room[i])?
-  iconAroundOpening(room,iconLoftOpening).map(b=>[...b,bounds[4]]):[bounds]);
  for(const indices of part.faces){
   let face=indices.map(i=>points[i]);
-  for(const [x0,y0,x1,y1,height] of panels){
+  for(const [x0,y0,x1,y1,height] of section.closed){
    let panel=iconSplitRoofPolygon(face,'z',height)[1];
    for(const [axis,limit,side] of [['x',x0,1],['y',y0,1],['x',x1,0],['y',y1,0]]){
     panel=iconSplitRoofPolygon(panel,axis,limit)[side];
@@ -4690,7 +4730,7 @@ function iconRoomCeilingLights(context) {
   ['pantry',2.12,7.58,2.53,'opal',.14],['plant-room',5.13,7.44,2.55,'opal',.14],
   ['hall',8.3,8.4,2.52,'opal',.16],['guest',12.6,7,2.44,'pleated',.29],
   ['office',12,10.9,2.49,'disc',.32],['upper-hall',5.6,7.5,5.70,'opal',.19],
-  ['upper-one',4.52,2,5.64,'pleated',.26],['upper-two',3.2,7.6,5.66,'pleated',.26],
+  ['upper-one',4.52,2,5.64,'pleated',.26],['upper-two',2.76,8.57,5.66,'pleated',.26],
   ['upper-master',11.7,10,5.63,'pleated',.32]
  ];
  const profiles={

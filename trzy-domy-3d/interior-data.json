@@ -3044,11 +3044,12 @@
     ],
     "workbench": {
       "footprint": [
-        2.74,
-        6.04,
-        4.52,
-        6.51
+        6.08,
+        2.9,
+        6.45,
+        4.68
       ],
+      "facing": "-x",
       "topHeight": 0.87,
       "upperCabinetTop": 2.39
     },
@@ -7005,7 +7006,7 @@
     "kneeClearHeightM": 0.78,
     "eaveToFinishedWallFaceM": 0.5,
     "clearCeilingHeightM": 2.66,
-    "flatCeilingRoomIds": ["1.2", "1.3", "1.5", "1.6", "1.7"],
+    "flatCeilingRoomIds": ["1.2", "1.5", "1.6", "1.7"],
     "corridorCeilingBox": [4.91, 3.74, 6.16, 7.96],
     "pitchDeg": 45,
     "heightContours": [

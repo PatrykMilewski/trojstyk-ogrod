@@ -344,11 +344,45 @@ test('roof joins are checked against actual lining triangles, and exterior inner
   }
 });
 
+function cylinderSpans(group) {
+  const spans = [];
+  for (const mesh of group.children.filter(item => item.geometry?.type === 'CylinderGeometry')) {
+    const { radialSegments, heightSegments } = mesh.geometry.parameters;
+    const positions = mesh.geometry.getAttribute('position');
+    const ringCenter = start => {
+      const sum = new THREE.Vector3();
+      for (let i=0; i<radialSegments; i++) sum.add(new THREE.Vector3().fromBufferAttribute(positions,start+i));
+      return sum.divideScalar(radialSegments);
+    };
+    const bottom = heightSegments*(radialSegments+1);
+    const topCenter = ringCenter(0), baseCenter = ringCenter(bottom);
+    const topRim = new THREE.Vector3().fromBufferAttribute(positions,0);
+    const baseRim = new THREE.Vector3().fromBufferAttribute(positions,bottom);
+    mesh.updateMatrix();
+    for (let i=0; i<(mesh.isInstancedMesh ? mesh.count : 1); i++) {
+      const matrix = mesh.matrix.clone();
+      if (mesh.isInstancedMesh) {
+        const instance = new THREE.Matrix4();
+        mesh.getMatrixAt(i,instance);
+        matrix.multiply(instance);
+      }
+      const top = topCenter.clone().applyMatrix4(matrix), base = baseCenter.clone().applyMatrix4(matrix);
+      const radius = top.distanceTo(topRim.clone().applyMatrix4(matrix));
+      const baseRadius = base.distanceTo(baseRim.clone().applyMatrix4(matrix));
+      spans.push({ name:mesh.isInstancedMesh ? mesh.name+'['+i+']' : mesh.name, top, base, radius, baseRadius,
+        axis:top.clone().sub(base).normalize(), center:top.clone().lerp(base,.5), height:top.distanceTo(base) });
+    }
+  }
+  return spans;
+}
+const cylinders = cylinderSpans(interior.group);
+
 test('shared glazing edges and guardrail junctions have one exposed cylinder each', () => {
-  const seen = new Map();
-  for (const mesh of interior.group.children.filter(m => m.geometry?.type === 'CylinderGeometry')) {
-    const b = bounds(mesh), key = [...b.min.toArray(), ...b.max.toArray()].map(n => n.toFixed(5)).join(',');
-    assert(!seen.has(key), `${mesh.name} duplicates ${seen.get(key)}`); seen.set(key, mesh.name);
+  const seen = new Map(), cap = (point,radius) => [...point.toArray(),radius].map(value=>Math.round(value*1e5)).join(',');
+  for (const { name,top,base,radius,baseRadius } of cylinders) {
+    const key = [cap(top,radius),cap(base,baseRadius)].sort().join('|');
+    assert(!seen.has(key), `${name} duplicates ${seen.get(key)}`);
+    seen.set(key,name);
   }
   for (const item of data.furniture.filter(f => ['counter', 'cabinet', 'appliance'].includes(f.type))) {
     if(item.id.startsWith('office-under-stair-')){
@@ -367,27 +401,13 @@ test('shared glazing edges and guardrail junctions have one exposed cylinder eac
 });
 
 test('collinear cylinders never contain even a partial duplicate span', () => {
-  const cylinders = interior.group.children.filter(m => m.geometry?.type === 'CylinderGeometry').map(mesh => {
-    const {radialSegments,heightSegments}=mesh.geometry.parameters;
-    const positions=mesh.geometry.getAttribute('position');
-    mesh.updateMatrix();
-    const ringCenter=start=>{
-      const sum=new THREE.Vector3();
-      for(let i=0;i<radialSegments;i++)sum.add(new THREE.Vector3().fromBufferAttribute(positions,start+i));
-      return sum.divideScalar(radialSegments).applyMatrix4(mesh.matrix);
-    };
-    const top=ringCenter(0),base=ringCenter(heightSegments*(radialSegments+1));
-    const rim=new THREE.Vector3().fromBufferAttribute(positions,0).applyMatrix4(mesh.matrix);
-    return {mesh,axis:top.clone().sub(base).normalize(),center:top.clone().lerp(base,.5),
-      height:top.distanceTo(base),radius:top.distanceTo(rim)};
-  });
   for (let i = 0; i < cylinders.length; i++) for (let j = i + 1; j < cylinders.length; j++) {
     const a = cylinders[i], b = cylinders[j];
     if (Math.abs(a.radius - b.radius) > 1e-7 || Math.abs(a.axis.dot(b.axis)) < 1 - 1e-7) continue;
     const delta = b.center.clone().sub(a.center), projection = delta.dot(a.axis);
     if (delta.clone().addScaledVector(a.axis, -projection).length() > 1e-5) continue;
     const overlap = Math.min(a.height / 2, projection + b.height / 2) - Math.max(-a.height / 2, projection - b.height / 2);
-    assert(overlap <= 1e-5, `${a.mesh.name} partially overlaps ${b.mesh.name} by ${overlap}m`);
+    assert(overlap <= 1e-5, `${a.name} partially overlaps ${b.name} by ${overlap}m`);
   }
 });
 
