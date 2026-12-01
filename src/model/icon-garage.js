@@ -100,19 +100,23 @@ function iconGarageCabinet(context,spec) {
  const block=(name,b,z,h,m)=>box('garage-workbench-'+name,b,z,h,m);
  block('base',[x+.035,y+.062,ex-.035,ey],.012,.072,mats.metal);
  block('carcass',[x,y+.03,ex,ey],.084,.734,steel);
- for(let i=0;i<6;i++){
-  const z=.092+i*.118;
-  block('drawer-'+i,[x+.014,y+.012,x+.72,y+.035],z,.109,lacquer);
-  block('drawer-pull-'+i,[x+.07,y,x+.67,y+.012],z+.079,.017,light);
- }
- for(let i=0;i<2;i++){
-  const left=x+.74+(ex-x-.74)*i/2,right=x+.74+(ex-x-.74)*(i+1)/2;
-  block('locker-'+i,[left+.005,y+.012,right-.005,y+.03],.094,.714,lacquer);
-  block('locker-pull-'+i,[i?left+.037:right-.05,y,i?left+.05:right-.037,y+.012],.64,.115,light);
+ const modules=spec.modules??1,moduleWidth=(ex-x)/modules;
+ for(let bay=0;bay<modules;bay++){
+  const start=x+bay*moduleWidth;
+  for(let i=0;i<6;i++){
+   const z=.092+i*.118,index=bay*6+i;
+   block('drawer-'+index,[start+.014,y+.012,start+.72,y+.035],z,.109,lacquer);
+   block('drawer-pull-'+index,[start+.07,y,start+.67,y+.012],z+.079,.017,light);
+  }
+  for(let i=0;i<2;i++){
+   const left=start+.74+(moduleWidth-.74)*i/2,right=start+.74+(moduleWidth-.74)*(i+1)/2,index=bay*2+i;
+   block('locker-'+index,[left+.005,y+.012,right-.005,y+.03],.094,.714,lacquer);
+   block('locker-pull-'+index,[i?left+.037:right-.05,y,i?left+.05:right-.037,y+.012],.64,.115,light);
+  }
  }
  block('beech-top',[x,y,ex,ey],.818,spec.topHeight-.818,mats.oak);
- for(let i=0;i<2;i++){
-  const left=x+(ex-x)*i/2,right=x+(ex-x)*(i+1)/2;
+ for(let i=0;i<modules*2;i++){
+  const left=x+moduleWidth*i/2,right=x+moduleWidth*(i+1)/2;
   block('upper-case-'+i,[left+.004,ey-.29,right-.004,ey],1.82,spec.upperCabinetTop-1.82,steel);
   block('upper-door-'+i,[left+.016,ey-.308,right-.016,ey-.29],1.835,.54,lacquer);
   block('upper-grip-'+i,[left+.1,ey-.325,right-.1,ey-.308],1.87,.014,light);
@@ -153,227 +157,613 @@ function iconGarageToolPanel(context,spec,{steel,light},block) {
  iconGarageTubeInstances(THREE,context.group,hooks,steel);
 }
 
-const iconV60Atlases=new WeakMap();
-
-export function configureIconV60Textures(THREE,silver,blue) {
- for(const texture of [silver,blue]){
-  texture.colorSpace=THREE.SRGBColorSpace;
+function iconGardenToolFrame(THREE,group) {
+ const segments=new Map();
+ function rod(a,b,r,material) {
+  if(!segments.has(material))segments.set(material,[]);
+  segments.get(material).push([a,b,r]);
  }
- iconV60Atlases.set(THREE,{silver,blue});
+ function mesh(name,geometry,mat,x=0,y=0,z=0){
+  const part=new THREE.Mesh(geometry,mat);part.name=name;part.position.set(x,y,z);
+  part.castShadow=part.receiveShadow=true;group.add(part);return part;
+ }
+ function oval(name,scale,mat,x,y,z){
+  const part=mesh(name,new THREE.SphereGeometry(1,24,16),mat,x,y,z);
+  part.scale.set(...scale);return part;
+ }
+ function flush(){
+  for(const [material,lines] of segments)iconGarageTubeInstances(THREE,group,lines,material);
+ }
+ return {THREE,rod,mesh,oval,flush};
 }
 
-function iconV60Interpolate(x,knots) {
- if(x<=knots[0][0])return knots[0][1];
- for(let i=1;i<knots.length;i++){
-  const [a,v]=knots[i-1],[b,w]=knots[i];
-  if(x<=b)return v+(w-v)*(x-a)/(b-a);
+function iconGardenShovel({THREE,mesh,rod},p,scoop){
+ const rows=scoop?[[.38,.094],[.395,.136],[.455,.151],[.660,.146],[.720,.103],[.735,.032]]:
+  [[.39,.002],[.447,.086],[.496,.111],[.673,.115],[.703,.098],[.703,.029]];
+ const vertices=[],indices=[];
+ for(const [i,[z,half]] of rows.entries()){
+  for(let j=0;j<=12;j++){
+   const t=j/6-1;
+   vertices.push(t*half,-.033-(scoop?.062:.023)*t*t,z);
+   if(i&&j){const k=i*13+j;indices.push(k-14,k-1,k,k-14,k,k-13);}
+  }
  }
- return knots.at(-1)[1];
+ const shell=new THREE.BufferGeometry();shell.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+ shell.setIndex(indices);shell.computeVertexNormals();mesh(scoop?'cupped-square-scoop':'pointed-spade-blade',shell,p.steel);
+ rod([0,-.038,.55],[0,0,.81],.024,p.steel);
+ const grip=scoop?1.64:1.55;
+ rod([0,0,.795],[0,0,grip-.12],.017,p.wood);
+ for(const side of [-1,1])rod([0,0,grip-.14],[side*.062,0,grip-.018],.013,p.dark);
+ rod([-.063,0,grip-.018],[.063,0,grip-.018],.018,p.dark);
+ if(!scoop)for(const side of [-1,1])rod([side*.034,-.034,.705],[side*.106,-.052,.705],.010,p.steel);
 }
 
-// Orthographic side reference in atlas pixels, pinned to both wheel centres and the bumper extremities.
-const iconV60Axles=[[18,-2.389],[169,-1.510],[749,1.362],[937,2.389]];
-const iconV60Y=x=>iconV60Interpolate(x,iconV60Axles);
-const iconV60Z=p=>iconV60Interpolate(p,[[14,1.427],[229,.329],[296,0]]);
-const iconV60SideX=y=>iconV60Interpolate(y,iconV60Axles.map(([p,m])=>[m,p]));
-const iconV60SideZ=z=>iconV60Interpolate(z,[[0,296],[.329,229],[1.427,14]]);
-const iconV60Uv=(x,y)=>[x/2048,1-y/2048];
-const iconV60SideUV=([,y,z])=>iconV60Uv(2*iconV60SideX(y),2*iconV60SideZ(z));
-
-function iconCarMaterials(THREE,spec) {
- const car=new THREE.Group(),atlas=iconV60Atlases.get(THREE)?.[spec.location==='garaż'?'silver':'blue'];
- const material=(color,metalness,roughness)=>new THREE.MeshStandardMaterial({color,metalness,roughness,side:THREE.DoubleSide});
- const paint=material(atlas?'#ffffff':spec.paintHex,.25,.33);
- const glass=material(atlas?'#ffffff':'#35434a',.19,.25);
- const trim=material(atlas?'#ffffff':'#25292b',.13,.37);
- const tyre=material('#222326',.02,.92),black=material('#171a1d',.12,.42);
- const chrome=material('#a9a9a8',.72,.24),mirrorPaint=material(spec.paintHex,.53,.26);
- for(const finish of [paint,glass,trim])finish.map=atlas??null;
- function mesh(geometry,finish,name) {
-  const part=new THREE.Mesh(geometry,finish);
-  part.name=name;part.castShadow=part.receiveShadow=true;car.add(part);return part;
+function iconGarageRake({rod},p,fan){
+ const socket=fan?.89:.52;
+ rod([0,0,socket],[0,0,fan?1.96:1.91],.016,p.wood);
+ rod([0,0,socket-.057],[0,0,socket+.054],.020,p.steel);
+ if(fan){
+  for(let i=-11;i<=11;i++){
+   const t=i/11,tip=[t*.227,-.044,.382+.07*t*t];
+   rod([t*.014,0,.864],tip,.0035,p.spring);
+   rod(tip,[tip[0]*1.009,-.071,tip[2]-.033],.0035,p.spring);
+  }
+  rod([-.127,-.024,.613],[.127,-.024,.613],.006,p.spring);
+ }else{
+  for(const side of [-1,1])rod([0,0,.492],[side*.164,-.006,.422],.009,p.steel);
+  rod([-.199,-.006,.420],[.199,-.006,.420],.011,p.steel);
+  for(let i=-7;i<=7;i++){
+   const x=i*.027;
+   rod([x,-.006,.421],[x,-.038,.366],.0065,p.steel);
+   rod([x,-.038,.366],[x,-.061,.355],.0055,p.steel);
+  }
  }
- function surface(rows,finish,name,project,reverse=false){
-  const vertices=[],uv=[],indices=[],n=rows[0].length;
-  rows.forEach((row,i)=>row.forEach((p,j)=>{
-   vertices.push(...p);
-   uv.push(...project(p,i,j));
-   if(!i||!j)return;
-   const a=i*n+j,b=a-n,c=a-n-1,d=a-1;
-   indices.push(...(reverse?[a,c,b,a,d,c]:[a,b,c,a,c,d]));
+}
+
+function iconGarageTrimmer({THREE,rod,mesh,oval},p){
+ rod([0,0,.505],[0,0,1.67],.0145,p.alloy);
+ rod([0,0,.905],[0,0,1.012],.022,p.dark);
+ oval('angled-drive-head',[.065,.048,.083],p.green,0,-.002,.498);
+ const guard=new THREE.Shape();
+ guard.absarc(0,0,.164,Math.PI*.98,Math.PI*2.02,false);
+ guard.absarc(0,0,.087,Math.PI*2.02,Math.PI*.98,true);guard.closePath();
+ mesh('semicircular-cutting-guard',new THREE.ExtrudeGeometry(guard,{depth:.024,bevelEnabled:false,curveSegments:26}),p.dark,0,.03,.407);
+ const spool=mesh('line-spool',new THREE.CylinderGeometry(.055,.042,.062,28),p.dark,0,0,.392);
+ spool.rotation.x=Math.PI/2;
+ rod([-.142,-.010,.369],[.142,.010,.369],.0025,p.orange);
+ rod([0,0,1.19],[0,-.039,1.25],.022,p.dark);
+ for(const side of [-1,1])rod([0,-.039,1.25],[side*.076,-.073,1.31],.012,p.dark);
+ rod([-.076,-.073,1.31],[.076,-.073,1.31],.016,p.dark);
+ oval('trigger-housing',[.047,.047,.079],p.green,0,0,1.686);
+ rod([0,0,1.706],[.102,0,1.813],.028,p.dark);
+ rod([.012,0,1.669],[.107,0,1.752],.009,p.green);
+ rod([.107,0,1.752],[.110,0,1.801],.009,p.green);
+ oval('battery-shoe',[.067,.049,.043],p.green,.115,0,1.82);
+ mesh('slide-in-battery',new THREE.BoxGeometry(.128,.096,.065),p.dark,.116,0,1.864);
+ for(let i=0;i<4;i++)mesh('battery-rib',new THREE.BoxGeometry(.005,.004,.034),p.graphite,.075+i*.021,-.050,1.865);
+}
+
+function iconGardenToolRack(context,spec){
+ const {THREE,group,box,obstacle,data,mats}=context,wall=data.walls.find(w=>w.id===spec.wall);
+ const y=wall.a[1]-wall.thickness/2,at=y-.091,[left,right]=spec.spanX,z=spec.railHeight;
+ const finish=(color,metalness=.1,roughness=.52)=>new THREE.MeshStandardMaterial({color,metalness,roughness,side:THREE.DoubleSide});
+ const p={wood:mats.oak,alloy:finish('#c1c6c5',.7),steel:finish('#586768',.53),spring:finish('#adbac0',.6),
+  dark:finish('#292e30'),green:finish('#518263'),orange:finish('#eda447'),graphite:finish('#52595b')};
+ box('garage-garden-tool-rail',[left,y-.026,right,y],z-.034,.068,p.steel);
+ for(const tool of spec.tools){
+  const model=new THREE.Group();model.name='garage-garden-'+tool.id;model.position.set(tool.x,at,0);
+  const frame=iconGardenToolFrame(THREE,model);
+  for(const side of [-1,1]){
+   frame.rod([side*.045,.067,z],[side*.027,.001,z-.014],.009,p.alloy);
+   frame.rod([side*.027,.001,z-.014],[side*.020,-.016,z+.014],.011,p.dark);
+  }
+  if(tool.id==='cordless-trimmer')iconGarageTrimmer(frame,p);
+  else if(tool.id==='bow-rake'||tool.id==='leaf-rake')iconGarageRake(frame,p,tool.id==='leaf-rake');
+  else iconGardenShovel(frame,p,tool.id==='scoop-shovel');
+  frame.flush();
+  const bounds=new THREE.Box3().setFromObject(model,true);
+  group.add(model);
+  obstacle(model.name,[bounds.min.x,bounds.min.y,bounds.max.x,y],bounds.min.z,bounds.max.z);
+ }
+}
+
+function iconGarageOverheadStorage({THREE,group,box,obstacle,data,mats},spec){
+ const wall=data.walls.find(w=>w.id===spec.wall),back=wall.a[1]-wall.thickness/2,front=back-spec.depth;
+ const [left,right]=spec.spanX,{bottom,top,modules}=spec,width=(right-left)/modules;
+ const cabinet=new THREE.Group();cabinet.name='garage-overhead-storage';group.add(cabinet);
+ const finish=new THREE.MeshStandardMaterial({color:'#526d69',metalness:.29,roughness:.48});
+ const grip=new THREE.MeshStandardMaterial({color:'#929b98',metalness:.68,roughness:.42});
+ function part(name,x0,y0,x1,y1,z,height,material){
+  cabinet.add(box('garage-overhead-'+name,[x0,y0,x1,y1],z,height,material));
+ }
+ part('shelf',left,front,right,back,bottom,.019,mats.metal);
+ part('cap',left,front,right,back,top-.019,.019,mats.metal);
+ part('back',left,back-.012,right,back,bottom+.019,top-bottom-.038,finish);
+ for(let i=0;i<=modules;i++){
+  const side=Math.min(left+i*width,right-.018);
+  part('divider-'+i,side,front+.036,side+.018,back-.012,bottom+.019,top-bottom-.038,mats.metal);
+ }
+ for(let i=0;i<modules;i++){
+  const start=left+i*width;
+  for(let door=0;door<2;door++){
+   const x0=start+(door?width/2-.012:.004),x1=start+(door?width-.004:width/2+.012);
+   const y=front+.006+door*.015,handle=door?x1-.05:x0+.032;
+   part('slider-'+i+'-'+door,x0,y,x1,y+.013,bottom+.023,top-bottom-.046,finish);
+   part('finger-pull-'+i+'-'+door,handle,y-.003,handle+.018,y,bottom+.094,.102,grip);
+  }
+  for(const z of [bottom+.015,top-.025])part('track-'+i,start,front,start+width,front+.036,z,.010,grip);
+ }
+ obstacle(cabinet.name,[left,front,right,back],bottom,top);
+}
+
+const iconRav4Atlases=new WeakMap();
+
+export function configureIconRav4Texture(THREE,atlas) {
+ atlas.colorSpace=THREE.SRGBColorSpace;
+ iconRav4Atlases.set(THREE,atlas);
+}
+
+// Two columns by three rows, numbered in reading order. Source coordinates start at the top left.
+const rav4ViewUV=(view,u,v)=>[(view%2+u)/2,1-(Math.floor(view/2)+v)/3];
+const rav4Mix=(a,b,t)=>a+(b-a)*t;
+function rav4Sample(table,value) {
+ let i=1;
+ while(i<table.length-1&&value>table[i][0])i++;
+ const a=table[i-1],b=table[i],t=Math.min(1,Math.max(0,(value-a[0])/(b[0]-a[0])));
+ return a.slice(1).map((v,j)=>rav4Mix(v,b[j+1],t));
+}
+
+function rav4Context(THREE,spec) {
+ const car=new THREE.Group(),atlas=iconRav4Atlases.get(THREE);
+ const material=(color,metalness,roughness,map=null)=>new THREE.MeshStandardMaterial({color,metalness,roughness,map,side:THREE.DoubleSide});
+ const coated=(color,map,metalness,roughness,clearcoat)=>new THREE.MeshPhysicalMaterial({
+  color,map,metalness,roughness,clearcoat,clearcoatRoughness:.22,side:THREE.DoubleSide
+ });
+ const photo=coated(atlas?'#ffffff':spec.paintHex,atlas,.15,.41,.26);
+ const glass=coated(atlas?'#eef5fa':'#283139',atlas,.06,.22,.52);
+ const paint=coated(spec.paintHex,null,.32,.32,.48),roof=coated('#22252a',null,.21,.27,.54);
+ const trim=material('#27282a',.14,.55),tyre=material('#27272a',.02,.92);
+ const liner=material('#17181a',.01,.98);
+ const metal=material('#8f9294',.70,.30),alloy=material('#343438',.63,.32);
+ function mesh(name,geometry,finish){
+  const part=new THREE.Mesh(geometry,finish);part.name=name;
+  part.castShadow=part.receiveShadow=true;car.add(part);return part;
+ }
+ function skin(name,rows,finish,uvAt,reverse=false){
+  const coords=[],uv=[],indices=[],n=rows[0].length;
+  rows.forEach((row,i)=>row.forEach((point,j)=>{
+   coords.push(...point);uv.push(...(uvAt?.(i,j,point)??[0,0]));
+   if(i&&j){const d=i*n+j,a=d-n-1,b=d-n,c=d-1;
+    indices.push(...(reverse?[a,c,b,b,c,d]:[a,b,c,b,d,c]));}
   }));
-  const g=new THREE.BufferGeometry();
-  g.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
-  g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
-  g.setIndex(indices);g.computeVertexNormals();return mesh(g,finish,name);
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(coords,3));
+  geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(indices);geo.computeVertexNormals();
+  return mesh(name,geo,finish);
  }
- return {THREE,car,mesh,surface,paint,glass,trim,tyre,black,chrome,mirrorPaint};
+ function tube(name,points,r,finish){
+  const path=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)),false,'centripetal');
+  return mesh(name,new THREE.TubeGeometry(path,Math.max(12,points.length*5),r,6,false),finish);
+ }
+ function oval(name,at,radii,finish){
+  const part=mesh(name,new THREE.SphereGeometry(1,28,16),finish);
+  part.position.set(...at);part.scale.set(...radii);return part;
+ }
+ return {THREE,spec,car,mesh,skin,tube,oval,photo,glass,paint,roof,trim,tyre,metal,alloy,liner};
 }
 
-// Each row describes the silhouette, waist, rocker and roof half-width along the side photograph.
-const iconV60Sections=[
- [40,151,154,251,.811,.844],[66,133,145,258,.810,.871],[99,123,136,262,.805,.900],
- [150,113,128,262,.793,.921],[169,110,126,262,.788,.925],[235,103,115,263,.780,.917],
- [278,99,110,263,.783,.914],[300,87,108,262,.769,.914],[343,62,107,260,.742,.914],
- [390,39,105,259,.709,.916],[433,25,103,259,.680,.916],[472,18,102,258,.663,.917],
- [535,15,100,257,.655,.919],[625,15,98,257,.651,.923],[703,16,96,257,.649,.924],
- [749,17,93,255,.650,.925],[807,21,89,249,.658,.921],[833,26,87,245,.662,.915],
- [850,37,85,243,.674,.910],[872,57,89,240,.698,.907],[895,80,96,238,.726,.894],
- [910,100,109,237,.757,.871],[922,122,126,235,.783,.847],
+// Each station describes the bonnet/roof edge, its half-width and the side-window sill.
+const rav4Profile=[
+ [-2.16,.957,.784,.884],[-1.96,1.008,.806,.933],[-1.65,1.060,.808,.995],
+ [-1.38,1.092,.805,1.032],[-1.08,1.131,.796,1.077],[-.80,1.156,.787,1.127],
+ [-.54,1.315,.753,1.154],[-.20,1.499,.704,1.172],[.05,1.584,.679,1.181],
+ [.35,1.618,.674,1.191],[.80,1.630,.675,1.198],[1.31,1.632,.683,1.207],
+ [1.68,1.613,.690,1.225],[1.88,1.596,.697,1.236],[1.98,1.443,.730,1.223],
+ [2.12,1.150,.828,1.112]
 ];
-const iconV60AtSide=(pixel,i)=>iconV60Interpolate(pixel,iconV60Sections.map(row=>[row[0],row[i]]));
-const iconV60WheelCenters=[-1.510,1.362];
+function rav4UpperProfile(y){
+ let i=1;
+ while(i<rav4Profile.length-1&&rav4Profile[i][0]<y)i++;
+ const a=rav4Profile[i-1],b=rav4Profile[i],span=b[0]-a[0];
+ const prev=rav4Profile[Math.max(0,i-2)],next=rav4Profile[Math.min(i+1,rav4Profile.length-1)];
+ const t=Math.max(0,Math.min(1,(y-a[0])/span)),u=1-t;
+ return a.slice(1).map((value,k)=>{
+  const j=k+1;
+  const left=(b[j]-prev[j])/(b[0]-prev[0]);
+  const right=(next[j]-a[j])/(next[0]-a[0]);
+  return u*u*(1+2*t)*value+t*t*(3-2*t)*b[j]+span*t*u*(u*left-t*right);
+ });
+}
+const rav4Axles=[-1.38,1.31],rav4WheelRadius=.3715;
+// Lip outer offset/height, followed by inner offset/height in the same section.
+const rav4Cutout=[[0,.937,0,.861],[.187,.936,.166,.860],[.249,.916,.219,.842],
+ [.314,.833,.276,.764],[.427,.638,.380,.578],[.485,.512,.422,.465],[.494,.282,.431,.282]];
+const rav4SideWidth=y=>rav4Sample([[-2.16,.847],[-2,.900],[-1.60,.924],[-.87,.913],[.3,.902],[1.30,.924],[1.74,.918],[2.12,.865]],y)[0];
 
-function iconV60SideSection(pixel,side) {
- const y=iconV60Y(pixel),top=iconV60Z(iconV60AtSide(pixel,1))-.010,waist=iconV60Z(iconV60AtSide(pixel,2)),w=iconV60AtSide(pixel,5);
- const lip=.373,dy=Math.min(...iconV60WheelCenters.map(axle=>Math.abs(y-axle)));
- const sill=iconV60Z(iconV60AtSide(pixel,3));
- const bottom=dy<lip?.329+Math.sqrt(Math.max(0,lip*lip-dy*dy)):sill;
- const r=iconV60AtSide(pixel,4),p=(x,z)=>[x*side,y,z];
- return [p(w-.038,bottom),p(w-.008,bottom+.014),p(w-.016,bottom+(waist-bottom)*.27),
-  p(w,bottom+(waist-bottom)*.67),p(w-.016,waist-.017),p(w-.035,waist),
-  p((w-.035+r)/2,(waist+top)/2+.008),p(r,top)];
+// Roof edge, shoulder and lower sill, digitized on each reference at 1000 px wide.
+// The arch landmarks trace the blue/plastic joint from the nose toward the tail.
+const rav4SideCameras={
+ 1:{view:1,height:1000*1630/2508,stations:[
+  [128,297,119,305,101,399],[146,284,138,299,111,404],[174,280,161,299,147,407],
+  [201,277,193,294,190,409],[240,272,237,285,235,412],[278,267,273,277,276,414],
+  [317,241,315,272,316,415],[365,214,368,270,367,416],[405,199,409,269,406,417],
+  [450,191,456,268,454,417],[524,186,530,267,528,419],[610,185,621,261,621,422],
+  [680,190,683,253,685,419],[717,197,720,260,725,413],[736,224,745,262,754,408],
+  [757,260,780,274,788,398]],
+  arches:[
+   [[121,407],[118,373],[126,350],[137,329],[145,318],[155,314],[190,312],[221,313],[230,317],[239,328],[250,350],[257,370],[253,403]],
+   [[545,421],[535,374],[544,354],[555,333],[564,323],[576,316],[622,313],[659,314],[670,318],[682,329],[696,352],[703,372],[700,406]]],
+  handles:[[404,296],[565,293]]
+ },
+ '-1':{view:3,height:1000*1324/2576,stations:[
+  [851,237,859,246,875,340],[832,226,844,239,864,343],[806,223,820,237,838,345],
+  [777,220,786,235,788,346],[744,216,743,229,744,347],[704,211,705,218,702,349],
+  [666,188,669,212,670,350],[621,163,620,211,617,351],[584,148,582,210,580,352],
+  [541,141,536,209,533,353],[471,135,463,207,459,354],[387,133,369,205,369,355],
+  [320,137,311,198,307,353],[274,145,266,201,267,346],[255,171,250,199,239,342],
+  [237,200,210,214,204,336]],
+  arches:[
+   [[854,341],[858,314],[851,290],[840,269],[831,257],[817,255],[789,253],[758,253],[748,260],[738,274],[727,293],[722,313],[726,337]],
+   [[445,353],[453,314],[445,296],[434,275],[424,263],[413,257],[369,254],[330,255],[317,263],[307,274],[295,293],[288,312],[294,346]]],
+  handles:[[581,239],[424,233]]
+ }
+};
+const rav4ArchOffsets=rav4Cutout.slice(1).reverse().map(([d])=>-d).concat(rav4Cutout.map(([d])=>d));
+for(const camera of Object.values(rav4SideCameras)){
+ camera.stations=camera.stations.map((values,i)=>[rav4Profile[i][0],...values]);
+ camera.arches=camera.arches.map(points=>points.map((uv,i)=>[rav4ArchOffsets[i],...uv]));
 }
 
-function iconV60Body(ctx) {
- const {surface,paint,black}=ctx,stations=new Set(iconV60Sections.map(row=>row[0]));
- for(let p=40;p<922;p+=6)stations.add(p);
- for(const axle of iconV60WheelCenters){
-  for(const s of [-1,1])stations.add(iconV60SideX(axle+s*.374));
-  for(let i=0;i<=40;i++)stations.add(iconV60SideX(axle+.37298*Math.cos(Math.PI*i/40)));
- }
- const px=[...stations,76,226,292,895].filter(p=>p>=76&&p<=895).sort((a,b)=>a-b);
- for(const side of [-1,1]){
-  const sides=px.map(u=>iconV60SideSection(u,side));
-  if(side>0)surface(sides,paint,'v60-body',iconV60SideUV,true);
-  else{
-   const first=px.indexOf(226),last=px.indexOf(292);
-   surface(sides.slice(0,first+1),paint,'v60-passenger-nose',iconV60SideUV);
-   surface(sides.slice(first,last+1),paint,'v60-passenger-wing',p=>iconV60Uv(1908+2*(iconV60SideX(p[1])-226),2*iconV60SideZ(p[2])));
-   surface(sides.slice(last),paint,'v60-passenger-side',iconV60SideUV);
+function rav4Side(y,side){
+ const [top,roofX,belt]=rav4UpperProfile(y),camera=rav4SideCameras[side];
+ const [tu,tv,bu,bv,su,sv]=rav4Sample(camera.stations,y);
+ const axleIndex=y<(rav4Axles[0]+rav4Axles[1])/2?0:1,delta=y-rav4Axles[axleIndex];
+ const reach=rav4Cutout.at(-1)[0],distance=Math.abs(delta);
+ const [cut]=rav4Sample(rav4Cutout,distance),w=rav4SideWidth(y);
+ const [au,av]=rav4Sample(camera.arches[axleIndex],delta);
+ const blend=Math.max(0,1-Math.max(0,distance-reach)/.060);
+ const lu=rav4Mix(su,au,blend),lv=rav4Mix(sv,av,blend);
+ const zw=[cut,cut+.014,rav4Mix(cut,belt,.27),rav4Mix(cut,belt,.73),belt,rav4Mix(belt,top,.18),rav4Mix(belt,top,.67),top];
+ const lowX=w-.026+.017*blend,beltX=w-.019;
+ const cheek=Math.min(1,Math.max(0,Math.min(y+2.16,2.12-y))/.14);
+ const relief=[0,.006,-.003,.016,0,0,0,0];
+ return zw.map((z,i)=>{
+  const low=i<=4;
+  const t=low?(z-cut)/(belt-cut):(z-belt)/(top-belt);
+  const x=low?rav4Mix(lowX,beltX,t)+relief[i]*cheek:rav4Mix(beltX,roofX,t);
+  const u=low?rav4Mix(lu,bu,t):rav4Mix(bu,tu,t),v=low?rav4Mix(lv,bv,t):rav4Mix(bv,tv,t);
+  return {point:[side*x,y,z],source:[u,v],uv:rav4ViewUV(camera.view,u/1000,v/camera.height)};
+ });
+}
+
+// Project the raised grips back onto the photographed handle faces. The black
+// recess and its shadow remain visible on the steel-blue door behind each grip.
+function rav4HandlePoint(sections,u,v){
+ for(let i=1;i<sections.length;i++)for(let j=1;j<sections[i].length;j++){
+  const a=sections[i-1][j-1],b=sections[i-1][j],c=sections[i][j-1],d=sections[i][j];
+  for(const [p,q,r] of [[a,b,c],[b,d,c]]){
+   const [px,py]=p.source,[qx,qy]=q.source,[rx,ry]=r.source;
+   const det=(qx-px)*(ry-py)-(qy-py)*(rx-px);
+   if(Math.abs(det)<.00001)continue;
+   const s=((u-px)*(ry-py)-(v-py)*(rx-px))/det,t=((qx-px)*(v-py)-(qy-py)*(u-px))/det;
+   if(s>=-.00001&&t>=-.00001&&s+t<=1.00001)
+    return p.point.map((value,k)=>value+(q.point[k]-value)*s+(r.point[k]-value)*t);
   }
-  for(const axle of iconV60WheelCenters){
-   const rim=[];
-   for(let i=0;i<=36;i++){
-    const a=i*Math.PI/36,y=axle+.372*Math.cos(a),z=.329+.372*Math.sin(a);
-    const x=Math.abs(iconV60SideSection(iconV60SideX(y),side)[0][0]);
-    rim.push([[side*(x-.005),y,z],[side*(x-.159),y,z]]);
-   }
-   surface(rim,black,'v60-wheelhouse',()=>[0,0],side>0);
-  }
  }
- const floor=[[-.70,-2.11,.25],[.70,-2.11,.25],[-.70,2.02,.29],[.70,2.02,.29]];
- surface([floor.slice(0,2),floor.slice(2)],black,'v60-undertray',()=>[0,0]);
+ throw new Error('RAV4 door handle lies outside the side panel');
 }
-
-// The centre of each bumper extends past its shoulders, with a tucked lower lip and a crowned bonnet.
-function iconV60FaceRow(end,index,t) {
- const pixel=end<0?76:895,edge=iconV60SideSection(pixel,1)[index],k=Math.abs(t);
- const nose=end<0?[24,18,21,23,26,27,32,49]:[931,934,937,929,923,918,913,908];
- return [edge[0]*t,iconV60Y(nose[index])+(edge[1]-iconV60Y(nose[index]))*(1-Math.sqrt(Math.max(0,1-k*k))),
-   edge[2]+(1-k*k)*[.01,.012,.018,.023,.019,.016,.018,.019][index]];
-}
-
-function iconV60CapUV(end,row,t) {
- const heights=end<0?[0,.026,.255,.62,.89,.92,.966,1]:[0,.019,.182,.453,.651,.665,.711,.742,.774,.807,.843,.873,.904,.935,.966,1];
- const lo=Math.min(heights.length-2,Math.floor(row));
- const height=heights[lo]+(heights[lo+1]-heights[lo])*(row-lo);
- return iconV60Uv((end<0?410:1224)+.5+(t+1)*402,1352.5+659*(1-height));
-}
-
-function iconV60Faces(ctx) {
- for(const end of [-1,1]){
-  const t=j=>Math.sin((j/24-1)*Math.PI/2);
-  const rows=Array.from({length:8},(_,i)=>Array.from({length:49},(_,j)=>iconV60FaceRow(end,i,t(j))));
-  ctx.surface(rows,ctx.paint,end<0?'v60-grille':'v60-tailgate',(_,i,j)=>iconV60CapUV(end,i,t(j)),end<0);
- }
-}
-
-const iconV60RoofPhoto=[
- [40,637,134],[85,602,153],[169,535,161],[278,430,155],[390,321,121],
- [467,274,106],[540,228,103],[749,82,91],[827,35,85],[853,18,80],
-];
-function iconV60Deck(ctx) {
- const strips=[
-  ['v60-bonnet',76,278,ctx.paint,'roof'],['v60-windscreen',278,460,ctx.glass,'roof'],
-  ['v60-estate-roof',460,836,ctx.paint,'roof'],['v60-tailgate-spoiler',836,852,ctx.paint,'rear'],
-  ['v60-tailgate-glass',852,895,ctx.glass,'rear']
- ];
- for(const [name,start,end,finish,face] of strips){
-  const rows=[],uv=[];
-  const count=Math.ceil((end-start)/6);
-  for(let i=0;i<=count;i++){
-   const pixel=start+(end-start)*i/count,p=iconV60SideSection(pixel,1).at(-1),py=iconV60Interpolate(pixel,iconV60RoofPhoto.map(v=>[v[0],v[1]]));
-   const span=iconV60Interpolate(pixel,iconV60RoofPhoto.map(v=>[v[0],v[2]])),row=[],rowUV=[];
-   for(let j=0;j<=32;j++){
-    const t=j/16-1;
-    const crown=(pixel<278?.019:pixel<430?.035:.011)*(1-t*t);
-    let point=[t*p[0],p[1],p[2]+crown];
-    if(name==='v60-bonnet'){
-     const nose=iconV60FaceRow(-1,7,t),base=iconV60Y(76);
-     point[1]+=(nose[1]-base)*Math.max(0,(169-pixel)/(169-76));
-    }
-    if(face==='rear'){
-     const back=iconV60FaceRow(1,7,t);
-     point[1]+=(back[1]-iconV60Y(895))*Math.max(0,(pixel-852)/(895-852));
-    }
-    row.push(point);rowUV.push(face==='roof'?iconV60Uv(194+t*span,1350+py):iconV60CapUV(1,7+(895-pixel)*8/59,t));
-   }
-   rows.push(row);uv.push(rowUV);
-  }
-  ctx.surface(rows,finish,name,(_,i,j)=>uv[i][j],true);
- }
-}
-
-function iconCarAlloys({THREE,mesh,surface,tyre,trim,black,chrome}) {
- for(const y of iconV60WheelCenters)for(const side of [-1,1]){
-  const wheelX=side*.802,r=.329;
-  const tire=mesh(new THREE.CylinderGeometry(r,r,.194,64,1,true),tyre,'v60-tyre');
-  tire.rotation.z=Math.PI/2;tire.position.set(wheelX,y,r);
-  const x=side*.899;
-  const profile=[[0,.001],[.048,.002],[.105,-.010],[.189,-.009],[.224,.001],[.239,.004],[.253,.003],[.286,.009],[.309,.008],[.326,0],[r,-.013]];
-  const rows=[],uv=[];
-  for(const [radius,depth] of profile){
+function rav4DoorHandles(ctx,sections,side){
+ const camera=rav4SideCameras[side];
+ for(const [u,v] of camera.handles){
+  const vertices=[],uv=[];
+  for(const radius of [1,.84,.60,.01]){
    const ring=[],tex=[];
-   for(let i=0;i<=64;i++){
-    const a=2*Math.PI*i/64,dy=radius*Math.cos(a),dz=radius*Math.sin(a);
-    ring.push([x+side*depth,y+dy,r+dz]);
-    tex.push(iconV60Uv(2*(169+dy*193),2*(229-dz*193)));
+   for(let j=0;j<=20;j++){
+    const angle=j*Math.PI/10,px=u+17*radius*Math.cos(angle),py=v+2.6*radius*Math.sin(angle);
+    const point=rav4HandlePoint(sections,px,py);
+    const relief=.0007+.016*Math.sqrt(1-radius*radius);
+    point[0]=side*Math.min(ctx.spec.bodyWidth/2,side*point[0]+relief);
+    ring.push(point);tex.push(rav4ViewUV(camera.view,px/1000,py/camera.height));
    }
-   rows.push(ring);uv.push(tex);
+   vertices.push(ring);uv.push(tex);
   }
-  surface(rows,trim,'v60-diamond-cut-wheel',(_,i,j)=>uv[i][j],side>0);
-  const inner=mesh(new THREE.CylinderGeometry(.309,.309,.008,48),black,'v60-inner-wheel');
-  inner.rotation.z=Math.PI/2;inner.position.set(side*.705,y,r);
-  for(const offset of [-.045,.014,.065]){
-   const groove=mesh(new THREE.TorusGeometry(.3277,.0010,4,64),black,'v60-tyre-groove');
-   groove.rotation.y=Math.PI/2;groove.position.set(wheelX+offset,y,r);
-  }
+  ctx.skin('rav4-door-handle',vertices,ctx.photo,(i,j)=>uv[i][j],true);
  }
 }
 
-function iconV60Accessories({THREE,mesh,black,chrome,mirrorPaint}) {
- const oval=(name,center,radii,finish)=>{
-  const o=mesh(new THREE.SphereGeometry(1,28,12),finish,name);
-  o.scale.set(...radii);o.position.set(...center);return o;
- };
+function rav4Sides(ctx) {
+ const stations=new Set(rav4Profile.map(row=>row[0]));
+ for(let i=1;i<rav4Profile.length;i++)for(const f of [.25,.5,.75]){
+  stations.add(rav4Mix(rav4Profile[i-1][0],rav4Profile[i][0],f));
+ }
+ for(const axle of rav4Axles){
+  for(const d of rav4ArchOffsets)stations.add(axle+d);
+  for(const sign of [-1,1])stations.add(axle+sign*(rav4ArchOffsets.at(-1)+.06));
+ }
+ const ys=[...stations].sort((a,b)=>a-b);
  for(const side of [-1,1]){
-  const px=(a,b,c)=>[side*a,b,c];
-  oval('v60-mirror-stalk',px(.887,-.574,.945),[.085,.054,.042],black);
-  oval('v60-mirror-rim',px(.935,-.57,.975),[.084,.109,.047],black);
-  oval('v60-mirror',px(.935,-.58,.994),[.085,.106,.051],mirrorPaint);
-  oval('v60-mirror-insert',px(.935,-.500,.988),[.071,.042,.049],chrome);
-  const path=[];
-  for(const [pixel,z] of [[455,1.356],[480,1.385],[565,1.401],[711,1.397],[803,1.375],[826,1.355]])
-   path.push(new THREE.Vector3(side*.637,iconV60Y(pixel),z));
-  mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(path),28,.010,8),chrome,'v60-roof-rail');
+  const sections=ys.map(y=>rav4Side(y,side));
+  ctx.skin('rav4-body',sections.map(row=>row.map(p=>p.point)),ctx.photo,(i,j)=>sections[i][j].uv,side>0);
+  for(const axle of rav4Axles){
+   const arch=[],liner=[];
+   for(const offset of rav4ArchOffsets){
+    const [z,innerD,innerZ]=rav4Sample(rav4Cutout,Math.abs(offset));
+    const y=axle+offset,iy=axle+Math.sign(offset)*innerD;
+    const lipX=ctx.spec.bodyWidth/2,outerX=rav4Side(y,side)[0].point[0];
+    arch.push([[side*(lipX-.128),iy,innerZ],[side*(lipX-.010),iy,innerZ],
+     [side*lipX,rav4Mix(iy,y,.26),rav4Mix(innerZ,z,.26)],[outerX,y,z]]);
+    liner.push([[side*.636,iy,.255],[side*.636,iy,innerZ+.007],[side*(lipX-.128),iy,innerZ]]);
+   }
+   ctx.skin('rav4-wheel-arch',arch,ctx.trim,null,side>0);
+   ctx.skin('rav4-wheelhouse',liner,ctx.liner,null,side>0);
+  }
+  const sillYs=ys.filter(y=>y>=rav4Axles[0]+rav4ArchOffsets.at(-1)&&y<=rav4Axles[1]-rav4ArchOffsets.at(-1));
+  const sill=sillYs.map(y=>{
+   const [x,,z]=rav4Side(y,side)[0].point;
+   return [[x,y,z],[x-side*.008,y,z-.012],[x-side*.045,y,z-.022],[side*.72,y,z-.018]];
+  });
+  ctx.skin('rav4-rocker',sill,ctx.trim,null,side<0);
+  rav4DoorHandles(ctx,sections,side);
  }
- oval('v60-roof-aerial',[0,iconV60Y(766),1.393],[.028,.080,.034],mirrorPaint);
+ ctx.skin('rav4-undertray',[[[-.75,-2.14,.28],[.75,-2.14,.28]],[[-.75,2.13,.28],[.75,2.13,.28]]],ctx.trim,null,true);
 }
 
-function iconV60Model(THREE,spec,mirrorPlan) {
- const ctx=iconCarMaterials(THREE,spec);
- iconV60Body(ctx);iconV60Faces(ctx);iconV60Deck(ctx);iconCarAlloys(ctx);iconV60Accessories(ctx);
+// Each fascia station locates the centre of its physical section and three photographed
+// landmarks (image left, centreline, image right). All landmarks use original-image UVs.
+const rav4FrontRows=[
+ [.273,-2.262,.1923,.7665,.4690,.7753,.7457,.7665],
+ [.315,-2.300,.1915,.7532,.4690,.7594,.7465,.7532],
+ [.385,-2.290,.1915,.7303,.4690,.7347,.7465,.7303],
+ [.455,-2.274,.1890,.7073,.4690,.7082,.7489,.7073],
+ [.506,-2.253,.1874,.6905,.4690,.6852,.7505,.6905],
+ [.553,-2.275,.1874,.6791,.4690,.6711,.7505,.6791],
+ [.601,-2.267,.1874,.6623,.4690,.6561,.7505,.6623],
+ [.702,-2.251,.1882,.6217,.4690,.6155,.7497,.6217],
+ [.758,-2.255,.1882,.5970,.4690,.5925,.7497,.5970],
+ [.791,-2.266,.1882,.5837,.4690,.5811,.7497,.5837],
+ [.823,-2.261,.1898,.5696,.4690,.5687,.7481,.5696],
+ [.862,-2.228,.1931,.5537,.4690,.5546,.7449,.5537],
+ [.898,-2.227,.1971,.5387,.4690,.5404,.7409,.5387],
+ [.931,-2.225,.2059,.5184,.4690,.5228,.7320,.5184],
+ [.957,-2.200,.2164,.5016,.4690,.5122,.7216,.5016],
+];
+const rav4RearRows=[
+ [.265,2.246,.3107,.6966,.5681,.6917,.7632,.6917],
+ [.320,2.300,.3100,.6811,.5681,.6724,.7668,.6782],
+ [.415,2.289,.3071,.6511,.5681,.6443,.7718,.6463],
+ [.495,2.258,.3050,.6240,.5681,.6172,.7739,.6192],
+ [.535,2.256,.3050,.6095,.5681,.6027,.7739,.6027],
+ [.570,2.281,.3050,.5969,.5681,.5921,.7747,.5901],
+ [.616,2.269,.3057,.5795,.5681,.5747,.7747,.5756],
+ [.706,2.239,.3078,.5505,.5681,.5456,.7747,.5447],
+ [.782,2.231,.3100,.5244,.5681,.5234,.7732,.5176],
+ [.854,2.224,.3114,.4982,.5681,.4982,.7718,.4953],
+ [.940,2.224,.3129,.4702,.5681,.4673,.7711,.4663],
+ [1.016,2.230,.3157,.4412,.5681,.4431,.7704,.4412],
+ [1.049,2.238,.3186,.4286,.5681,.4334,.7682,.4315],
+ [1.087,2.224,.3251,.4150,.5681,.4170,.7589,.4150],
+ [1.122,2.182,.3401,.4054,.5681,.4073,.7503,.4044],
+ [1.150,2.160,.3695,.3880,.5681,.3957,.7388,.3889],
+];
+function rav4TransverseUV(landmarks,t) {
+ const edge=t<0?0:4;
+ return [rav4Mix(landmarks[2],landmarks[edge],Math.abs(t)),rav4Mix(landmarks[3],landmarks[edge+1],Math.abs(t))];
+}
+function rav4Inset(value,outerLow,innerLow,innerHigh,outerHigh) {
+ return Math.max(0,Math.min(1,(value-outerLow)/(innerLow-outerLow),(outerHigh-value)/(outerHigh-innerHigh)));
+}
+function rav4CapRow(end,row,t,edge) {
+ const front=end<0,y=front?-2.16:2.12,[z,center]=row,k=Math.abs(t);
+ const width=rav4Sample(edge,z)[0];
+ let inset;
+ if(front){
+  const duct=rav4Inset(k,.68,.78,.87,.96)*rav4Inset(z,.506,.568,.748,.815);
+  const lamp=rav4Inset(k,.49,.59,.82,.96)*rav4Inset(z,.820,.856,.913,.950);
+  const grille=rav4Inset(k,-1,-.5,.51,.65)*rav4Inset(z,.315,.385,.482,.553);
+  inset=.054*duct+.026*lamp+.023*grille;
+ }else{
+  const plate=rav4Inset(k,-1,-.5,.30,.45)*rav4Inset(z,.782,.854,.989,1.016);
+  const bumper=rav4Inset(k,.66,.72,.81,.92)*rav4Inset(z,.265,.320,.495,.570);
+  inset=-.034*plate-.041*bumper;
+ }
+ // Round the return into the wing. A vertical tangent at its outside edge
+ // lets the long side-panel highlight continue around the bumper corner.
+ const corner=Math.max(0,(k-.73)/.27);
+ const lateral=k+.27*corner*corner*(1-corner);
+ return [Math.sign(t)*lateral*width,rav4Mix(center,y,k**4)+inset,z+(1-k*k)*(front?.018:.009)];
+}
+function rav4EndSection(y) {
+ return rav4Side(y,1).map(({point:[x,,z]})=>[z,x]);
+}
+function rav4FasciaFinish(ctx){
+ if(!ctx.photo.map)return ctx.photo;
+ const finish=ctx.photo.clone();
+ finish.onBeforeCompile=shader=>{
+  shader.vertexShader=shader.vertexShader
+   .replace('#include <common>','#include <common>\nattribute vec3 wingSample; varying vec3 vWingSample;')
+   .replace('#include <uv_vertex>','#include <uv_vertex>\nvWingSample=wingSample;');
+  shader.fragmentShader=shader.fragmentShader
+   .replace('#include <common>','#include <common>\nvarying vec3 vWingSample;')
+   .replace('#include <map_fragment>',`diffuseColor *= mix(texture2D(map,vMapUv),
+    texture2D(map,vWingSample.xy),vWingSample.z);`);
+ };
+ return finish;
+}
+function rav4FasciaCorners(ctx,part,end,stations,ticks){
+ const y=end<0?-2.16:2.12;
+ const sides=[-1,1].map(side=>rav4Side(y,side).map(p=>[p.point[2],...p.uv]));
+ const samples=[],normal=part.geometry.attributes.normal;
+ for(const [i,[z]] of stations.entries())for(const [j,t] of ticks.entries()){
+  const side=t<0?-1:1,edge=Math.max(0,(Math.abs(t)-.82)/.18);
+  const weight=edge*edge*(3-2*edge);
+  samples.push(...rav4Sample(sides[side<0?0:1],z),weight);
+  if(edge>0){
+   const index=i*ticks.length+j;
+   const n=new ctx.THREE.Vector3().fromBufferAttribute(normal,index);
+   n.lerp(new ctx.THREE.Vector3(side,0,Math.max(-.25,n.z)),weight*.86).normalize();
+   normal.setXYZ(index,n.x,n.y,n.z);
+  }
+ }
+ part.geometry.setAttribute('wingSample',new ctx.THREE.Float32BufferAttribute(samples,3));
+}
+function rav4Faces(ctx) {
+ const finish=rav4FasciaFinish(ctx);
+ const ticks=Array.from({length:65},(_,j)=>(j-32)/32);
+ for(const [end,table,name,view] of [[-1,rav4FrontRows,'rav4-grille',5],[1,rav4RearRows,'rav4-tailgate',2]]){
+  const edge=rav4EndSection(end<0?-2.16:2.12);
+  const heights=[...new Set([...table.map(row=>row[0]),...edge.map(row=>row[0])])].sort((a,b)=>a-b);
+  const stations=heights.map(z=>[z,...rav4Sample(table,z)]);
+  const rows=stations.map(row=>ticks.map(t=>rav4CapRow(end,row,t,edge)));
+  const part=ctx.skin(name,rows,finish,(i,j)=>rav4ViewUV(view,...rav4TransverseUV(stations[i].slice(2),-end*ticks[j])),end>0);
+  rav4FasciaCorners(ctx,part,end,stations,ticks);
+ }
+}
+
+const rav4Decks=[
+ ['rav4-bonnet',-2.16,-.80,'paint'],
+ ['rav4-windscreen',-.80,.05,'glass',5,[
+  [.2574,.4577,.4690,.4665,.6805,.4577],[.3137,.3570,.4690,.3500,.6242,.3570]]],
+ ['rav4-roof',.05,1.88,'roof'],
+ ['rav4-rear-glass',1.88,2.12,'glass',2,[
+  [.4176,.2463,.5524,.2424,.6886,.2472],rav4RearRows.at(-1).slice(2)]],
+];
+function rav4Deck(ctx) {
+ const ts=Array.from({length:65},(_,j)=>(j-32)/32);
+ for(const [name,start,end,finish,view,landmarks] of rav4Decks){
+  const ys=[...new Set([start,end,...rav4Profile.map(row=>row[0]).filter(y=>y>start&&y<end),
+   ...Array.from({length:13},(_,i)=>rav4Mix(start,end,(i+1)/14))])].sort((a,b)=>a-b);
+  const bonnet=name==='rav4-bonnet',rear=name==='rav4-rear-glass';
+  const edge=bonnet||rear?rav4EndSection(bonnet?start:end):null;
+  const rows=ys.map(y=>ts.map(t=>{
+   const [z,w]=rav4UpperProfile(y),k=Math.abs(t),f=(y-start)/(end-start);
+   let offset=0,crease=0;
+   if(bonnet){
+    offset=(rav4CapRow(-1,rav4FrontRows.at(-1),t,edge)[1]-start)*(1-f);
+    const ridge=rav4Mix(.61,.74,f),along=Math.sin(Math.PI*f);
+    crease=along*(.024*Math.exp(-((k-ridge)**2)/.0038)-.009*Math.exp(-((k-ridge+.09)**2)/.0025));
+   }
+   if(rear)offset=(rav4CapRow(1,rav4RearRows.at(-1),t,edge)[1]-end)*f;
+   const crown=rear?rav4Mix(.018,.009,f):.018;
+   const corner=Math.max(0,(k-.73)/.27);
+   const endBlend=bonnet?1-f:rear?f:0;
+   const lateral=t+Math.sign(t)*.27*corner*corner*(1-corner)*endBlend;
+   return [lateral*w,y+offset,z+crown*(1-k*k)+crease];
+  }));
+  ctx.skin(name,rows,ctx[finish],landmarks?(i,j)=>{
+   const t=rear?-ts[j]:ts[j],f=(ys[i]-start)/(end-start);
+   const a=rav4TransverseUV(landmarks[0],t),b=rav4TransverseUV(landmarks[1],t);
+   return rav4ViewUV(view,rav4Mix(a[0],b[0],f),rav4Mix(a[1],b[1],f));
+  }:null);
+ }
+}
+
+function rav4SplitSpokes(THREE) {
+ const positions=[],indices=[];
+ function blade(angle,stations){
+  const first=positions.length/3,cos=Math.cos(angle),sin=Math.sin(angle);
+  for(const [radius,offset,half,depth] of stations){
+   for(const [t,x] of [[-half,-.018],[half,-.018],[half,0],[half*.1,.004],[-half,0]]){
+    const tangent=offset+t;
+    positions.push(depth+x,radius*cos-tangent*sin,radius*sin+tangent*cos);
+   }
+  }
+  for(let i=1;i<stations.length;i++)for(let j=0;j<5;j++){
+   const a=first+(i-1)*5+j,b=first+(i-1)*5+(j+1)%5;
+   indices.push(a,b,b+5,a,b+5,a+5);
+  }
+  const last=first+(stations.length-1)*5;
+  for(let j=1;j<4;j++)indices.push(first,first+j+1,first+j,last,last+j,last+j+1);
+ }
+ for(let i=0;i<10;i++){
+  const angle=i*Math.PI/5;
+  blade(angle,[[.045,0,.014,.096],[.085,0,.014,.090],[.120,0,.009,.094]]);
+  for(const branch of [-1,1])blade(angle,[
+   [.105,branch*.003,.0078,.092],[.143,branch*.008,.0068,.096],
+   [.195,branch*.016,.0068,.099],[.244,branch*.025,.0082,.103]
+  ]);
+ }
+ const geometry=new THREE.BufferGeometry();
+ geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+ geometry.setIndex(indices);geometry.computeVertexNormals();
+ return geometry;
+}
+
+function rav4Wheels(ctx) {
+ const {THREE,mesh,tyre,trim,alloy,metal}=ctx,r=rav4WheelRadius;
+ const halfWidth=.235/2,bead=.251;
+ const turned=profile=>new THREE.LatheGeometry(profile.map(([radius,depth])=>new THREE.Vector2(radius,depth)),80);
+ const rubber=turned([[bead,-.102],[.303,-halfWidth],[.341,-.114],[.364,-.095],[r,-.081],
+  [r,.081],[.364,.095],[.341,.114],[.303,halfWidth],[bead,.102]]);
+ const barrel=turned([[.247,-.102],[.251,-.103],[.254,-.097],[.254,.099],[.252,.108],
+  [.242,.108],[.237,.103],[.237,.092],[.243,.084],[.244,-.093],[.247,-.102]]);
+ const spokes=rav4SplitSpokes(THREE);
+ const backingPlate=turned([[.045,-.012],[.183,-.012],[.188,-.008],[.186,-.004],[.045,-.004]]);
+ const rotor=turned([[.061,.026],[.165,.026],[.168,.029],[.168,.037],[.165,.039],[.061,.039],[.061,.026]]);
+ const graphite=new THREE.MeshStandardMaterial({color:'#3c3e40',metalness:.50,roughness:.34});
+ const steel=new THREE.MeshStandardMaterial({color:'#767979',metalness:.62,roughness:.53,side:THREE.DoubleSide});
+ const caliper=new THREE.BoxGeometry(.033,.043,.081);
+ const cap=new THREE.CylinderGeometry(.032,.035,.008,36),hub=new THREE.CylinderGeometry(.062,.065,.028,48);
+ const bolt=new THREE.CylinderGeometry(.0065,.0075,.007,6);
+ const treadGeometry=new THREE.TorusGeometry(r-.002,.0016,5,64);
+ const ridgeGeometry=new THREE.TorusGeometry(.274,.0013,6,80);
+ for(const y of rav4Axles)for(const side of [-1,1]){
+  const center=side*.798;
+  function turnedPart(name,geometry,finish,depth=0,dy=0,dz=0){
+   const part=mesh(name,geometry,finish);
+   part.rotation.z=-side*Math.PI/2;part.position.set(center+side*depth,y+dy,r+dz);
+   return part;
+  }
+  turnedPart('rav4-tyre',rubber,tyre);
+  turnedPart('rav4-inner-rim',barrel,alloy);
+  const face=mesh('rav4-alloy',spokes,graphite);
+  face.position.set(center,y,r);face.scale.x=side;
+  turnedPart('rav4-brake-rotor',rotor,steel);
+  turnedPart('rav4-brake-shield',backingPlate,trim);
+  const clamp=mesh('rav4-brake-caliper',caliper,alloy);
+  clamp.position.set(center+side*.046,y-.145,r+.025);clamp.rotation.x=-.16;
+  turnedPart('rav4-hub',hub,graphite,.084);
+  turnedPart('rav4-center-cap',cap,alloy,.100);
+  for(let i=0;i<5;i++){
+   const a=i*2*Math.PI/5+Math.PI/2;
+   turnedPart('rav4-lug',bolt,metal,.100,.046*Math.cos(a),.046*Math.sin(a));
+  }
+  for(const dx of [-.068,-.025,.025,.069]){
+   const tread=mesh('rav4-tread',treadGeometry,trim);
+   tread.rotation.y=Math.PI/2;tread.position.set(center+dx,y,r);
+  }
+  const ridge=mesh('rav4-sidewall-ridge',ridgeGeometry,tyre);
+  ridge.rotation.y=Math.PI/2;ridge.position.set(center+side*.109,y,r);
+ }
+}
+
+function rav4Accessories(ctx) {
+ const {spec,mesh,THREE,skin,oval,tube,trim,roof,metal}=ctx;
+ const outer=spec.mirrorWidth/2;
+ for(const side of [-1,1]){
+  const sx=x=>side*x;
+  tube('rav4-mirror-arm',[[sx(.855),-.694,1.085],[sx(.924),-.664,1.145],[sx(outer-.113),-.650,1.207]],.027,trim);
+  const corners=[[-.077,-.046],[.055,-.052],[.092,-.034],[.099,.010],[.084,.041],
+   [.044,.057],[-.052,.059],[-.089,.041],[-.099,.010],[-.096,-.027],[-.077,-.046]];
+  const shell=(y,scale)=>corners.map(([x,z])=>[sx(outer-.099+x*scale),y,1.226+z*scale]);
+  skin('rav4-mirror',[shell(-.745,.05),shell(-.734,.55),shell(-.700,.91),
+   shell(-.645,1),shell(-.602,.97),shell(-.595,.90)],roof,null,side<0);
+  skin('rav4-mirror-glass',[shell(-.595,.90),shell(-.599,.82),shell(-.594,.01)],metal,null,side<0);
+  const path=[[.12,1.599],[.27,1.635],[.48,1.649],[.9,1.651],[1.35,1.651],[1.65,1.636],[1.76,1.600]];
+  tube('rav4-roof-rail',path.map(([y,z])=>[sx(.593),y,z]),.018,trim);
+ }
+ const fin=mesh('rav4-shark-fin',new THREE.SphereGeometry(1,24,16),roof);
+ fin.scale.set(.029,.086,.036);fin.position.set(0,1.37,spec.height-.036);
+ const spoiler=[[-.80,1.880,1.604],[-.65,1.925,1.613],[0,1.948,1.628],[.65,1.925,1.613],[.80,1.880,1.604]];
+ skin('rav4-spoiler',[spoiler.map(([x,y,z])=>[x*.99,y-.105,z-.004]),spoiler,spoiler.map(([x,y,z])=>[x,y-.006,z-.035])],roof);
+ // The flush charging door lies on the left front wing. Its crease follows the painted surface.
+ const flap=[[.913,-1.136,.801],[.918,-1.134,.93],[.917,-1.115,.959],[.914,-.916,.967],
+  [.915,-.891,.947],[.913,-.895,.811],[.915,-.920,.790],[.914,-1.112,.787],[.913,-1.136,.801]];
+ tube('rav4-charge-flap',flap,.0022,trim);
+}
+
+function iconRav4Model(THREE,spec,mirrorPlan) {
+ const ctx=rav4Context(THREE,spec);
+ rav4Sides(ctx);rav4Faces(ctx);rav4Deck(ctx);rav4Wheels(ctx);rav4Accessories(ctx);
  ctx.car.name=spec.id;ctx.car.userData={...spec,kind:'garage-vehicle'};
  if(mirrorPlan)ctx.car.scale.x=-1;
  return ctx.car;
@@ -382,8 +772,10 @@ function iconV60Model(THREE,spec,mirrorPlan) {
 export function addIconGarage(context) {
  const {THREE,group,box,beam,obstacle,mats,data}=context,spec=data.garageFitout;
  iconGarageCabinet(context,spec.workbench);
+ if(spec.gardenToolRack)iconGardenToolRack(context,spec.gardenToolRack);
+ if(spec.overheadStorage)iconGarageOverheadStorage(context,spec.overheadStorage);
  for(const vehicle of spec.vehicles){
-  const car=iconV60Model(THREE,vehicle,group.matrix.determinant()<0);
+  const car=iconRav4Model(THREE,vehicle,group.matrix.determinant()<0);
   car.position.set(...vehicle.center);car.rotation.z=vehicle.headingDeg*Math.PI/180;group.add(car);
  }
  for(const bike of spec.bikes){

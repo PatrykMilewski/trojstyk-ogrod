@@ -22,6 +22,10 @@ def dimensions(values):
     return ' × '.join(number(value) for value in values)
 
 
+def cm(metres):
+    return number(metres * 100) + ' cm'
+
+
 def table(headers, rows):
     head = ''.join(f'<th scope="col">{escape(text)}</th>' for text in headers)
     body = ''.join('<tr>' + ''.join(f'<td>{escape(str(cell))}</td>' for cell in row) + '</tr>' for row in rows)
@@ -194,7 +198,7 @@ if 'interior' in registry:
             ['Nr', 'Pomieszczenie', 'Rozpiętość w modelu [m]', 'Pow. użytkowa wg karty [m²]'], rows) +
             '<p>Rozpiętość podano między skrajnymi licami w dwóch osiach rzutu. W pomieszczeniach z wnęką lub załamaniem ściany obejmuje cały obrys. Powierzchnie użytkowe pochodzą z tabeli na rysunkach 04 i 05, która na poddaszu uwzględnia skosy.</p>')
     content += section('Wnętrze Stodoła Icon /193', '<p>Geometria odnosi się do wersji podstawowej pokazanej na działce w odbiciu lustrzanym. Wysokości odczytano z przekrojów 06 i 07. Wyposażenie odzwierciedla indywidualną aranżację.</p>' + table(['Element', 'Wartość'], [
-        ['Podłoga poddasza', '3,20 m'], ['Pokój dziecięcy 1.3', 'Otwarty do kalenicy. Siatka zajmuje część pokoju. Prowadzi na nią stała drabinka przy ścianie.'], ['Poziomy sufit poddasza', '2,66 m nad posadzką w łazienkach 1.2 i 1.6, pralni 1.5 i garderobie 1.7. Nad wąskim odcinkiem korytarza 1.4 (1,25 × 4,22 m) sufit ma wysokość 2,62 m. Nad balustradą antresoli widać skosy dachu.'], ['Sufit parteru', '2,80 m'], ['Schody', '18 podniesień po 3,20/18 m; szerokość biegu 0,90 m; stopnica 0,26 m'],
+        ['Podłoga poddasza', '3,20 m'], ['Pokój dziecięcy 1.3', 'Otwarty do kalenicy. Górna krawędź siatki leży na poziomie wierzchu jętek (+6,04 m), czyli 2,84 m nad podłogą. W tym poziomie siatka dochodzi do trzech ścian i do wewnętrznej powierzchni skosu. Do otworu wejściowego prowadzi pionowa drabinka na ścianie północno-zachodniej, wspólnej z łazienką. Wysokość jętek pochodzi z przekroju projektu. Ich rozstaw w tym pokoju i mocowania przyjęto do wizualizacji.'], ['Poziomy sufit poddasza', '2,66 m nad posadzką w łazienkach 1.2 i 1.6, pralni 1.5 i garderobie 1.7. Nad wąskim odcinkiem korytarza 1.4 (1,25 × 4,22 m) sufit ma wysokość 2,62 m. Nad balustradą antresoli widać skosy dachu.'], ['Sufit parteru', '2,80 m'], ['Schody', '18 podniesień po 3,20/18 m; szerokość biegu 0,90 m; stopnica 0,26 m'],
         ['Wiatrołap z garderobą', f"{number(vestibule['catalogueAreaM2'])} m² według rzutu, obrys L w prostokącie {dimensions(vestibule['outerSizeM'])} m"],
         ['Zabudowa od strony gabinetu', f"{office['numberOfModules']} moduły, długość {number(office['cabinetRunM'])} m, głębokość {number(office['cabinetDepthM'])} m"],
         ['Biurka w gabinecie', finishes['officeDeskFinish'] + ' ' + ' oraz '.join(desk_sizes)],
@@ -214,12 +218,30 @@ if 'interior' in registry:
          ['Położenie osprzętu', 'Wysokości i pozycje w modelu są propozycją aranżacyjną. Zestawienie punktów znajduje się w danych wnętrza.']]))
     if 'projection' in interior:
         screen, bays = interior['projection'], interior['garageBays']
+        fitout = model['garageFitout']
+        bench = fitout['workbench']
+        bx, by, ex, ey = bench['footprint']
+        overhead = fitout['overheadStorage']
+        bench_size_cm = dimensions([(ey-by)*100, (ex-bx)*100])
+        by_bikes, by_bench = sorted((car for car in fitout['vehicles'] if car['location'] == 'garaż'),
+                                    key=lambda car: car['center'][0])
+        outside = next(car for car in fitout['vehicles'] if car['location'] == 'podjazd')
+        bench_body_gap = bx - by_bench['center'][0] - by_bench['bodyWidth'] / 2
+        bench_mirror_gap = bx - by_bench['center'][0] - by_bench['mirrorWidth'] / 2
+        bike_edge = max(bike['center'][0] + bike['barWidth'] / 2 for bike in fitout['bikes'])
+        bike_mirror_gap = by_bikes['center'][0] - by_bikes['mirrorWidth'] / 2 - bike_edge
+        mirror_gap = by_bench['center'][0] - by_bikes['center'][0] - (by_bench['mirrorWidth'] + by_bikes['mirrorWidth']) / 2
+        closed_door_face, closed_gate_face = .552, -5.177
+        bumper_front = outside['center'][1] + outside['length'] / 2
+        bumper_rear = outside['center'][1] - outside['length'] / 2
         content += section('Wyposażenie domu /193', table(['Element', 'Wymiar w modelu'], [
             ['Obraz na białej ścianie malowanej farbą projekcyjną', dimensions([screen['widthM'], screen['heightM']]) + ' m (' + number(screen['diagonalInches']) + '″)'],
-            ['Stół warsztatowy', 'Lewa ściana, patrząc od wjazdu. Blat ma 178 × 37 cm, wysokość 87 cm. Przy zaparkowanym Volvo od krawędzi blatu do nadwozia zostaje 34,5 cm.'],
-            ['Stanowiska w garażu', str(bays['count']) + ' stanowiska po ' + dimensions([bays['widthM'], bays['lengthM']]) + ' m. Na każdym stanowisku stoi Volvo V60. Między rozłożonymi lusterkami jest 46 cm.'],
-            ['Parkowanie na wprost prawego stanowiska', '572,9 cm między wewnętrzną krawędzią zamkniętej bramy wjazdowej a panelem bramy garażowej. Volvo ma 477,8 cm długości. Przy ustawieniu pośrodku zostaje po około 47,6 cm przed przednim i za tylnym zderzakiem.'],
-            *[[car['model'] + ' · ' + car['location'] + ', ' + car['paint'], dimensions([car['length'], car['bodyWidth'], car['height']]) + ' m. Szerokość z lusterkami ' + number(car['mirrorWidth']) + ' m.'] for car in model['garageFitout']['vehicles']],
+            ['Zabudowa warsztatowa', f"Lewa ściana, patrząc od wjazdu. Blat ma {bench_size_cm} cm na wysokości {cm(bench['topHeight'])}. Od krawędzi blatu do obrysu nadwozia RAV4 zostaje {cm(bench_body_gap)}, a do rozłożonego lusterka około {cm(bench_mirror_gap)}."],
+            ['Narzędzia i szafki wiszące', f"Ściana wspólna ze spiżarnią i kotłownią. Szafki mają łącznie {number(overhead['spanX'][1]-overhead['spanX'][0])} m szerokości i {number(overhead['depth']*100)} cm głębokości. Dolna krawędź jest {number(overhead['bottom'])} m nad podłogą. Pod szafkami wiszą podkaszarka, szpadel, łopata i dwa rodzaje grabi."],
+            ['Rowery', f'Dwa poziomy wieszaków na jednym odcinku ściany. Między obrysem kierownicy a obrysem rozłożonego lusterka zaparkowanej RAV4 zostaje około {cm(bike_mirror_gap)} w poprzek stanowiska. Do zdjęcia górnego roweru przewidziano wolne stanowisko obok.'],
+            ['Stanowiska w garażu', f"{bays['count']} stanowiska po {dimensions([bays['widthM'], bays['lengthM']])} m. Na każdym stoi Toyota RAV4. Między rozłożonymi lusterkami zostaje około {cm(mirror_gap)}."],
+            ['Parkowanie na wprost prawego stanowiska', f"Między zamkniętymi bramami jest {cm(closed_door_face - closed_gate_face)}. Toyota RAV4 ma {cm(outside['length'])} długości i stoi przodem do garażu. Od przedniego zderzaka do bramy garażowej jest {cm(closed_door_face - bumper_front)}, a od tylnego zderzaka do bramy wjazdowej {cm(bumper_rear - closed_gate_face)}. Przy rozłożonych lusterkach odległość do krawężnika wynosi około 54,5 cm po stronie dojścia do domu i 304,5 cm po stronie furtki ulicznej."],
+            *[[car['model'] + ' · ' + car['location'] + ', ' + car['paint'], dimensions([car['length'], car['bodyWidth'], car['height']]) + ' m według karty Toyoty. Szerokość z rozłożonymi lusterkami około ' + number(car['mirrorWidth']) + ' m. Do modelu europejskiego przyjęto wymiar Toyoty dla wersji japońskiej.'] for car in fitout['vehicles']],
             ['Drzwi przechodnie w spacerze', 'Szklane skrzydło wiatrołapu otwiera się przy podejściu. Drzwi z kotłowni i ze spiżarni prowadzące do garażu otwierają się na garaż. Ukryte drzwi między spiżarnią a kuchnią otwierają się na kuchnię.']]))
     content += section('Brama garażowa /193 · WIŚNIOWSKI UniTherm', """
 <p>Wybrana brama ma pełny płaszcz z paneli INNOVO 60 mm, prowadzenie Sj (SSj) ze sprężynami przy nadprożu oraz napęd sufitowy MOTO. W modelu skrzydło jest grafitowe. Kliknięcie segmentu lub przycisku na ścianie otwiera i zamyka bramę.</p>

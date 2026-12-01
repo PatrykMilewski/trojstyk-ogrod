@@ -3027,7 +3027,7 @@
   },
   "garageFitout": {
     "unit": "m",
-    "source": "Rozmieszczenie koncepcyjne. W garażu stoją dwa Volvo V60, po jednym na każdym stanowisku. Trzecie stoi na podjeździe na wprost prawego stanowiska, między zamkniętymi bramami. Wymiary pochodzą z polskiej instrukcji Volvo dla roku modelowego 2027.",
+    "source": "Rozmieszczenie koncepcyjne. W garażu stoją dwie Toyoty RAV4 Plug-in Hybrid Style VI generacji, po jednej na każdym stanowisku. Trzeci samochód stoi na podjeździe przodem do garażu, 20 cm przed zamkniętą bramą garażową. Od tylnego zderzaka do zamkniętej bramy wjazdowej jest 92,9 cm. Wymiary nadwozia i rozstaw osi pochodzą z karty Toyoty na rok modelowy 2026. Dla wersji europejskiej przyjęto szerokość z rozłożonymi lusterkami 2,110 m, którą Toyota podaje dla wersji japońskiej.",
     "parkingBays": [
       [
         1.06,
@@ -3045,21 +3045,42 @@
     "workbench": {
       "footprint": [
         6.08,
-        2.9,
+        1.12,
         6.45,
         4.68
       ],
       "facing": "-x",
       "topHeight": 0.87,
+      "modules": 2,
       "upperCabinetTop": 2.39
+    },
+    "overheadStorage": {
+      "wall": "garage-back",
+      "spanX": [0.75, 6.15],
+      "bottom": 2.19,
+      "top": 2.69,
+      "depth": 0.32,
+      "modules": 6
+    },
+    "gardenToolRack": {
+      "wall": "garage-back",
+      "railHeight": 1.39,
+      "spanX": [2.16, 4.58],
+      "tools": [
+        {"id": "cordless-trimmer", "x": 2.43},
+        {"id": "bow-rake", "x": 2.97},
+        {"id": "spade", "x": 3.45},
+        {"id": "scoop-shovel", "x": 3.88},
+        {"id": "leaf-rake", "x": 4.34}
+      ]
     },
     "bikes": [
       {
         "id": "garage-tourer",
         "center": [
-          0.764,
-          1.53,
-          0.36
+          0.770,
+          3.65,
+          0.16
         ],
         "barWidth": 0.54,
         "wheelbase": 1.075,
@@ -3069,9 +3090,9 @@
       {
         "id": "garage-hybrid",
         "center": [
-          0.764,
+          0.770,
           3.65,
-          0.44
+          1.4
         ],
         "barWidth": 0.54,
         "wheelbase": 1.05,
@@ -3081,9 +3102,9 @@
     ],
     "vehicles": [
       {
-        "id": "garage-volvo-v60",
-        "model": "Volvo V60 Plug-in Hybrid MY2027",
-        "bodyStyle": "kombi",
+        "id": "garage-rav4",
+        "model": "Toyota RAV4 VI Plug-in Hybrid Style MY2026",
+        "bodyStyle": "SUV",
         "location": "garaż",
         "center": [
           2.31,
@@ -3091,19 +3112,21 @@
           0.008
         ],
         "headingDeg": 0,
-        "paint": "srebrny metalik",
-        "paintHex": "#b8bdba",
-        "length": 4.778,
-        "bodyWidth": 1.85,
-        "mirrorWidth": 2.04,
-        "height": 1.427,
-        "wheelbase": 2.872,
-        "source": "https://www.volvocars.com/pl/support/car/v60-plug-in-hybrid/article/47d2c97fd33effd3c0a8cc3718c999b7-cf578f17ce837790c0a8b04a1abf9aaa-8664b2fa77a7e089c0a8296870d1a409/47d2c97fd33effd3c0a8cc3718c999b7-350655bc554de2a7c0a8b097561c9a50-8664b2fa77a7e089c0a8296870d1a409/0ed816eed33d98cac0a8cc377bc12bc7-e6a7973b2bf222b2c0a8b09757c97ec8-8664b2fa77a7e089c0a8296870d1a409/"
+        "paint": "stalowoniebieski metalik, czarny dach",
+        "paintHex": "#445e72",
+        "length": 4.6,
+        "bodyWidth": 1.855,
+        "mirrorWidth": 2.11,
+        "height": 1.685,
+        "wheelbase": 2.69,
+        "source": "https://pdf.sites.toyota.pl/spec_nowy_rav4_my26_py26.pdf#page=12",
+        "mirrorWidthEstimated": true,
+        "mirrorWidthSource": "https://toyota.jp/faq/show/11704.html"
       },
       {
-        "id": "garage-right-volvo-v60",
-        "model": "Volvo V60 Plug-in Hybrid MY2027",
-        "bodyStyle": "kombi",
+        "id": "garage-right-rav4",
+        "model": "Toyota RAV4 VI Plug-in Hybrid Style MY2026",
+        "bodyStyle": "SUV",
         "location": "garaż",
         "center": [
           4.81,
@@ -3111,34 +3134,38 @@
           0.008
         ],
         "headingDeg": 0,
-        "paint": "srebrny metalik",
-        "paintHex": "#b8bdba",
-        "length": 4.778,
-        "bodyWidth": 1.85,
-        "mirrorWidth": 2.04,
-        "height": 1.427,
-        "wheelbase": 2.872,
-        "source": "https://www.volvocars.com/pl/support/car/v60-plug-in-hybrid/article/47d2c97fd33effd3c0a8cc3718c999b7-cf578f17ce837790c0a8b04a1abf9aaa-8664b2fa77a7e089c0a8296870d1a409/47d2c97fd33effd3c0a8cc3718c999b7-350655bc554de2a7c0a8b097561c9a50-8664b2fa77a7e089c0a8296870d1a409/0ed816eed33d98cac0a8cc377bc12bc7-e6a7973b2bf222b2c0a8b09757c97ec8-8664b2fa77a7e089c0a8296870d1a409/"
+        "paint": "stalowoniebieski metalik, czarny dach",
+        "paintHex": "#445e72",
+        "length": 4.6,
+        "bodyWidth": 1.855,
+        "mirrorWidth": 2.11,
+        "height": 1.685,
+        "wheelbase": 2.69,
+        "source": "https://pdf.sites.toyota.pl/spec_nowy_rav4_my26_py26.pdf#page=12",
+        "mirrorWidthEstimated": true,
+        "mirrorWidthSource": "https://toyota.jp/faq/show/11704.html"
       },
       {
-        "id": "driveway-volvo-v60",
-        "model": "Volvo V60 Plug-in Hybrid MY2027",
-        "bodyStyle": "kombi",
+        "id": "driveway-rav4",
+        "model": "Toyota RAV4 VI Plug-in Hybrid Style MY2026",
+        "bodyStyle": "SUV",
         "location": "podjazd",
         "center": [
           4.81,
-          -2.3125,
+          -1.948,
           0.045
         ],
-        "headingDeg": 0,
-        "paint": "granatowy metalik",
-        "paintHex": "#425e76",
-        "length": 4.778,
-        "bodyWidth": 1.85,
-        "mirrorWidth": 2.04,
-        "height": 1.427,
-        "wheelbase": 2.872,
-        "source": "https://www.volvocars.com/pl/support/car/v60-plug-in-hybrid/article/47d2c97fd33effd3c0a8cc3718c999b7-cf578f17ce837790c0a8b04a1abf9aaa-8664b2fa77a7e089c0a8296870d1a409/47d2c97fd33effd3c0a8cc3718c999b7-350655bc554de2a7c0a8b097561c9a50-8664b2fa77a7e089c0a8296870d1a409/0ed816eed33d98cac0a8cc377bc12bc7-e6a7973b2bf222b2c0a8b09757c97ec8-8664b2fa77a7e089c0a8296870d1a409/"
+        "headingDeg": 180,
+        "paint": "stalowoniebieski metalik, czarny dach",
+        "paintHex": "#445e72",
+        "length": 4.6,
+        "bodyWidth": 1.855,
+        "mirrorWidth": 2.11,
+        "height": 1.685,
+        "wheelbase": 2.69,
+        "source": "https://pdf.sites.toyota.pl/spec_nowy_rav4_my26_py26.pdf#page=12",
+        "mirrorWidthEstimated": true,
+        "mirrorWidthSource": "https://toyota.jp/faq/show/11704.html"
       }
     ]
   },

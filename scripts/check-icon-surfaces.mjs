@@ -617,7 +617,7 @@ test('white living roof slopes and light lengthwise oak survive surface assignme
   const adjacent=linings.flatMap(mesh=>hits(mesh,[2,7,3.25],[0,0,1],6))[0];
   assert.equal(adjacent.object.material.color.getHex(),0xede8df);
   const timbers=model.children.filter(m=>/^(living-collar-tie-|gallery-truss-|bedroom-collar-tie-)/.test(m.name));
-  assert.equal(timbers.length,12);
+  assert.equal(timbers.length,15);
   const oak=timbers[0].material;
   assert.equal(oak.map.colorSpace,THREE.SRGBColorSpace);
   const {data:rgb}=oak.map.image;
@@ -656,6 +656,23 @@ test('room fixtures are suspended from the slab or the actual sloped lining, wit
   const globe=object(id==='living'?'living-sconce-opal':id==='ground-bath'?'light-fixture-bath-sunburst-opal':'light-fixture-mood-'+id+'-opal');
   assert(lamp.isPointLight && lamp.intensity>0 && lamp.distance>=3);
   assert(lamp.position.distanceTo(globe.position)<.15);
+ }
+});
+
+test('every part of the room 1.3 pendant clears the play net and fits below the roof', () => {
+ const net=object('play-net-woven-bed-back');
+ net.computeBoundingBox();
+ const floor=bounds(object('upper-oak-finish')).max.z;
+ for(const id of ['shade','diffuser','collar','drop','canopy']){
+  const part=object('light-fixture-upper-two-'+id),vertices=part.geometry.attributes.position;
+  const box=bounds(part);
+  assert(box.min.z-floor>2.30,id+' clears the finished floor');
+  assert(box.max.x<net.boundingBox.min.x || box.max.z<net.boundingBox.min.z,id+' clears the woven bed');
+  for(let i=0;i<vertices.count;i++){
+   const point=new THREE.Vector3().fromBufferAttribute(vertices,i).applyMatrix4(part.matrix);
+   const roof=interior.navigation.ceilingHeight(interior.localToWorld(point.toArray()));
+   assert(roof-point.z>=(id==='canopy'?-1e-6:.003),id+' crosses the roof at '+point.toArray());
+  }
  }
 });
 

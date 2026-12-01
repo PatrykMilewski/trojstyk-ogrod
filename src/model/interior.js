@@ -4529,66 +4529,94 @@ function iconPlayNetWeave({THREE,group},name,width,depth,point,radius,material) 
  ropes.name=name;ropes.castShadow=true;ropes.receiveShadow=true;group.add(ropes);
 }
 
-function iconPlayNetLadder(context,{left,front,deck,timber,metal}) {
+const iconCollarSection={height:.18,depth:.11};
+const iconPlayCollarStations=[6.55,8.05,9.55];
+
+function iconPlayWallBars(context,{front,openingLeft,openingRight,deck,timber,metal}) {
  const {box,beam,data,world,navigation}=context;
- const floorZ=data.levels.upper,toe=left-.78,near=front+.13,far=near+.62;
- const xAt=t=>toe+(left-toe)*t,zAt=t=>floorZ+(deck-floorZ)*t;
- for(const [side,y] of [near,far].entries()){
-  beam('play-ladder-stile-'+side,[toe,y,floorZ+.017],[left,y,deck],.038,timber);
-  beam('play-ladder-grab-'+side,[left,y,deck],[left,y,deck+.71],.032,timber);
+ const floorZ=data.levels.upper,y=front+.13,near=openingLeft+.08,far=openingRight-.08;
+ for(const [side,x] of [near,far].entries()){
+  beam('play-ladder-stile-'+side,[x,y,floorZ+.15],[x,y,deck+.63],.033,timber);
+  for(const [i,z] of [floorZ+.32,deck-.92,deck+.27].entries()){
+   box('play-ladder-wall-plate-'+side+'-'+i,[x-.046,front,x+.046,front+.013],z-.057,.114,metal);
+   beam('play-ladder-wall-bracket-'+side+'-'+i,[x,front+.013,z],[x,y,z],.016,metal);
+  }
  }
- for(let i=1;i<=9;i++){
-  const x=xAt(i/9),z=zAt(i/9);
-  beam('play-ladder-rung-'+i,[x,near,z],[x,far,z],.024,timber);
+ for(let i=1;i<=12;i++){
+  const z=floorZ+(deck-floorZ)*i/10;
+  beam('play-ladder-rung-'+i,[near,y,z],[far,y,z],.020,timber);
  }
- for(const [i,t] of [.12,.55,.92].entries()){
-  const x=xAt(t),z=zAt(t);
-  box('play-ladder-wall-plate-'+i,[x-.052,front,x+.052,front+.011],z-.057,.114,metal);
-  beam('play-ladder-wall-bracket-'+i,[x,front+.01,z],[x,near,z],.018,metal);
+ const approachY=front+.34;
+ navigation.ramps.push({id:'play-net-ladder',start:world([near,approachY]).slice(0,2),
+  end:world([openingRight,approachY]).slice(0,2),z0:floorZ,z1:deck,width:.30});
+}
+
+function iconPlayNetBay(context,id,bounds,deck,flax,selvedge) {
+ const {THREE,beam,floor}=context,[left,front,right,back]=bounds;
+ const width=right-left,depth=back-front;
+ const point=(u,v)=>new THREE.Vector3(left+u,front+v,
+  deck-.025*Math.sin(Math.PI*u/width)*Math.sin(Math.PI*v/depth));
+ iconPlayNetWeave(context,'play-net-woven-bed-'+id,width,depth,point,.006,flax);
+ floor('play-net-bed-'+id,bounds,deck);
+ for(const [edge,a,b] of [['left',[left,front],[left,back]],['right',[right,front],[right,back]],
+  ['front',[left,front],[right,front]],['back',[left,back],[right,back]]]){
+  beam('play-net-bound-'+id+'-'+edge,[...a,deck],[...b,deck],.014,selvedge);
  }
- const center=(near+far)/2;
- navigation.ramps.push({id:'play-net-ladder',start:world([toe,center]).slice(0,2),
-  end:world([left,center]).slice(0,2),z0:floorZ,z1:deck,width:far-near});
- return far;
+}
+
+function iconPlayTieLashings({floor,beam},{left,right,deck,selvedge}){
+ const {depth,height}=iconCollarSection,half=depth/2;
+ for(const [i,y] of iconPlayCollarStations.entries()){
+  floor('play-net-tie-top-'+i,[left,y-half,right,y+half],deck);
+  for(let j=0,count=Math.ceil((right-left)/.29);j<count;j++){
+   const x=left+(j+.5)*(right-left)/count;
+   for(const [k,[a,b]] of [
+    [[x-.014,y-half-.012,deck],[x-.014,y-half-.012,deck-height-.005]],
+    [[x-.014,y-half-.012,deck-height-.005],[x+.014,y+half+.012,deck-height-.005]],
+    [[x+.014,y+half+.012,deck-height-.005],[x+.014,y+half+.012,deck]],
+    [[x+.014,y+half+.012,deck+.006],[x-.014,y-half-.012,deck+.006]]
+   ].entries())beam('play-net-tie-lashing-'+i+'-'+j+'-'+k,a,b,.008,selvedge);
+  }
+ }
 }
 
 function iconBedroomPlayNet(context){
- const {THREE,data,box,beam,material,floor,obstacle,section,navigation,contains}=context;
- const [,front,right]=data.rooms.find(room=>room.id==='1.3').box;
- const left=3.60,back=8.06,deck=data.levels.upper+2.15;
- const timber=material('#b88a5e',{name:'Oiled beech play net frame'});
+ const {data,box,material,navigation,contains,ring,world,section}=context;
+ const [roomLeft,front,right,back]=data.rooms.find(room=>room.id==='1.3').box;
+ const {height,depth}=iconCollarSection,[first,middle,last]=iconPlayCollarStations;
+ const deck=data.levels.upperCeiling+height,half=depth/2;
+ const left=roomLeft+(deck-section.roof(roomLeft,front))/section.pitch;
+ const openingLeft=3.40,openingRight=4.24,openingEnd=first-half;
+ const timber=material('#b88a5e',{name:'Oiled beech wall bars'});
  const metal=material('#5c5347',{roughness:.43,metalness:.6});
  const flax=material('#ebcf9f',{name:'Natural braided rope',roughness:.96});
  const selvedge=material('#a8553e',{name:'Terracotta bound rope edge',roughness:.92});
- const entryEnd=iconPlayNetLadder(context,{left,front,deck,timber,metal});
- const weave=(name,w,d,point,radius)=>iconPlayNetWeave(context,name,w,d,point,radius,flax);
- const width=right-left,depth=back-front,guard=.85;
- const vec=(x,y,z)=>new THREE.Vector3(x,y,z);
- box('play-net-wall-ledger-front',[left,front,right,front+.045],deck-.044,.06,timber);
- box('play-net-wall-ledger-side',[right-.045,front,right,back],deck-.044,.06,timber);
- for(const [id,a,b] of [['side',[left,front],[left,back]],['end',[left,back],[right,back]]]){
-  beam('play-net-bound-edge-'+id,[...a,deck],[...b,deck],.021,selvedge);
- }
- const sag=(u,v)=>.026*Math.sin(Math.PI*u/width)*Math.sin(Math.PI*v/depth);
- weave('play-net-woven-bed',width,depth,(u,v)=>vec(left+u,front+v,deck-sag(u,v)),.006);
- floor('play-net-bed',[left,front,right,back],deck);
- const bed=navigation.floors.at(-1),ceiling=navigation.ceilingHeight;
- navigation.ceilingHeight=(point,feet)=>feet>=data.levels.upper&&feet<deck-.04&&contains(point,bed.ring)?
-  deck-.033:ceiling(point,feet);
- const roof=section.roof(left,back);
- beam('play-net-corner-suspension',[left,back,deck],[left,back,roof],.013,metal);
- const anchor=box('play-net-roof-anchor',[left-.068,back-.045,left+.068,back+.045],roof-.015,.015,metal);
- anchor.rotation.y=-Math.atan(section.pitch);
- for(const z of [deck,deck+guard]){
-  box('play-net-end-anchor-'+z,[right-.014,back-.052,right,back+.052],z-.052,.104,metal);
- }
- for(const [id,a,b] of [['side',[left,entryEnd],[left,back]],['end',[left,back],[right,back]]]){
-  const dx=b[0]-a[0],dy=b[1]-a[1],length=Math.hypot(dx,dy);
-  beam('play-net-guard-binding-'+id,[...a,deck+guard],[...b,deck+guard],.018,selvedge);
-  weave('play-net-guard-'+id,length,guard,(u,v)=>vec(a[0]+dx*u/length,a[1]+dy*u/length,deck+v),.0038);
-  obstacle('play-net-guard-'+id,[a[0]-.009,a[1]-.009,b[0]+.009,b[1]+.009],deck,deck+guard);
- }
- beam('play-net-entrance-binding',[left,entryEnd,deck+.71],[left,entryEnd,deck+guard],.018,selvedge);
+ iconPlayWallBars(context,{front,openingLeft,openingRight,deck,timber,metal});
+ const floorStart=navigation.floors.length;
+ for(const [id,bounds] of [
+  ['entry-left',[left,front,openingLeft,openingEnd]],['entry-right',[openingRight,front,right,openingEnd]],
+  ['middle',[left,first+half,right,middle-half]],['back',[left,middle+half,right,last-half]],
+  ['end',[left,last+half,right,back]]
+ ])iconPlayNetBay(context,id,bounds,deck,flax,selvedge);
+ iconPlayTieLashings(context,{left,right,deck,selvedge});
+ const beds=navigation.floors.slice(floorStart),ceiling=navigation.ceilingHeight;
+ const tieLeft=left-height/section.pitch;
+ const ties=iconPlayCollarStations.map(y=>ring([tieLeft,y-half,right,y+half]).map(p=>world(p).slice(0,2)));
+ navigation.ceilingHeight=(point,feet)=>{
+  const lining=ceiling(point,feet);
+  if(feet>=data.levels.upper&&feet<deck-.04){
+   if(ties.some(p=>contains(point,p)))return Math.min(data.levels.upperCeiling,lining);
+   if(beds.some(b=>contains(point,b.ring)))return Math.min(deck-.033,lining);
+  }
+  return lining;
+ };
+ for(const [id,bounds] of [
+  ['front-left',[left,front,openingLeft-.05,front+.043]],['front-right',[openingRight+.05,front,right-.043,front+.043]],
+  ['hall',[right-.043,front,right,back]],['rear',[left,back-.043,right-.043,back]],
+  ['slope',[left,front+.043,left+.043,back-.043]]
+ ])box('play-net-wall-ledger-'+id,bounds,deck-.085,.076,timber);
+ for(const [id,x] of [['left',openingLeft-.05],['right',openingRight]])
+  box('play-net-opening-trimmer-'+id,[x,front,x+.05,openingEnd],deck-.12,.115,timber);
 }
 
 function iconRoofLining(context,part,inverse,neutral,white,bedroom) {
@@ -4680,12 +4708,12 @@ function iconLivingLighting(context) {
 
 function iconAtticCollarTies(context,roofTimber) {
  const {THREE,mesh,data,section}=context,z=data.levels.upperCeiling;
- const height=.18,depth=.11,half=(section.ridge-z)/section.pitch,bevel=height/section.pitch;
+ const {height,depth}=iconCollarSection,half=(section.ridge-z)/section.pitch,bevel=height/section.pitch;
  const suite=data.rooms.find(room=>room.id==='1.8').box;
  const crossRidge=8.46,mainRidge=4.25,wallFace=suite[1]-crossRidge;
- function tie(id,station,wing=false){
+ function tie(id,station,wing=false,end=half){
   const start=wing?wallFace:-half;
-  const shape=new THREE.Shape([ [start,0],[half,0],[half-bevel,height],[Math.max(start,-half+bevel),height] ]
+  const shape=new THREE.Shape([ [start,0],[end,0],[Math.min(end,half-bevel),height],[Math.max(start,-half+bevel),height] ]
    .map(([u,v])=>new THREE.Vector2(u,v)));
   const geometry=new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:false});
   const {position,normal,uv}=geometry.attributes;
@@ -4700,6 +4728,8 @@ function iconAtticCollarTies(context,roofTimber) {
  }
  for(const y of [11.45,12.95,14.45,15.95])tie('living-collar-tie-'+y,y);
  for(const [i,x] of [6.43,7.55,8.87].entries())tie('gallery-truss-collar-'+i,x,true);
+ const playWall=data.rooms.find(room=>room.id==='1.3').box[2];
+ for(const [i,y] of iconPlayCollarStations.entries())tie('bedroom-collar-tie-1.3-'+i,y,false,playWall-mainRidge);
  const child=data.rooms.find(room=>room.id==='1.1').box;
  for(const [i,offset] of [-.75,.75].entries())tie('bedroom-collar-tie-1.1-'+i,(child[1]+child[3])/2+offset);
  for(const [i,offset] of [-1.5,0,1.5].entries())tie('bedroom-collar-tie-1.8-'+i,(suite[0]+suite[2])/2+offset,true);
@@ -4730,7 +4760,7 @@ function iconRoomCeilingLights(context) {
   ['pantry',2.12,7.58,2.53,'opal',.14],['plant-room',5.13,7.44,2.55,'opal',.14],
   ['hall',8.3,8.4,2.52,'opal',.16],['guest',12.6,7,2.44,'pleated',.29],
   ['office',12,10.9,2.49,'disc',.32],['upper-hall',5.6,7.5,5.70,'opal',.19],
-  ['upper-one',4.52,2,5.64,'pleated',.26],['upper-two',2.76,8.57,5.66,'pleated',.26],
+  ['upper-one',4.52,2,5.64,'pleated',.26],['upper-two',2.46,8.57,5.54,'pleated',.26],
   ['upper-master',11.7,10,5.63,'pleated',.32]
  ];
  const profiles={

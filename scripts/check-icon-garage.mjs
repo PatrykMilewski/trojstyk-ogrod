@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
+import {binShelterSite} from '../src/model/bin-shelter-site.js';
+import {createIconGraniteCurbs} from '../src/model/granite-curbs.js';
 
 const read = file => readFile(new URL(file, import.meta.url), 'utf8');
 const load = source => import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
@@ -9,16 +11,16 @@ const imports = JSON.parse(html.split('<script type="importmap">')[1].split('</s
 const THREE = await load(Buffer.from(imports.three.split(',')[1], 'base64').toString('utf8')
   .replaceAll("'three/core'", "'" + imports['three/core'] + "'"));
 const moduleSource = await read('../src/model/icon-garage.js');
-const { addIconGarage,configureIconV60Textures } = await load(moduleSource);
-const silverAtlas=new THREE.Texture(),blueAtlas=new THREE.Texture();
-configureIconV60Textures(THREE,silverAtlas,blueAtlas);
+const { addIconGarage,configureIconRav4Texture } = await load(moduleSource);
+const rav4Atlas=new THREE.Texture();
+configureIconRav4Texture(THREE,rav4Atlas);
 const { createWalkCollision, createWalkMotion, mergeInteriorNavigation } = await load(await read('../src/model/walk.js'));
 const { addIconInterior } = await load(await read('../src/model/interior.js'));
 const data = JSON.parse(await read('../trzy-domy-3d/interior-data.json'));
 const marker = 'const [source,garden,house,neighbors]=';
 const [source, garden, house, neighbors] = JSON.parse(html.slice(html.indexOf(marker) + marker.length, html.indexOf(';\nconst landscaping=')));
 const fittings = [], obstacles = [];
-const { group, navigation, garageDoor } = addIconInterior({
+const { group, navigation, garageDoor, driveGate } = addIconInterior({
   THREE, scene: new THREE.Scene(), house, data, siteGate:garden.lines.find(line=>line.kind==='drive_gate'), fitGarage(context) {
     const count = context.group.children.length, initial = context.navigation.obstacles.length;
     addIconGarage(context);
@@ -54,35 +56,97 @@ test('fixed garage fittings leave two complete adjacent 2.50 × 5.00 m bays alig
 
 const near=(a,b,tolerance=.0001)=>assert(Math.abs(a-b)<tolerance,`${a} vs ${b}`);
 
-test('three full-size Volvo V60 MY2027 estates retain their measured envelopes and visible model features',()=>{
+const vehicleIds=['garage-rav4','garage-right-rav4','driveway-rav4'];
+const partsNamed=(car,suffix)=>car.getObjectsByProperty('name','rav4-'+suffix);
+const meshBounds=part=>new THREE.Box3().setFromObject(part,true);
+
+test('three full-size RAV4 VI MY26 SUVs have the catalog envelope, axles and 235/50 R20 tyres',()=>{
   const models=group.children.filter(o=>o.userData.kind==='garage-vehicle');
-  assert.deepEqual(models.map(car=>car.name),['garage-volvo-v60','garage-right-volvo-v60','driveway-volvo-v60']);
-  assert.equal(new Set(models.map(car=>car.userData.paintHex)).size,2);
+  assert.deepEqual(models.map(car=>car.name),vehicleIds);
+  assert.deepEqual(models.map(car=>car.userData.location),['garaż','garaż','podjazd']);
   for(const model of models){
-    const car=model.clone();car.position.set(0,0,0);car.rotation.z=0;car.updateMatrixWorld(true);
-    const bounds=new THREE.Box3().setFromObject(car,true),size=bounds.getSize(new THREE.Vector3());
-    near(size.x,2.040);near(size.y,4.778);near(size.z,1.427);near(bounds.min.z,0);
-    const body=car.getObjectByName('v60-body');
-    const sides=new THREE.Box3();
-    ['body','passenger-side','passenger-wing','passenger-nose'].forEach(name=>
-      sides.expandByObject(car.getObjectByName('v60-'+name),true));
-    near(sides.getSize(new THREE.Vector3()).x,1.85);
-    assert.equal(body.material.map,model.userData.location==='garaż'?silverAtlas:blueAtlas);
-    const wheels=car.children.filter(o=>o.name==='v60-tyre');
+    assert.equal(model.userData.bodyStyle,'SUV');
+    assert.match(model.userData.model,/Toyota RAV4 VI.*MY2026/);
+    assert.equal(model.userData.mirrorWidth,2.110);
+    const car=model.clone();
+    car.position.set(0,0,0);car.rotation.z=0;car.updateMatrixWorld(true);
+    const bounds=meshBounds(car);
+    const size=bounds.getSize(new THREE.Vector3());
+    near(size.x,2.110);near(size.y,4.600);near(size.z,1.685);near(bounds.min.z,0);
+    const body=car.children.filter(part=>!part.name.includes('mirror'))
+      .reduce((box,part)=>box.expandByObject(part,true),new THREE.Box3());
+    near(body.min.x,-1.855/2);near(body.max.x,1.855/2);
+    const mirrors=partsNamed(car,'mirror').map(meshBounds).sort((a,b)=>a.min.x-b.min.x);
+    assert.equal(mirrors.length,2);
+    near(mirrors[0].min.x,bounds.min.x);near(mirrors[1].max.x,bounds.max.x);
+    const wheels=partsNamed(car,'tyre').map(meshBounds);
     assert.equal(wheels.length,4);
-    const axles=[...new Set(wheels.map(o=>o.position.y))];
-    near(axles[1]-axles[0],2.872);
-    for(const name of ['grille','bonnet','windscreen','estate-roof','tailgate-glass','tailgate','diamond-cut-wheel']){
-      const part=car.getObjectByName('v60-'+name);
-      assert.equal(part.material.map,body.material.map,name+' has the calibrated finish');
-      const uv=part.geometry.attributes.uv;
-      assert.equal(uv.count,part.geometry.attributes.position.count);
-      assert(uv.array.every(v=>Number.isFinite(v)&&v>=0&&v<=1),name);
+    for(const wheel of wheels){
+      const diam=wheel.getSize(new THREE.Vector3());
+      near(diam.x,.235,.002);near(diam.y,.743,.002);near(diam.z,.743,.002);
+      near(wheel.min.z,0);
     }
-    assert.equal(car.children.filter(o=>o.name==='v60-wheelhouse').length,4);
-    assert.equal(car.children.filter(o=>o.name==='v60-diamond-cut-wheel').length,4);
-    assert.equal(car.children.filter(o=>o.name==='v60-roof-rail').length,2);
-    assert(model.matrixWorld.determinant()>0,'Reflection of the house plan preserves the Volvo badge and left-hand charging flap');
+    const centers=wheels.map(wheel=>wheel.getCenter(new THREE.Vector3())).sort((a,b)=>a.y-b.y);
+    const [front,frontPair,rear,rearPair]=centers;
+    near(frontPair.y,front.y);near(rearPair.y,rear.y);
+    assert(front.x*frontPair.x<0&&rear.x*rearPair.x<0);
+    near(rear.y-front.y,2.690);
+    near(front.y-bounds.min.y,.920);near(bounds.max.y-rear.y,.990);
+    const skin=partsNamed(car,'body').map(meshBounds);
+    assert.equal(skin.length,2);
+    for(const panel of skin)assert(panel.min.z>.16,'Raised SUV sill');
+    assert(model.matrixWorld.determinant()>0,'The mirrored house preserves vehicle handedness');
+  }
+});
+
+test('open alloy wheels reveal the brake rotor between their paired spokes',()=>{
+  const car=group.getObjectByName('garage-rav4').clone();
+  car.position.set(0,0,0);car.rotation.z=0;car.updateMatrixWorld(true);
+  for(const wheel of partsNamed(car,'tyre')){
+    const center=meshBounds(wheel).getCenter(new THREE.Vector3()),side=Math.sign(center.x);
+    for(const [angle,name] of [[.065,'rav4-alloy'],[Math.PI/10,'rav4-brake-rotor']]){
+      const ray=new THREE.Raycaster(
+        new THREE.Vector3(2*side,center.y+.15*Math.cos(angle),center.z+.15*Math.sin(angle)),
+        new THREE.Vector3(-side,0,0)
+      );
+      assert.equal(ray.intersectObject(car,true)[0]?.object.name,name);
+    }
+  }
+});
+
+test('the standalone scene installs the bundled RAV4 photograph atlas',async()=>{
+  const image=await readFile(new URL('../src/model/surface-scans/toyota_rav4_2026.webp',import.meta.url));
+  assert.equal(image.toString('ascii',8,12),'WEBP');
+  assert(html.includes('data:image/webp;base64,'+image.toString('base64')));
+  assert.match(html,/configureIconRav4Texture\(THREE,\s*rav4Atlas\)/);
+});
+
+test('each RAV4 has a steel-blue panels, open alloy wheels, shaped glass, rear spoiler and wheel arches',()=>{
+  for(const id of vehicleIds){
+    const car=group.getObjectByName(id);
+    assert.equal(car.userData.paintHex,'#445e72');
+    for(const [name,count] of [['body',2],['grille',1],['tailgate',1],['windscreen',1],['rear-glass',1]]){
+      const parts=partsNamed(car,name);
+      assert.equal(parts.length,count,name);
+      for(const part of parts){
+        assert.equal(part.material.map,rav4Atlas,name+' samples the Toyota atlas');
+        const uv=part.geometry.getAttribute('uv');
+        assert.equal(uv.count,part.geometry.getAttribute('position').count);
+        assert(uv.array.every(v=>Number.isFinite(v)&&v>=0&&v<=1),name);
+        const area=new THREE.Box2();
+        for(let i=0;i<uv.count;i++)area.expandByPoint(new THREE.Vector2(uv.getX(i),uv.getY(i)));
+        const span=area.getSize(new THREE.Vector2());
+        assert(span.x*4096>=8&&span.y*3072>=8,name+' covers multiple source pixels in both directions');
+      }
+    }
+    for(const [name,count] of [['bonnet',1],['alloy',4],['brake-rotor',4],['roof',1],['roof-rail',2],['wheel-arch',4],['spoiler',1]]){
+      assert.equal(partsNamed(car,name).length,count,name);
+    }
+    const roof=partsNamed(car,'roof')[0].material;
+    const body=partsNamed(car,'body')[0].material;
+    assert(roof.isMeshStandardMaterial&&body.isMeshStandardMaterial);
+    assert(Math.max(roof.color.r,roof.color.g,roof.color.b)<.08,'Dark two-tone roof');
+    assert(roof.roughness<.5&&body.roughness<.55,'Glossy exterior finish');
   }
 });
 
@@ -95,9 +159,11 @@ test('the worktop, cabinet fronts and tool panel face into the garage from the l
   workbench.updateMatrixWorld(true);
   const top=bounds('beech-top'),panel=bounds('tool-panel');
   near(top.max.x,garage.box[2]);
-  near(top.max.y-top.min.y,1.78);near(top.max.x-top.min.x,.37);
+  near(top.max.y-top.min.y,3.56);near(top.max.x-top.min.x,.37);
   near(top.max.z,.87);
-  for(const name of ['carcass','upper-case-0','upper-case-1'])near(bounds(name).max.x,top.max.x);
+  assert.equal(workbench.children.filter(o=>/^garage-workbench-drawer-\d+$/.test(o.name)).length,12);
+  assert.equal(workbench.children.filter(o=>/^garage-workbench-locker-\d+$/.test(o.name)).length,4);
+  for(const name of ['carcass','upper-case-0','upper-case-1','upper-case-2','upper-case-3'])near(bounds(name).max.x,top.max.x);
   assert(bounds('drawer-pull-0').max.x<panel.min.x);
   assert(bounds('upper-grip-0').max.x<bounds('upper-door-0').min.x+.0001);
   assert(top.containsBox(new THREE.Box3(new THREE.Vector3(panel.min.x,panel.min.y,top.min.z),
@@ -112,7 +178,7 @@ test('the worktop, cabinet fronts and tool panel face into the garage from the l
   near(wall.doors[0][1]-wall.doors[0][0],1);
 });
 
-test('both parked Volvos clear the door, workbench and each other with their mirrors unfolded',()=>{
+test('both parked RAV4s clear the door, workbench and each other with their mirrors unfolded',()=>{
   const {parkingBays}=data.garageFitout;
   const cars=group.children.filter(o=>o.userData.location==='garaż');
   assert.equal(cars.length,2);
@@ -123,30 +189,99 @@ test('both parked Volvos clear the door, workbench and each other with their mir
   const workbench=localBounds(group.getObjectByName('garage-workbench-group'));
   for(const [i,car] of envelopes.entries()){
     const [left,front,right,rear]=parkingBays[i];
-    near(car.min.x-left,.230);
-    near(right-car.max.x,.230);
-    near(car.min.y-front,.111);
-    near(rear-car.max.y,.111);
+    near(car.min.x-left,.195);
+    near(right-car.max.x,.195);
+    near(car.min.y-front,.200);
+    near(rear-car.max.y,.200);
     near(car.min.z,.008);
-    near(car.min.y-doorSkin.max.y,.089);
+    near(car.min.y-doorSkin.max.y,.178);
     for(const part of bottomSection.children){
       const box=new THREE.Box3().setFromObject(part,true);
-      if(box.max.x>=car.min.x&&box.min.x<=car.max.x)assert(car.min.y-box.max.y>.07,part.name);
+      if(box.max.x>=car.min.x&&box.min.x<=car.max.x)assert(car.min.y-box.max.y>.16,part.name);
     }
     assert(!workbench.intersectsBox(car));
   }
-  near(envelopes[1].min.x-envelopes[0].max.x,.460);
+  near(envelopes[1].min.x-envelopes[0].max.x,.390);
   const besideBench=cars[1].clone();besideBench.updateMatrixWorld(true);
   const parts=besideBench.children.filter(o=>!o.name.includes('mirror'));
   const body=parts.reduce((box,o)=>box.expandByObject(o,true),new THREE.Box3());
-  near(workbench.min.x-body.max.x,.345);
+  near(workbench.min.x-body.max.x,.3425);
   const mirror=besideBench.children.filter(o=>o.name.includes('mirror'))
     .reduce((box,o)=>box.expandByObject(o,true),new THREE.Box3());
-  assert(workbench.min.y-mirror.max.y>.26);
+  assert(workbench.min.y<mirror.min.y&&workbench.max.y>mirror.max.y);
+  near(workbench.min.x-mirror.max.x,.215);
 });
 
-test('the third Volvo stands on the driveway clear of both closed gates',()=>{
-  const outdoor=group.getObjectByName('driveway-volvo-v60');
+test('two wall-mounted bicycles share a footprint, with clearance between the actual models, charger and ceiling',()=>{
+  const models=data.garageFitout.bikes.map(bike=>group.getObjectByName(bike.id)),[lower,upper]=models.map(localBounds);
+  near(models[0].position.x,models[1].position.x);near(models[0].position.y,models[1].position.y);
+  assert(upper.min.z-lower.max.z>.15);
+  assert(data.levels.groundCeiling-upper.max.z>.28);
+  const charger=data.furniture.find(f=>f.id==='garage-wallbox');
+  for(const bike of [lower,upper]){
+    assert(charger.box[1]-bike.max.y>.15);
+    assert(bike.min.x>=.50);
+    for(const car of group.children.filter(o=>o.userData.location==='garaż')){
+      const envelope=localBounds(car);assert(envelope.min.x-bike.max.x>.21);
+    }
+  }
+});
+
+test('a charging lead routes from the wallbox to the RAV4 front wing clear of bicycles and doors',()=>{
+  const car=group.getObjectByName('garage-rav4').clone();
+  car.updateMatrixWorld(true);
+  const inlet=meshBounds(car.getObjectByName('rav4-charge-flap')).getCenter(new THREE.Vector3());
+  const hook=localBounds(group.getObjectByName('garage-wallbox-cable-hook')).getCenter(new THREE.Vector3());
+  assert(inlet.x>hook.x&&inlet.x<car.position.x&&inlet.y<car.position.y);
+  const cord=[hook,new THREE.Vector3(1.16,4.84,.64),new THREE.Vector3(1.16,inlet.y+.14,.51),inlet];
+  const segments=cord.slice(1).map((point,i)=>new THREE.Box3().setFromPoints([cord[i],point]).expandByScalar(.04));
+  for(const bike of data.garageFitout.bikes){
+    const parkedBike=localBounds(group.getObjectByName(bike.id));
+    assert(segments.every(segment=>!segment.intersectsBox(parkedBike)),bike.id);
+  }
+  for(const id of ['garage-pantry','garage-utility','garage-entry']){
+    const door=group.getObjectByName('hall-flush-'+id).clone();
+    for(let i=0;i<=30;i++){
+      door.rotation.z=door.userData.closedYaw+door.userData.swing*Math.PI*i/60;
+      const frame=localBounds(door);
+      assert(segments.every(segment=>!segment.intersectsBox(frame)),id);
+    }
+  }
+});
+
+test('back-wall storage and five individually hung tools clear door sweeps, rear aisle and ceiling',()=>{
+  const storage=group.getObjectByName('garage-overhead-storage'),cabinet=localBounds(storage);
+  near(cabinet.min.z,2.19);near(cabinet.max.z,2.69);
+  near(cabinet.max.x-cabinet.min.x,5.40);near(cabinet.max.y-cabinet.min.y,.32);
+  assert.equal(storage.children.filter(o=>o.name.startsWith('garage-overhead-slider-')).length,12);
+  const toolModels=data.garageFitout.gardenToolRack.tools.map(tool=>group.getObjectByName('garage-garden-'+tool.id));
+  const tools=toolModels.map(localBounds);
+  assert.equal(tools.length,5);
+  for(const [i,tool] of tools.entries()){
+    if(i>0)assert(tool.min.x>tools[i-1].max.x+.015,'Tools can be taken down separately');
+    assert(cabinet.min.z-tool.max.z>.20);
+    assert(tool.min.x>2.05&&tool.max.x<4.68);
+    assert(tool.min.z>.30);
+    assert(navigation.obstacles.some(o=>o.id===toolModels[i].name));
+    for(const car of group.children.filter(o=>o.userData.location==='garaż')){
+      assert(tool.min.y-localBounds(car).max.y>.79);
+    }
+  }
+  for(const [name,part] of [['cordless-trimmer','line-spool'],['spade','pointed-spade-blade'],['scoop-shovel','cupped-square-scoop']]){
+    assert(group.getObjectByName('garage-garden-'+name).getObjectByName(part));
+  }
+  for(const name of ['garage-pantry','garage-utility','garage-entry']){
+    const door=group.getObjectByName('hall-flush-'+name).clone();
+    for(let i=0;i<=90;i++){
+      door.rotation.z=door.userData.closedYaw+door.userData.swing*Math.PI*i/180;
+      const frame=localBounds(door);
+      assert(!cabinet.intersectsBox(frame)&&tools.every(tool=>!tool.intersectsBox(frame)),name);
+    }
+  }
+});
+
+test('the third RAV4 stands on the driveway clear of both closed gates',()=>{
+  const outdoor=group.getObjectByName('driveway-rav4');
   const exterior=localBounds(outdoor);near(exterior.min.z,.045);
   const toLocal=group.matrix.clone().invert();
   const plot=source.variants.find(v=>v.id==='aktualny');
@@ -159,19 +294,64 @@ test('the third Volvo stands on the driveway clear of both closed gates',()=>{
     }
     return inside;
   }
-  assert.equal(outdoor.userData.headingDeg,0);
-  for(const tyre of outdoor.children.filter(o=>o.name==='v60-tyre')){
-    const footprint={x:outdoor.position.x+outdoor.scale.x*tyre.position.x,y:outdoor.position.y+tyre.position.y};
+  const car=outdoor.clone();car.updateMatrixWorld(true);
+  const grille=new THREE.Box3().setFromObject(car.getObjectByName('rav4-grille'),true);
+  const tailgate=new THREE.Box3().setFromObject(car.getObjectByName('rav4-tailgate'),true);
+  assert(grille.max.y>exterior.max.y-.15,'The grille faces the garage');
+  assert(tailgate.min.y<exterior.min.y+.15,'The tailgate faces the road');
+  const tyres=partsNamed(car,'tyre').map(meshBounds);
+  assert.equal(tyres.length,4);
+  for(const tyre of tyres){
+    const footprint=tyre.getCenter(new THREE.Vector3());
     assert(inside(footprint),'Tyre contact patch on the driveway');
-    assert(inside({x:footprint.x-.095,y:footprint.y})&&inside({x:footprint.x+.095,y:footprint.y}));
+    assert(inside({x:tyre.min.x,y:footprint.y})&&inside({x:tyre.max.x,y:footprint.y}));
   }
-  assert(exterior.min.x>data.garageFitout.parkingBays[0][0]&&exterior.max.x<data.garageFitout.parkingBays[1][2]);
+  const [left,,right]=data.garageFitout.parkingBays[1];
+  near(exterior.min.x-left,.195);near(right-exterior.max.x,.195);
   const gateFace=localBounds(group.getObjectByName('drive-gate-sliding-leaf')).max.y;
   const doorFace=localBounds(group.getObjectByName('garage-door-section-0')).min.y;
   near(doorFace-gateFace,5.729);
-  near(exterior.min.y-gateFace,.4755);
-  near(doorFace-exterior.max.y,.4755);
-  assert.equal(neighbors.cars.filter(c=>c.location==='driveway-193').length,0,'No generic car overlaps the custom V60');
+  near(exterior.min.y-gateFace,.929);
+  near(doorFace-exterior.max.y,.200);
+  assert.equal(neighbors.cars.filter(c=>c.location==='driveway-193').length,0,'No generic car overlaps the custom RAV4');
+});
+
+test('driveway mirrors leave a clear strip of flat paving up to each granite curb',()=>{
+  const plot=source.variants.find(v=>v.id==='aktualny');
+  const gate=garden.lines.find(line=>line.kind==='drive_gate');
+  const streetWalk=[...garden.polygons,...neighbors.gardenAdditions.polygons].find(p=>p.id==='street-walk-193');
+  const curbs=createIconGraniteCurbs(THREE,plot,gate,streetWalk,binShelterSite(streetWalk).join);
+  const car=group.getObjectByName('driveway-rav4').clone();car.updateMatrixWorld(true);
+  const mirrors=car.children.filter(part=>part.name==='rav4-mirror')
+    .map(part=>new THREE.Box3().setFromObject(part,true)).sort((a,b)=>a.min.x-b.min.x);
+  assert.equal(mirrors.length,2);
+  for(const [index,box] of mirrors.entries()){
+    const side=index===0?-1:1, x=side<0?box.min.x:box.max.x;
+    const origin=new THREE.Vector3(x,box.getCenter(new THREE.Vector3()).y,.060).applyMatrix4(group.matrix);
+    const direction=new THREE.Vector3(side,0,0).transformDirection(group.matrix);
+    const [hit]=new THREE.Raycaster(origin,direction).intersectObject(curbs);
+    assert(hit,'Curb intersects the horizontal ray at the mirror station');
+    near(hit.distance,side<0?3.045:.545);
+  }
+});
+
+test('the entrance gate slides open and closed alongside the parked driveway RAV4',()=>{
+  const car=localBounds(group.getObjectByName('driveway-rav4'));
+  const leaf=group.getObjectByName('drive-gate-sliding-leaf'),closedX=leaf.position.x;
+  const motor=group.getObjectByName('drive-gate-motor').getWorldPosition(new THREE.Vector3());
+  const camera=new THREE.PerspectiveCamera(55,1,.01,100);
+  camera.position.copy(motor).add(new THREE.Vector3(0,0,2));camera.lookAt(motor);
+  for(const opening of [true,false]){
+    assert(driveGate.toggleAt(new THREE.Vector2(),camera));
+    const start=performance.now();
+    for(let step=0;step<=12;step++){
+      driveGate.update(start+step*1000);
+      const frame=localBounds(leaf);
+      near(car.min.y-frame.max.y,.929);
+      assert(!car.intersectsBox(frame));
+    }
+    near(leaf.position.x-closedX,opening?6.08:0);
+  }
 });
 
 test('walk across all three car bodies and mirrors with the cabinet and garage door still solid', () => {
@@ -184,17 +364,20 @@ test('walk across all three car bodies and mirrors with the cabinet and garage d
   }
   const cars=group.children.filter(o=>o.userData.kind==='garage-vehicle');
   for(const car of cars){
-    const mirror=car.getObjectByName('v60-mirror');
-    for(const y of [car.position.y,car.position.y+mirror.position.y])
+    const mirror=car.getObjectByName('rav4-mirror');
+    for(const y of [car.position.y,mirror.position.clone().applyMatrix4(car.matrix).y])
       assert(route([1.37,y],[5.78,y])<.001,car.name+' stays walk-through');
   }
   assert(route([5.44,3.75],[6.25,3.75])>.40,'Workbench front blocks a walker');
-  assert(route([3.60,5.40],[3.60,6.20])<.001,'Former workbench position is clear');
+  assert(route([3.60,5.40],[3.60,6.05])<.001,'Former workbench position is clear');
   const parked=cars.filter(car=>car.userData.location==='garaż').map(car=>{
     const {min,max}=localBounds(car);
     return {ring:[[min.x,min.y],[max.x,min.y],[max.x,max.y],[min.x,max.y]].map(p=>world(...p))};
   });
-  const vestibuleRoute=[[3.60,6.14],[6.14,6.14],[6.14,5.39],[6.89,5.39]];
+  const wallFace=data.rooms.find(room=>room.id==='0.1').box[2];
+  const rightCar=localBounds(group.getObjectByName('garage-right-rav4'));
+  const aisleCenter=(rightCar.max.x+wallFace)/2;
+  const vestibuleRoute=[[3.60,6.00],[aisleCenter,6.00],[aisleCenter,5.39],[6.89,5.39]];
   for(let i=1;i<vestibuleRoute.length;i++)assert(route(vestibuleRoute[i-1],vestibuleRoute[i],parked)<.001,
     'Reach the vestibule from the rear aisle even with parked car envelopes treated as solid');
   assert(route([4.81,.82],[4.81,-.40])>.50);
@@ -271,7 +454,8 @@ function checkGarageDoorTravel(sections){
     return points.slice(1).map((p,i)=>new THREE.Line3(points[i],p));
   });
   const fixed=group.children.filter(o=>o.name.startsWith('garage-linear-')||
-    o.userData.location==='garaż'||['garage-door-moto-head','garage-door-moto-rail','garage-door-torsion-shaft','garage-door-torsion-spring',
+    o.userData.kind==='garage-vehicle'||o.name.startsWith('garage-garden-')||
+    ['garage-tourer','garage-hybrid','garage-overhead-storage','garage-door-moto-head','garage-door-moto-rail','garage-door-torsion-shaft','garage-door-torsion-spring',
     'garage-door-cable-drum','garage-door-sj-reinforcement','garage-workbench-group'].includes(o.name)).map(o=>[o.name,localBounds(o)]);
   const arm=group.getObjectByName('garage-door-moto-arm').clone(),trolley=group.getObjectByName('garage-door-moto-carriage');
   const top=sections.at(-1).clone();

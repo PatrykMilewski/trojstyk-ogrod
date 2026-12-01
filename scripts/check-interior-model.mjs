@@ -91,7 +91,7 @@ function follow(motion, route, defaultZ = 0) {
   for (const [x, y, z = defaultZ] of route) {
     const target = localToWorld([x, y, z]), current = motion.getState().position;
     const dx = target[0] - current[0], dy = target[1] - current[1];
-    motion.move(1, 0, Math.hypot(dx, dy) / 2.2, Math.atan2(dx, dy));
+    motion.move(1, 0, Math.hypot(dx, dy) / motion.getState().walkSpeedMps, Math.atan2(dx, dy));
     const state = motion.getState();
     assert.ok(Math.hypot(state.position[0] - target[0], state.position[1] - target[1]) < 1e-5, `Blocked route at ${x},${y}`);
     assert.ok(Math.abs(state.floorHeightM - z) < 1e-5, `Wrong floor at ${x},${y}: ${state.floorHeightM}`);
@@ -188,37 +188,90 @@ test('room 1.3 opens to its pitched roof with a wall-mounted supply valve and an
   }
   const valve = object('hrv-pokoj-2-valve');
   assert.ok(new THREE.Vector3(0,1,0).applyQuaternion(valve.quaternion).y > .999);
-  const woven = object('play-net-woven-bed');
+  const woven = object('play-net-woven-bed-back');
   assert.ok(woven.isInstancedMesh && woven.count > 100);
   const hits = [];
   for (let i=0;i<60;i++) {
-    const ray = new THREE.Raycaster(new THREE.Vector3(...localToWorld([4.1+i*.002,7.61,4.90])), new THREE.Vector3(0,0,1));
+    const ray = new THREE.Raycaster(new THREE.Vector3(...localToWorld([4.1+i*.002,8.35,4.90])), new THREE.Vector3(0,0,1));
     hits.push(ray.intersectObject(woven).length > 0);
   }
   assert.ok(hits.includes(true) && hits.includes(false), 'both rope and air are visible from below');
-  for (const side of ['side','end']) assert.ok(object('play-net-guard-'+side).isInstancedMesh);
-  const support=object('play-net-corner-suspension'),length=support.geometry.parameters.height;
-  assert.ok(Math.abs(support.position.z+length/2-navigation.ceilingHeight(localToWorld([3.60,8.06])))<1e-6);
-  assert.ok(Math.abs(object('play-ladder-wall-plate-0').position.y-.011/2-5.78)<1e-6);
-  assert.ok(Math.abs(object('play-ladder-rung-9').position.z-5.35)<1e-6);
+  assert(!group.children.some(part=>/^play-net-(guard|post-base)/.test(part.name)));
+  const localBounds=part=>new THREE.Box3().setFromPoints(Array.from({length:part.geometry.attributes.position.count},
+    (_,i)=>new THREE.Vector3().fromBufferAttribute(part.geometry.attributes.position,i).applyMatrix4(part.matrix)));
+  for(const [i,y] of [6.55,8.05,9.55].entries()){
+    const tie=localBounds(object('bedroom-collar-tie-1.3-'+i));
+    const wrap=localBounds(object('play-net-tie-lashing-'+i+'-0-0'));
+    assert.ok(Math.abs((tie.min.y+tie.max.y)/2-y)<1e-6);
+    assert.ok(Math.abs(tie.max.z-6.04)<1e-6 && Math.abs(tie.min.z-5.86)<1e-6);
+    assert.ok(wrap.min.z<tie.min.z && wrap.max.z>=tie.max.z-1e-6);
+    assert.ok(Math.abs(wrap.min.y-tie.min.y)<.022);
+    const top=navigation.floors.find(f=>f.id==='play-net-tie-top-'+i).z;
+    assert.ok(Math.abs(top-tie.max.z)<1e-6);
+  }
+  for(const side of [0,1]){
+    const stile=localBounds(object('play-ladder-stile-'+side));
+    assert.ok(stile.min.z>data.levels.upper+.10 && stile.max.z>6.04+.6);
+    assert.ok(stile.min.y>5.87 && stile.max.y<5.95);
+    assert.ok(stile.max.x-stile.min.x<.07,'vertical stile');
+    for(let i=0;i<3;i++)assert.ok(Math.abs(localBounds(object('play-ladder-wall-plate-'+side+'-'+i)).min.y-5.78)<1e-6);
+  }
+  const valveBox=localBounds(object('hrv-pokoj-2-bezel'));
+  for(const part of group.children.filter(p=>p.name.startsWith('play-ladder-')))
+    assert(!valveBox.intersectsBox(localBounds(part)),part.name+' clears the supply terminal');
+  assert.ok(Math.abs(object('play-ladder-rung-10').position.z-6.04)<1e-6);
+  const wallBearing=localToWorld([3.85,4.78]).map((v,k)=>v-localToWorld([3.85,5.78])[k]);
+  assert(wallBearing[0]<-.70 && wallBearing[1]>.68,'Bars are on the geographic NW wall');
+  const deckParts=group.children.filter(o=>/^(play-net-|bedroom-collar-tie-1.3)/.test(o.name));
+  for(let x=3.42;x<=4.22;x+=.08)for(let y=5.80;y<=6.47;y+=.07){
+    const ray=new THREE.Raycaster(new THREE.Vector3(...localToWorld([x,y,5.80])),new THREE.Vector3(0,0,1),0,.42);
+    assert.equal(ray.intersectObjects(deckParts).length,0,'Clear opening at '+[x,y]);
+  }
+  for(const [id,expected] of [
+    ['entry-left',[2.56,5.78,3.40,6.495]],['entry-right',[4.24,5.78,4.77,6.495]],
+    ['middle',[2.56,6.605,4.77,7.995]],['back',[2.56,8.105,4.77,9.495]],['end',[2.56,9.605,4.77,10.18]]
+  ]){
+    const weave=object('play-net-woven-bed-'+id);
+    weave.computeBoundingBox();
+    const {min,max}=weave.boundingBox;
+    for(const [i,value] of [min.x,min.y,max.x,max.y].entries())assert(Math.abs(value-expected[i])<.008,id+' woven edge '+i);
+    const floor=navigation.floors.find(f=>f.id==='play-net-bed-'+id);
+    for(const [i,xy] of [[expected[0],expected[1]],[expected[2],expected[1]],[expected[2],expected[3]],[expected[0],expected[3]]].entries()){
+      const [x,y]=localToWorld(xy);
+      assert(Math.hypot(floor.ring[i][0]-x,floor.ring[i][1]-y)<1e-6);
+    }
+  }
+  const enclosure=[object('u-bath-room2'),object('u-room2-hall'),object('u-room2-void'),...lining];
+  for(const [start,end] of [
+    ...[5.80,6.78,7.72,8.74,9.62,10.16].flatMap(y=>[[[3.0,y],[2.56,y]],[[4.30,y],[4.77,y]]]),
+    ...[2.60,3.35,4.20,4.73].flatMap(x=>[[[x,6.1],[x,5.78]],[[x,9.86],[x,10.18]]])
+  ]){
+    const origin=new THREE.Vector3(...localToWorld([...start,6.04]));
+    const direction=new THREE.Vector3(...localToWorld([...end,6.04])).sub(origin),distance=direction.length();
+    const hit=new THREE.Raycaster(origin,direction.normalize(),0,distance+.015).intersectObjects(enclosure)[0];
+    assert(hit && Math.abs(hit.distance-distance)<1e-5,'Finished enclosure at '+end);
+  }
 });
 
-test('the fixed ladder leads from the ordinary entrance onto the play net and back', () => {
-  const merged = mergeInteriorNavigation([{parcel:'193',navigation}]);
-  const motion = createWalkMotion(createWalkCollision([]), merged);
+test('the wall bars lead from the entrance through the opening onto the net and safely back', () => {
+  const merged=mergeInteriorNavigation([{parcel:'193',navigation}]);
+  const motion=createWalkMotion(createWalkCollision([]),merged);
   motion.reset(navigation.entry);
-  follow(motion, stairs);
-  const approach = [[5.6,8.6],[5.6,7.39],[3.3,7.39],[2.80,6.77],[2.80,6.22],[2.82,6.22]];
+  follow(motion,stairs);
+  const approach=[[5.6,8.6],[5.6,7.39],[3.48,7.39],[3.48,6.12]];
   follow(motion,approach,3.2);
-  const climb = [[3.21,6.22,4.275],[3.60,6.22,5.35],[4.05,6.22,5.35],[4.05,7.50,5.35]];
+  assert.ok(motion.togglePosture('crouching'));
+  const climb=[[3.86,6.12,4.62],[4.24,6.12,6.04],[4.38,6.12,6.04],[4.38,7.0,6.04],[4.03,9.70,6.04]];
   follow(motion,climb);
-  const target=localToWorld([4.05,8.35]),start=motion.getState().position;
-  motion.move(1,0,.4,Math.atan2(target[0]-start[0],target[1]-start[1]));
-  const stopped=motion.getState(),edge=localToWorld([4.05,8.06]);
-  assert.ok(Math.hypot(stopped.position[0]-edge[0],stopped.position[1]-edge[1])>=.28);
-  assert.equal(stopped.floorHeightM,5.35);
+  assert.equal(motion.togglePosture('crouching'),false);
+  const target=localToWorld([4.03,10.65]),start=motion.getState().position;
+  motion.move(1,0,1,Math.atan2(target[0]-start[0],target[1]-start[1]));
+  const stopped=motion.getState(),edge=localToWorld([4.03,10.18]);
+  assert.ok(Math.abs(Math.hypot(stopped.position[0]-edge[0],stopped.position[1]-edge[1])-.28)<1e-5);
+  assert.ok(Math.abs(stopped.floorHeightM-6.04)<1e-6);
   follow(motion,[...climb].reverse());
   follow(motion,[...approach].reverse(),3.2);
+  assert.ok(motion.togglePosture('crouching'));
   follow(motion,[[8.7,8.6]],3.2);
   follow(motion,[...stairs].reverse());
 });

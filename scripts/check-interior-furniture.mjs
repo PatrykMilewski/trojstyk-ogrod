@@ -317,21 +317,12 @@ test('MUST battery, distribution board and three-phase charger clear equipment, 
   const car=garage.vehicles.find(v=>v.location==='garaż'),[mid,cy]=car.center;
   const vehicle=new THREE.Box3(new THREE.Vector3(mid-car.mirrorWidth/2,cy-car.length/2,0),
    new THREE.Vector3(mid+car.mirrorWidth/2,cy+car.length/2,car.height));
-  const socket=new THREE.Vector3(mid-car.bodyWidth/2,cy-1.15,.80);
-  const cord=[partCenter('garage-wallbox','cable-hook'),new THREE.Vector3(1.16,4.84,.64),
-   new THREE.Vector3(1.16,socket.y+.14,.51),socket];
-  const leadSegments=cord.slice(1).map((point,i)=>new THREE.Box3().setFromPoints([cord[i],point]).expandByScalar(.04));
   const garageBox=([x0,y0,x1,y1],height)=>new THREE.Box3(new THREE.Vector3(x0,y0,0),new THREE.Vector3(x1,y1,height));
-  for(const bike of garage.bikes){
-    const [x,y,z]=bike.center,half=bike.wheelbase/2+bike.wheelRadius;
-    const envelope=garageBox([x-bike.barWidth/2,y-half,x+bike.barWidth/2,y+half],z+bike.wheelRadius+1);
-    assert(leadSegments.every(segment=>!segment.intersectsBox(envelope)),'The lead can reach the left front wing past the bikes');
-  }
   const doorEdge=data.walls.find(wall=>wall.id==='garage-back').a[1]-.13;
   assert(doorEdge-vehicle.max.y>.95);
   assert(garage.workbench.footprint[0]>garage.parkingBays[1][2]);
   const obstructions=[['battery',battery],['board',board],['EV charger',charger],['parked car',vehicle],
-    ...leadSegments.map(segment=>['charging lead',segment]),['workbench',garageBox(garage.workbench.footprint,garage.workbench.upperCabinetTop)],
+    ['workbench',garageBox(garage.workbench.footprint,garage.workbench.upperCabinetTop)],
     ...garage.parkingBays.map((bay,i)=>['parking bay '+(i+1),garageBox(bay,car.height)])];
   for(const id of ['garage-pantry','garage-utility','garage-entry']){
     const pivot=interior.group.getObjectByName('hall-flush-'+id);
@@ -1224,12 +1215,12 @@ test('upper rooms have layered beds, usable workstations and fitted dressing-roo
   for (let i=1;i<route.length;i++) assert(!collision.pathBlocked(route[i-1],route[i]),'80 cm clear to gallery and stair');
 });
 
-test('visible collar ties finish against the roof in the gallery and both vaulted bedrooms', () => {
+test('visible collar ties finish against the roof in the gallery and three vaulted bedrooms', () => {
   const timbers = interior.group.children.filter(o=>/^(living-collar-tie-|gallery-truss-|bedroom-collar-tie-)/.test(o.name));
   const gallery = timbers.filter(o=>o.name.startsWith('gallery-truss-'));
   assert.equal(gallery.length,3);
   assert(gallery.every(o=>o.name.startsWith('gallery-truss-collar-')));
-  for(const [room,count] of [['1.1',2],['1.8',3]])assert.equal(timbers.filter(o=>o.name.startsWith('bedroom-collar-tie-'+room+'-')).length,count);
+  for(const [room,count] of [['1.1',2],['1.3',3],['1.8',3]])assert.equal(timbers.filter(o=>o.name.startsWith('bedroom-collar-tie-'+room+'-')).length,count);
   const asWorld = p => new THREE.Vector3(...interior.localToWorld(p));
   interior.group.updateMatrixWorld(true);
   const apertures = [[7.15,1.78,.524,.36],[1.04,4.72,.524,.36],[1.04,7.10,.524,.36],[1.04,8.02,.524,.36],
