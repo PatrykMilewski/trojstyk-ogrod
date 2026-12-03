@@ -572,3 +572,98 @@ test('Stodoła /191 cabinets open on click and electric-lights toggle exists in 
   assert.notEqual(pivot.rotation.z,0,label+': door hinge must rotate after toggle + update');
  }
 });
+
+test('Stodoła2 bay transom has no hole, stair railings are complete, and exterior walkway/wicket/sidewalk exist',async()=>{
+ const s2Js=await read('../trzy-domy-3d/stodola2-191.js');
+ const s2Data=JSON.parse(await read('../trzy-domy-3d/stodola2-191-data.json'));
+ assert.equal(await read('../src/model/stodola-191.js'),await read('../trzy-domy-3d/stodola-191.js'),'stodola-191.js mirror parity');
+ assert.equal(await read('../src/model/stodola2-191.js'),s2Js,'stodola2-191.js mirror parity');
+ assert.equal(s2Js.includes('7.76'),false,'Stodoła2 must not retain 7.76 bay transom/opening width');
+
+ const s1=addStodola191Interior({THREE,scene:new THREE.Scene(),house:stodola191,data:stodola191InteriorData,parcel:'191',facadeColor:'#c8b28d',includeOutdoorEquipment:false,includeSiteEquipment:false});
+ const s2=addStodola2191Interior({THREE,scene:new THREE.Scene(),house:buildHouse191Stodola2(stodola191),data:s2Data,parcel:'191',facadeColor:'#c8b28d',includeOutdoorEquipment:false,includeSiteEquipment:false});
+
+ s2.group.updateMatrixWorld(true);
+ const inv2=s2.group.matrix.clone().invert();
+ const transom=s2.group.getObjectByName('garden-window-transom');
+ assert.ok(transom,'Stodoła2 garden-window-transom must exist');
+ transom.geometry.computeBoundingBox();
+ const tbb=transom.geometry.boundingBox.clone().applyMatrix4(transom.matrixWorld.clone().premultiply(inv2));
+ assert.ok(Math.abs(tbb.min.x-0.74)<=0.01&&Math.abs(tbb.max.x-8.46)<=0.01,
+  `garden-window-transom must span [0.74, 8.46] without hole (got [${tbb.min.x.toFixed(2)}, ${tbb.max.x.toFixed(2)}])`);
+
+ for(const [label,built,data] of [['Stodoła',s1,stodola191InteriorData],['Stodoła2',s2,s2Data]]){
+  built.group.updateMatrixWorld(true);
+  const inv=built.group.matrix.clone().invert();
+  const sy=data.stairs.box[1];
+  const localBox=name=>{
+   const o=built.group.getObjectByName(name);
+   assert.ok(o,label+': '+name+' must exist');
+   o.geometry.computeBoundingBox();
+   return o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld.clone().premultiply(inv));
+  };
+  const firstPost=localBox('stair-lower-left-post-0');
+  assert.ok(Math.abs((firstPost.min.y+firstPost.max.y)/2-sy)<=0.02,label+': lower stair railing must start at step 0 (sy='+sy+')');
+  const upperTop=localBox('stair-upper-left-top');
+  const hallFront=localBox('upper-stair-hall-front-top');
+  assert.ok(Math.abs(upperTop.max.z-hallFront.max.z)<=0.02,label+': upper stair guard top ('+upperTop.max.z.toFixed(2)+') must meet gallery rail ('+hallFront.max.z.toFixed(2)+')');
+  assert.ok(built.group.getObjectByName('stair-lower-inner-top'),label+': stair-lower-inner-top handrail must exist');
+  assert.ok(built.group.getObjectByName('stair-upper-wall-handrail'),label+': stair-upper-wall-handrail must exist');
+ }
+
+ const html=await read('../trzy-domy-3d/index.html');
+ for(const marker of ['stodola-entry-wicket','stodola-entry-post','stodola-entry-walkway','stodola2-entry-walkway','street-191-sidewalk','street-191-sidewalk-paving']){
+  assert.ok(html.includes(marker),'index.html must define '+marker);
+ }
+});
+
+test('Stodoła /191 living room updates (recliner, herringbone floor, green rug, no olive collision, larger TV/shelf/soundbar, clickable fireplace, beige sofa)',async()=>{
+ const s2Data=JSON.parse(await read('../trzy-domy-3d/stodola2-191-data.json'));
+ const s1=addStodola191Interior({THREE,scene:new THREE.Scene(),house:stodola191,data:stodola191InteriorData,parcel:'191',facadeColor:'#c8b28d',includeOutdoorEquipment:false,includeSiteEquipment:false});
+ const s2=addStodola2191Interior({THREE,scene:new THREE.Scene(),house:buildHouse191Stodola2(stodola191),data:s2Data,parcel:'191',facadeColor:'#c8b28d',includeOutdoorEquipment:false,includeSiteEquipment:false});
+ const {stodolaFurniturePlacements,stodola2FurniturePlacements}=runInNewContext(
+  section('const stodolaFurniturePlacements=','// Stylizacja wnętrza Stodoły')+'\n({stodolaFurniturePlacements,stodola2FurniturePlacements})',
+  {}
+ );
+ for(const [label,list] of [['Stodoła',stodolaFurniturePlacements],['Stodoła2',stodola2FurniturePlacements]]){
+  assert.equal(list.some(item=>item.id==='living-armchair'),false,label+': old armchair GLB removed');
+  assert.equal(list.some(item=>item.id==='living-oak-shelves'),false,label+': side shelves next to TV removed');
+  const stump=list.find(item=>item.id==='stump-side-table');
+  assert.ok(stump&&Array.isArray(stump.hideNodes)&&stump.hideNodes.includes('mushroom_dome'),label+': stump lamp nodes hidden');
+  const sofa=list.find(item=>item.id==='sofa');
+  assert.ok(sofa&&sofa.materialColors&&sofa.materialColors.CreamLinen==='#9e8a72',label+': sofa uses darker warm beige materialColors');
+ }
+ const styleSource=section('const stodolaFurniturePlacements=','batchStaticInteriorDetails(');
+ runInNewContext(styleSource,{THREE,interior191Stodola:s1,interior191Stodola2:s2,stodola191InteriorData,stodola2191InteriorData:s2Data});
+ for(const [label,built] of [['Stodoła',s1],['Stodoła2',s2]]){
+  assert.ok(built.group.getObjectByName('living-recliner')?.visible,label+': custom light-brown recliner exists');
+  assert.ok(built.group.getObjectByName('living-herringbone-floor')?.visible,label+': herringbone oak floor exists');
+  assert.equal(built.group.getObjectByName('olive-planter')?.visible,false,label+': olive planter near window hidden');
+  assert.equal(built.navigation.obstacles.some(o=>o.id.startsWith('olive-pot-')),false,label+': olive pot obstacle removed');
+  const tvScreen=built.group.getObjectByName('living-tv-screen');
+  assert.ok(tvScreen&&tvScreen.geometry?.parameters?.height>=1.85,label+': larger TV screen (>=1.85 m) exists');
+  const topShelf=built.group.getObjectByName('living-tv-top-shelf');
+  assert.ok(topShelf&&topShelf.position.z>2.1,label+': single floating shelf above TV exists');
+  const soundbar=built.group.getObjectByName('living-soundbar');
+  assert.ok(soundbar&&soundbar.position.z>0.52&&soundbar.position.z<0.62,label+': soundbar sits cleanly on RTV console');
+  let rugColor=null;
+  built.group.traverse(o=>{
+   if(o.isMesh&&o.userData?.furnitureId==='living-rug'&&o.material?.color)rugColor=o.material.color.getHexString();
+  });
+  assert.equal(rugColor,'4e6f52',label+': living room rug must be green (#4e6f52)');
+  assert.ok(built.fireplace,label+': interactive fireplace controller must exist');
+  assert.equal(built.fireplace.isLit(),false,label+': fireplace starts unlit');
+  const flames=built.group.getObjectByName('fireplace-flames');
+  const fpLight=built.group.getObjectByName('fireplace-point-light');
+  assert.equal(flames?.visible,false);
+  assert.equal(fpLight?.visible,false);
+  built.fireplace.toggle();
+  assert.equal(built.fireplace.isLit(),true,label+': fireplace ignites on toggle');
+  assert.equal(flames?.visible,true);
+  assert.equal(fpLight?.visible,true);
+  assert.equal(built.fireplace.update(1000),true,label+': lit fireplace animates');
+  built.fireplace.toggle();
+  assert.equal(built.fireplace.isLit(),false,label+': fireplace extinguishes on second toggle');
+  assert.equal(flames?.visible,false);
+ }
+});
