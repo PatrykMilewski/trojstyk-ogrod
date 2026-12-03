@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {statSync} from 'node:fs';
 import test from 'node:test';
 import {runInNewContext} from 'node:vm';
 
@@ -27,10 +28,11 @@ const {felicje191GroundRing,stodola191GroundRing}=runInNewContext(
  section('const stodola191GroundRing=','for(const [id,geometry] of Object.entries(neighbors.parcels)')+
  '\n({felicje191GroundRing,stodola191GroundRing})',{model191,stodola191,FELICJE_191_SPEC,createFelicje191Frame});
 const driveway=neighbors.surfaces.find(item=>item.parcel==='191'&&item.kind==='driveway');
-const {stodola191DrivewayPts,yaris191StodolaPose,terrace191Mesh,terrace191StodolaMesh,terrace191StodolaRing}=runInNewContext(
+const stodola2191=buildHouse191Stodola2(stodola191);
+const {stodola191DrivewayPts,yaris191StodolaPose,terrace191Mesh,terrace191StodolaMesh,terrace191StodolaRing,terrace191Stodola2Ring}=runInNewContext(
  section('let driveway191FelicjeMesh=','region(plot.terrace,')+
- '\n({stodola191DrivewayPts,yaris191StodolaPose,terrace191Mesh,terrace191StodolaMesh,terrace191StodolaRing})',
- {iconPlanPoint,stodola191,neighbors,region(){},surface:()=>new THREE.Group()});
+ '\n({stodola191DrivewayPts,yaris191StodolaPose,terrace191Mesh,terrace191StodolaMesh,terrace191StodolaRing,terrace191Stodola2Ring})',
+ {iconPlanPoint,stodola191,stodola2191,neighbors,region(){},surface:()=>new THREE.Group()});
 
 test('the rotated Stodoła has eight clear sightlines through the finished attic lining',()=>{
  interior.group.updateMatrixWorld(true);
@@ -173,7 +175,20 @@ test('lawn tufts stay clear of the active house, driveway and terrace',async()=>
    lawnExclusions:[],felicje191GroundRing,stodola191GroundRing,stodola191DrivewayPts,terrace191StodolaRing,scene:new THREE.Scene()});
  const originalTerrace=neighbors.surfaces.find(item=>item.parcel==='191'&&item.kind==='terrace').geometry.coordinates[0];
  const area=Math.abs(THREE.ShapeUtils.area(terrace191StodolaRing.map(([x,y])=>new THREE.Vector2(x,y))));
- assert.ok(Math.abs(area-47.142)<.001,'The L-shaped terrace covers 47.142 m²');
+ assert.ok(Math.abs(area-58.6932)<.001,'The extended terrace with east office-exit walkway covers 58.6932 m²');
+ const area2=Math.abs(THREE.ShapeUtils.area(terrace191Stodola2Ring.map(([x,y])=>new THREE.Vector2(x,y))));
+ assert.ok(Math.abs(area2-56.1732)<.001,'The extended Stodoła 2 terrace with east office-exit walkway covers 56.1732 m²');
+ const parcel191=neighbors.parcels['191'].coordinates[0];
+ for(const [label,ring,meta,pts] of [
+  ['Stodoła',terrace191StodolaRing,stodola191.metadata,[[15.14,10.50],[15.14,8.80]]],
+  ['Stodoła 2',terrace191Stodola2Ring,stodola2191.metadata,[[15.84,10.50],[15.84,8.80]]],
+ ]){
+  for(const vertex of ring)assert.ok(inside(vertex,parcel191),label+': terrace vertex must lie inside parcel 191');
+  for(const [x,y] of pts){
+   const wp=iconPlanPoint(meta,x,y,0).slice(0,2);
+   assert.ok(inside(wp,ring),`${label}: east office-exit walkway must cover (${x}, ${y})`);
+  }
+ }
  assert.equal(terrace191StodolaMesh.name,'surface-travertine');
  for(const [group,footprint,apron,terrace] of [
   [felicje191Lawn,felicje191GroundRing,driveway.geometry.coordinates[0],originalTerrace],
@@ -347,7 +362,7 @@ test('both Stodoła /191 versions apply PR #1 styling (brown door, white switche
  const stodola2Data=JSON.parse(await read('../trzy-domy-3d/stodola2-191-data.json'));
  const s1=addStodola191Interior({THREE,scene:new THREE.Scene(),house:stodola191,data:stodola191InteriorData,parcel:'191',facadeColor:'#c8b28d',includeOutdoorEquipment:false,includeSiteEquipment:false});
  const s2=addStodola2191Interior({THREE,scene:new THREE.Scene(),house:buildHouse191Stodola2(stodola191),data:stodola2Data,parcel:'191',facadeColor:'#c8b28d',includeOutdoorEquipment:false,includeSiteEquipment:false});
- const styleSource=section('const stodolaFurniturePlacements=','batchStaticInteriorDetails(');
+ const styleSource=section('const stodolaFurniturePlacements=','function setupRobotVacuum(');
  runInNewContext(styleSource,{THREE,interior191Stodola:s1,interior191Stodola2:s2,stodola191InteriorData,stodola2191InteriorData:stodola2Data});
 
  for(const [label,model,data] of [['Stodoła',s1,stodola191InteriorData],['Stodoła2',s2,stodola2Data]]){
@@ -462,7 +477,7 @@ test('every furniture asset referenced in Stodoła and Stodoła2 exists on disk 
  // Verify Stodoła2 salon startup walk spawn [5.15, 12.15] is inside ground floor and clear of obstacles
  const s2Data=JSON.parse(await read('../trzy-domy-3d/stodola2-191-data.json'));
  const s2Built=addStodola2191Interior({THREE,scene:new THREE.Scene(),house:buildHouse191Stodola2(stodola191),data:s2Data,parcel:'191',facadeColor:'#c8b28d',includeOutdoorEquipment:false,includeSiteEquipment:false});
- const styleSource=section('const stodolaFurniturePlacements=','batchStaticInteriorDetails(');
+ const styleSource=section('const stodolaFurniturePlacements=','function setupRobotVacuum(');
  const s1=addStodola191Interior({THREE,scene:new THREE.Scene(),house:stodola191,data:stodola191InteriorData,parcel:'191',facadeColor:'#c8b28d',includeOutdoorEquipment:false,includeSiteEquipment:false});
  runInNewContext(styleSource,{THREE,interior191Stodola:s1,interior191Stodola2:s2Built,stodola191InteriorData,stodola2191InteriorData:s2Data});
  const salonEye=s2Built.localToWorld([5.15,12.15,0]).slice(0,2);
@@ -607,8 +622,17 @@ test('Stodoła2 bay transom has no hole, stair railings are complete, and exteri
   const upperTop=localBox('stair-upper-left-top');
   const hallFront=localBox('upper-stair-hall-front-top');
   assert.ok(Math.abs(upperTop.max.z-hallFront.max.z)<=0.02,label+': upper stair guard top ('+upperTop.max.z.toFixed(2)+') must meet gallery rail ('+hallFront.max.z.toFixed(2)+')');
-  assert.ok(built.group.getObjectByName('stair-lower-inner-top'),label+': stair-lower-inner-top handrail must exist');
-  assert.ok(built.group.getObjectByName('stair-upper-wall-handrail'),label+': stair-upper-wall-handrail must exist');
+  const innerTop=localBox('stair-lower-inner-top');
+  assert.ok(innerTop.max.x<data.stairs.box[0]+data.stairs.width,label+': stair-lower-inner-top must sit inside flight off office wall');
+  const landingRail=localBox('landing-lower-top');
+  const innerReturn=localBox('stair-lower-inner-return');
+  const landingSideWall=localBox('stair-landing-wall-handrail-side');
+  const landingBackWall=localBox('stair-landing-wall-handrail-back');
+  const upperWall=localBox('stair-upper-wall-handrail');
+  for(const [rName,rBox] of [['stair-lower-inner-top',innerTop],['stair-lower-inner-return',innerReturn],['stair-landing-wall-handrail-side',landingSideWall],['stair-landing-wall-handrail-back',landingBackWall]]){
+   assert.ok(Math.abs(rBox.max.z-landingRail.max.z)<=0.025,label+': '+rName+' ('+rBox.max.z.toFixed(2)+') must match landing guard height ('+landingRail.max.z.toFixed(2)+')');
+  }
+  assert.ok(Math.abs(upperWall.max.z-upperTop.max.z)<=0.025,label+': stair-upper-wall-handrail ('+upperWall.max.z.toFixed(2)+') must match upper guard height ('+upperTop.max.z.toFixed(2)+')');
  }
 
  const html=await read('../trzy-domy-3d/index.html');
@@ -621,22 +645,113 @@ test('Stodoła /191 living room updates (recliner, herringbone floor, green rug,
  const s2Data=JSON.parse(await read('../trzy-domy-3d/stodola2-191-data.json'));
  const s1=addStodola191Interior({THREE,scene:new THREE.Scene(),house:stodola191,data:stodola191InteriorData,parcel:'191',facadeColor:'#c8b28d',includeOutdoorEquipment:false,includeSiteEquipment:false});
  const s2=addStodola2191Interior({THREE,scene:new THREE.Scene(),house:buildHouse191Stodola2(stodola191),data:s2Data,parcel:'191',facadeColor:'#c8b28d',includeOutdoorEquipment:false,includeSiteEquipment:false});
- const {stodolaFurniturePlacements,stodola2FurniturePlacements}=runInNewContext(
-  section('const stodolaFurniturePlacements=','// Stylizacja wnętrza Stodoły')+'\n({stodolaFurniturePlacements,stodola2FurniturePlacements})',
+ const {stodolaFurniturePlacements,stodola2FurniturePlacements,stodolaRecliner,stodola2Recliner}=runInNewContext(
+  section('const stodolaFurniturePlacements=','// Stylizacja wnętrza Stodoły')+'\n({stodolaFurniturePlacements,stodola2FurniturePlacements,stodolaRecliner,stodola2Recliner})',
   {}
  );
- for(const [label,list] of [['Stodoła',stodolaFurniturePlacements],['Stodoła2',stodola2FurniturePlacements]]){
+ const obbCorners=(cx,cy,[sx,sy],yaw)=>{
+  const c=Math.cos(yaw),s=Math.sin(yaw);
+  return [[-sx/2,-sy/2],[sx/2,-sy/2],[sx/2,sy/2],[-sx/2,sy/2]].map(([lx,ly])=>[cx+lx*c-ly*s,cy+lx*s+ly*c]);
+ };
+ const satOverlap=(A,B)=>{
+  for(const poly of [A,B])for(let i=0;i<4;i++){
+   const p0=poly[i],p1=poly[(i+1)%4],nx=-(p1[1]-p0[1]),ny=p1[0]-p0[0];
+   const pA=A.map(p=>p[0]*nx+p[1]*ny),pB=B.map(p=>p[0]*nx+p[1]*ny);
+   if(Math.max(...pA)<Math.min(...pB)||Math.max(...pB)<Math.min(...pA))return false;
+  }
+  return true;
+ };
+ for(const [label,data,list,rec] of [['Stodoła',stodola191InteriorData,stodolaFurniturePlacements,stodolaRecliner],['Stodoła2',s2Data,stodola2FurniturePlacements,stodola2Recliner]]){
   assert.equal(list.some(item=>item.id==='living-armchair'),false,label+': old armchair GLB removed');
   assert.equal(list.some(item=>item.id==='living-oak-shelves'),false,label+': side shelves next to TV removed');
-  const stump=list.find(item=>item.id==='stump-side-table');
-  assert.ok(stump&&Array.isArray(stump.hideNodes)&&stump.hideNodes.includes('mushroom_dome'),label+': stump lamp nodes hidden');
+  assert.equal(list.some(item=>item.id==='stump-side-table'),false,label+': stump behind recliner removed');
+  assert.equal(list.some(item=>item.id==='brass-arc-lamp'),false,label+': center floor lamp removed');
   const sofa=list.find(item=>item.id==='sofa');
+  const ctab=list.find(item=>item.id==='coffee-table');
+  const stools=[0,1,2].map(i=>list.find(item=>item.id==='bar-stool-'+i));
+  const island=data.furniture.find(item=>item.id==='kitchen-island');
+  const islandMid=(island.box[0]+island.box[2])/2;
+  assert.ok(Math.abs(stools[1].position[0]-islandMid)<=0.02,label+': middle bar stool centered on island');
+  assert.ok(Math.abs((stools[1].position[0]-stools[0].position[0])-(stools[2].position[0]-stools[1].position[0]))<=0.02,label+': bar stools evenly spaced');
   assert.ok(sofa&&sofa.materialColors&&sofa.materialColors.CreamLinen==='#9e8a72',label+': sofa uses darker warm beige materialColors');
+  assert.ok(sofa.position[0]>=3.55&&ctab.position[0]>=2.40,label+': sofa and coffee table moved further from TV');
+  assert.ok(rec.position[0]>=2.45&&rec.position[1]<12.60,label+': recliner moved back and further from TV cleanly');
+  const recBox=obbCorners(rec.position[0],rec.position[1],rec.walkSize,rec.yaw);
+  assert.equal(satOverlap(recBox,obbCorners(stools[0].position[0],stools[0].position[1],stools[0].walkSize,0)),false,label+': recliner clears bar-stool-0');
+  assert.equal(satOverlap(recBox,obbCorners(sofa.position[0],sofa.position[1],sofa.walkSize,0)),false,label+': recliner clears sofa');
+  assert.equal(satOverlap(recBox,obbCorners(ctab.position[0],ctab.position[1],ctab.size,0)),false,label+': recliner clears coffee-table');
  }
- const styleSource=section('const stodolaFurniturePlacements=','batchStaticInteriorDetails(');
+ const styleSource=section('const stodolaFurniturePlacements=','function setupRobotVacuum(');
  runInNewContext(styleSource,{THREE,interior191Stodola:s1,interior191Stodola2:s2,stodola191InteriorData,stodola2191InteriorData:s2Data});
  for(const [label,built] of [['Stodoła',s1],['Stodoła2',s2]]){
   assert.ok(built.group.getObjectByName('living-recliner')?.visible,label+': custom light-brown recliner exists');
+  assert.ok(built.group.getObjectByName('mezzanine-stair-side-cap-rail')?.visible,label+': mezzanine stair side oak cap rail exists');
+  assert.ok(built.group.getObjectByName('mezzanine-stair-front-cap-rail')?.visible,label+': mezzanine stair front oak cap rail exists');
+  // 3 oak-framed couple photos above the stairs on u-suite-hall
+  const sData=(label==='Stodoła2'?s2Data:stodola191InteriorData);
+  const suiteWall=sData.walls.find(w=>w.id==='u-suite-hall');
+  const wallFaceX=suiteWall.a[0]-suiteWall.thickness/2;
+  const roofs=built.group.children.filter(c=>c.isMesh&&c.name.startsWith('interior-roof-lining-'));
+  built.group.updateMatrixWorld(true);
+  const invM=built.group.matrixWorld.clone().invert();
+  for(let pIdx=0;pIdx<3;pIdx++){
+   const pic=built.group.getObjectByName('stair-photo-image-'+pIdx);
+   const backObj=built.group.getObjectByName('stair-photo-back-'+pIdx);
+   const topBar=built.group.getObjectByName('stair-photo-frame-'+pIdx+'-top');
+   const botBar=built.group.getObjectByName('stair-photo-frame-'+pIdx+'-bottom');
+   assert.equal(built.group.getObjectByName('stair-photo-mat-'+pIdx),undefined,label+': white passe-partout mat removed on photo '+pIdx);
+   assert.ok(pic?.visible&&backObj?.visible&&topBar?.visible&&botBar?.visible,label+': stair photo '+pIdx+' & oak frame exist and are visible');
+   topBar.geometry.computeBoundingBox();
+   const topBb=topBar.geometry.boundingBox.clone().applyMatrix4(topBar.matrixWorld.clone().premultiply(invM));
+   botBar.geometry.computeBoundingBox();
+   const botBb=botBar.geometry.boundingBox.clone().applyMatrix4(botBar.matrixWorld.clone().premultiply(invM));
+   assert.ok(Math.abs(topBb.max.x-wallFaceX)<=0.02,label+': stair frame '+pIdx+' sits flush against u-suite-hall wall');
+   assert.ok(botBb.min.z>3.20,label+': stair frame '+pIdx+' clears upper slab floor');
+   const handrailZ=y=>y<=9.20?4.26:y>=11.34?2.64:4.26-(y-9.20)*(4.26-2.64)/(11.34-9.20);
+   assert.ok(botBb.min.z>handrailZ(botBb.min.y)+0.20,label+': stair frame '+pIdx+' sits cleanly above stair handrail');
+   const rHits=new THREE.Raycaster(new THREE.Vector3(wallFaceX-0.06,pic.position.y,2.0).applyMatrix4(built.group.matrixWorld),new THREE.Vector3(0,0,1).transformDirection(built.group.matrixWorld)).intersectObjects(roofs,false);
+   assert.ok(rHits.length>0,label+': roof lining detected above stair photo '+pIdx);
+   const roofZ=rHits[0].point.clone().applyMatrix4(invM).z;
+   assert.ok(topBb.max.z<roofZ-0.15,label+': stair frame '+pIdx+' top ('+topBb.max.z.toFixed(2)+') clears sloped roof ('+roofZ.toFixed(2)+')');
+   const pUv=pic.geometry.getAttribute('uv'),pPos=pic.geometry.getAttribute('position');
+   for(let k=0;k<pUv.count;k++){
+    if(pUv.getX(k)===0&&pUv.getY(k)===1)assert.ok(pPos.getY(k)<-0.15&&pPos.getZ(k)>0.2,label+': stair photo '+pIdx+' top-left UV maps to -y/+z (upright & unmirrored)');
+    if(pUv.getX(k)===1&&pUv.getY(k)===1)assert.ok(pPos.getY(k)>0.15&&pPos.getZ(k)>0.2,label+': stair photo '+pIdx+' top-right UV maps to +y/+z (upright & unmirrored)');
+   }
+  }
+  // Backlit 3D wooden world map (LosokaWood Wzór II 148×79 cm, unsquished, PL) on u-suite-front opposite master-bed
+  const mapBase=built.group.getObjectByName('bedroom-world-map-base');
+  const mapTop=built.group.getObjectByName('bedroom-world-map-top');
+  const mapGlow=built.group.getObjectByName('bedroom-world-map-glow');
+  const mapLight=built.group.getObjectByName('bedroom-world-map-light');
+  assert.ok(mapBase?.visible&&mapTop?.visible&&mapGlow?.visible&&mapLight?.visible,label+': backlit 3D world map layers & LED exist and start lit');
+  assert.ok(built.worldMap&&built.worldMap.isLit()===true,label+': worldMap controller starts lit');
+  const frontW=sData.walls.find(w=>w.id==='u-suite-front');
+  const wallFaceY=frontW.a[1]+frontW.thickness/2;
+  const door0End=frontW.a[0]+frontW.doors[0][1],door1Start=frontW.a[0]+frontW.doors[1][0];
+  mapBase.geometry.computeBoundingBox();
+  const mapBb=mapBase.geometry.boundingBox.clone().applyMatrix4(mapBase.matrixWorld.clone().premultiply(invM));
+  const mapActualW=mapBb.max.x-mapBb.min.x,mapActualH=mapBb.max.z-mapBb.min.z;
+  assert.ok(mapActualW>=1.45&&mapActualH>=0.77,label+': world map is enlarged ('+mapActualW.toFixed(2)+'x'+mapActualH.toFixed(2)+'m)');
+  assert.ok(Math.abs(mapActualW/mapActualH-1600/850)<0.03,label+': world map plane matches 1600x850 unsquished aspect ratio');
+  assert.ok(mapBb.min.x>door0End+0.05&&mapBb.max.x<door1Start-0.05,label+': world map sits cleanly on solid pier between bedroom doors');
+  assert.ok(Math.abs((mapBb.min.y+mapBb.max.y)/2-wallFaceY)<=0.025,label+': world map mounts flush on u-suite-front');
+  assert.ok(mapBb.min.z>4.45&&mapBb.max.z<5.45,label+': world map hangs higher at balanced eye level in bedroom');
+  const mUv=mapBase.geometry.getAttribute('uv'),mPos=mapBase.geometry.getAttribute('position');
+  for(let k=0;k<mUv.count;k++){
+   if(mUv.getX(k)===0&&mUv.getY(k)===1)assert.ok(mPos.getX(k)<-0.5&&mPos.getZ(k)>0.3,label+': map top-left UV maps to -x/+z (Americas left, upright)');
+   if(mUv.getX(k)===1&&mUv.getY(k)===1)assert.ok(mPos.getX(k)>0.5&&mPos.getZ(k)>0.3,label+': map top-right UV maps to +x/+z (Asia right, upright)');
+  }
+  assert.equal(built.worldMap.toggle(),false,label+': clicking world map turns backlight OFF');
+  assert.equal(mapGlow.visible,false);
+  assert.equal(mapLight.visible,false);
+  assert.equal(built.worldMap.toggle(),true,label+': clicking world map again turns backlight ON');
+  assert.equal(mapGlow.visible,true);
+  assert.equal(mapLight.visible,true);
+  const fridgeBack=built.group.getObjectByName('kitchen-tall-fridge-back');
+  assert.equal(fridgeBack?.material?.color?.getHexString(),'f1f2ef',label+': fridge interior remains Snow White (#f1f2ef)');
+  const fridgeDoor=built.group.getObjectByName('kitchen-tall-fridge');
+  assert.equal(fridgeDoor?.material?.name,'Natural grained oak veneer',label+': fridge outer door uses natural oak wood finish');
   assert.ok(built.group.getObjectByName('living-herringbone-floor')?.visible,label+': herringbone oak floor exists');
   assert.equal(built.group.getObjectByName('olive-planter')?.visible,false,label+': olive planter near window hidden');
   assert.equal(built.navigation.obstacles.some(o=>o.id.startsWith('olive-pot-')),false,label+': olive pot obstacle removed');
@@ -665,5 +780,350 @@ test('Stodoła /191 living room updates (recliner, herringbone floor, green rug,
   built.fireplace.toggle();
   assert.equal(built.fireplace.isLit(),false,label+': fireplace extinguishes on second toggle');
   assert.equal(flames?.visible,false);
+  // Clickable interactive TV (Kapitan Bomba -> Życie na kredycie -> bouncing DVD -> off)
+  assert.ok(built.tv,label+': interactive TV controller must exist');
+  const tvDisp=built.group.getObjectByName('living-tv-display');
+  const tvLight=built.group.getObjectByName('living-tv-light');
+  assert.ok(tvDisp&&tvLight,label+': TV display and point light exist');
+  const uvAttr=tvDisp.geometry.getAttribute('uv');
+  const posAttr=tvDisp.geometry.getAttribute('position');
+  for(let k=0;k<uvAttr.count;k++){
+   if(uvAttr.getX(k)===0&&uvAttr.getY(k)===1){
+    assert.ok(posAttr.getY(k)>0.9&&posAttr.getZ(k)>0.5,label+': top-left UV must map to +y/+z (upright & unmirrored)');
+   }
+   if(uvAttr.getX(k)===1&&uvAttr.getY(k)===1){
+    assert.ok(posAttr.getY(k)<-0.9&&posAttr.getZ(k)>0.5,label+': top-right UV must map to -y/+z (upright & unmirrored)');
+   }
+  }
+  assert.equal(built.tv.getChannel(),'off');
+  assert.equal(tvDisp.visible,false);
+  assert.equal(tvLight.visible,false);
+  assert.equal(built.tv.toggle(),'the-office',label+': 1st click plays The Office (US)');
+  assert.equal(tvDisp.visible,true);
+  assert.equal(tvLight.visible,true);
+  assert.equal(built.tv.update(1000),true);
+  assert.equal(built.tv.toggle(),'kapitan-bomba',label+': 2nd click plays Kapitan Bomba');
+  assert.equal(built.tv.update(1050),true);
+  assert.equal(built.tv.toggle(),'zycie-na-kredycie',label+': 3rd click plays Życie na kredycie (Krystian)');
+  assert.equal(built.tv.update(1100),true);
+  assert.equal(built.tv.toggle(),'dvd',label+': 4th click plays bouncing DVD');
+  const startColorIdx=built.tv.getDvdBounds().colorIdx;
+  for(let ms=1150;ms<=6000;ms+=50)assert.equal(built.tv.update(ms),true);
+  const endB=built.tv.getDvdBounds();
+  assert.ok(endB.x>=8&&endB.x+endB.w<=632&&endB.y>=8&&endB.y+endB.h<=352,label+': DVD stays within screen bounds');
+  assert.notEqual(endB.colorIdx,startColorIdx,label+': DVD changes color when bouncing off edges');
+  assert.equal(built.tv.toggle(),'off',label+': 5th click turns TV off');
+  assert.equal(tvDisp.visible,false);
+  assert.equal(tvLight.visible,false);
+  assert.equal(built.tv.update(6100),false);
+  built.tv.toggle();
+  assert.equal(built.tv.stop(),'off',label+': stop() resets TV to off');
+  // Clickable interactive Soundbar (Spotify TV: Bitamina Dom -> Sweet Home Alabama -> Country Roads -> off)
+  assert.ok(built.soundbar,label+': interactive soundbar controller must exist');
+  const sbLed=built.group.getObjectByName('living-soundbar-led');
+  assert.ok(sbLed,label+': soundbar LED mesh exists');
+  assert.equal(built.soundbar.getTrack(),'off');
+  assert.equal(sbLed.material.emissive.getHexString(),'9ec8ff',label+': idle soundbar LED is soft blue');
+  assert.equal(built.soundbar.toggle(),'spotify-dom',label+': 1st soundbar click plays Bitamina Dom');
+  assert.equal(tvDisp.visible,true);
+  assert.equal(tvLight.visible,true);
+  assert.equal(sbLed.material.emissive.getHexString(),'1db954',label+': playing soundbar LED glows Spotify green');
+  assert.equal(built.tv.update(6200),true,label+': Spotify TV animates on draw loop');
+  assert.equal(built.soundbar.toggle(),'spotify-alabama',label+': 2nd soundbar click plays Sweet Home Alabama');
+  assert.equal(built.soundbar.toggle(),'spotify-country-roads',label+': 3rd soundbar click plays Country Roads');
+  // Mutual exclusion between TV and Soundbar
+  assert.equal(built.tv.toggle(),'the-office',label+': clicking TV switches back to TV channel 1');
+  assert.equal(built.soundbar.getTrack(),'off',label+': starting TV stops Spotify track');
+  assert.equal(sbLed.material.emissive.getHexString(),'9ec8ff',label+': LED resets when TV takes over');
+  assert.equal(built.soundbar.toggle(),'spotify-dom',label+': clicking soundbar resumes Spotify from track 1');
+  assert.equal(built.tv.getChannel(),'off',label+': starting soundbar stops TV channel');
+  assert.equal(built.soundbar.toggle(),'spotify-alabama');
+  assert.equal(built.soundbar.toggle(),'spotify-country-roads');
+  assert.equal(built.soundbar.toggle(),'off',label+': 4th soundbar click turns Spotify off');
+  assert.equal(tvDisp.visible,false);
+  assert.equal(tvLight.visible,false);
+  assert.equal(sbLed.material.emissive.getHexString(),'9ec8ff');
+  assert.equal(built.tv.update(6300),false);
+  built.soundbar.toggle();
+  assert.equal(built.tv.stop(),'off',label+': tv.stop() clears soundbar playback as well');
+  assert.equal(built.soundbar.getTrack(),'off');
  }
+ for(const mediaFile of [
+  '0595623d72f9.mp4','04f833c82a12.mp4',
+  '38b76ad4d64e.mp4',
+  'c2ed565a5d62.mp4','75eca06202c9.mp4',
+  '08848dc3a0f5.mp4',
+  'a67ee1e974c8.mp3','a67ee1e974c8.jpg','2a22deb71317.mp3','2a22deb71317.jpg','e961b538ba76.mp3','e961b538ba76.jpg',
+  'stair-photo-1.jpg','stair-photo-2.jpg','stair-photo-3.jpg',
+  'bedroom-world-map.png','bedroom-world-map-top.png','bedroom-world-map-glow.png'
+ ]){
+  const st=statSync(new URL('../trzy-domy-3d/media/'+mediaFile,import.meta.url));
+  const minBytes=mediaFile.endsWith('.mp4')?102400:mediaFile.startsWith('bedroom-world-map')?20480:mediaFile.endsWith('.mp3')||mediaFile.startsWith('stair-photo-')?10240:3072;
+  assert.ok(st.size>minBytes,'Media asset must exist and be non-empty: '+mediaFile);
+ }
+ const html=await read('../trzy-domy-3d/index.html');
+ assert.ok(html.includes('interior191?.tv?.update?.(now)'),'draw loop must update active TV/Spotify channel');
+ assert.ok(html.includes('interior?.projector?.update?.(now)'),'draw loop must update /193 video projector');
+ assert.ok(html.includes('interior191.tv?.toggleAt(ndc,activeCamera)'),'tap handler must toggle TV on click');
+ assert.ok(html.includes('interior191.soundbar?.toggleAt(ndc,activeCamera)'),'tap handler must toggle Soundbar on click');
+ assert.ok(html.includes('interior191.worldMap?.toggleAt(ndc,activeCamera)'),'tap handler must toggle bedroom world map LED');
+ assert.ok(html.includes('./media/0595623d72f9.mp4'),'index.html must wire The Office US video');
+ assert.ok(html.includes('./media/04f833c82a12.mp4'),'index.html must wire Kapitan Bomba video');
+ assert.ok(html.includes('./media/38b76ad4d64e.mp4'),'index.html must wire Życie na kredycie video');
+ assert.ok(html.includes('./media/c2ed565a5d62.mp4'),'index.html must wire /193 Ricardo video');
+ assert.ok(html.includes('./media/75eca06202c9.mp4'),'index.html must wire /193 Hotel Paradise video');
+ assert.ok(html.includes('./media/08848dc3a0f5.mp4'),'index.html must wire /193 Margareta video');
+ assert.ok(html.includes('./media/a67ee1e974c8.mp3'),'index.html must wire Bitamina Dom MP3');
+ assert.ok(html.includes('./media/2a22deb71317.mp3'),'index.html must wire Sweet Home Alabama MP3');
+ assert.ok(html.includes('./media/e961b538ba76.mp3'),'index.html must wire Country Roads MP3');
+});
+
+test('Projector /193 starts OFF by default and cycles Życie na kredycie (Ricardo) -> Hotel Paradise -> Margareta',async()=>{
+ const projScene=new THREE.Scene();
+ const built193=addIconInterior({THREE,scene:projScene,house,data:interiorData});
+ const setupProj=runInNewContext(section('function setupProjector193Media','setupProjector193Media(interior')+'\nsetupProjector193Media',{THREE,scene:projScene});
+ setupProj(built193,interiorData);
+ const lens=built193.group.getObjectByName('living-room-projector').getObjectByName('projector-lens-glass');
+ assert.ok(built193.group.getObjectByName('projector-193-screen-hitbox'),'193 projection screen hitbox exists');
+ assert.equal(built193.projector.isOn,false,'/193 projector must start OFF by default');
+ assert.equal(built193.projector.getChannel(),'off');
+ assert.equal(lens.material.emissive.getHex(),0,'/193 projector lens starts dark');
+ assert.equal(built193.projector.toggle(),'zycie-ricardo','1st click projects Życie na kredycie (Ricardo)');
+ assert.equal(built193.projector.isOn,true);
+ assert.equal(lens.material.emissive.getHex(),0xa8d8ff);
+ assert.equal(built193.projector.update(1000),true);
+ assert.equal(built193.projector.toggle(),'hotel-paradise','2nd click projects Hotel Paradise');
+ assert.equal(built193.projector.update(1050),true);
+ assert.equal(built193.projector.toggle(),'kochaj-margareta','3rd click projects Kochaj albo wróć (Margareta)');
+ assert.equal(built193.projector.update(1100),true);
+ assert.equal(built193.projector.toggle(),'off','4th click turns /193 projector OFF');
+ assert.equal(built193.projector.isOn,false);
+ assert.equal(lens.material.emissive.getHex(),0);
+ assert.equal(built193.projector.update(1150),false);
+});
+
+test('Clickable robot vacuum cleans /193 and /191 Stodoła & Stodoła 2 for 30s obstacle-free then returns to dock',async()=>{
+ const s1Data=stodola191InteriorData;
+ const s2Data=JSON.parse(await read('../trzy-domy-3d/stodola2-191-data.json'));
+ const sc193=new THREE.Scene(),scS1=new THREE.Scene(),scS2=new THREE.Scene();
+ const b193=addIconInterior({THREE,scene:sc193,house,data:interiorData});
+ const bS1=addStodola191Interior({THREE,scene:scS1,house:stodola191,data:s1Data,parcel:'191',facadeColor:'#c8b28d',includeOutdoorEquipment:false,includeSiteEquipment:false});
+ const bS2=addStodola2191Interior({THREE,scene:scS2,house:buildHouse191Stodola2(stodola191),data:s2Data,parcel:'191',facadeColor:'#c8b28d',includeOutdoorEquipment:false,includeSiteEquipment:false});
+ const styleSource=section('const stodolaFurniturePlacements=','function setupRobotVacuum(');
+ runInNewContext(styleSource,{THREE,interior191Stodola:bS1,interior191Stodola2:bS2,stodola191InteriorData:s1Data,stodola2191InteriorData:s2Data});
+ const setupRobot=runInNewContext(section('function setupRobotVacuum','if(typeof interior!==\'undefined\')setupRobotVacuum')+'\nsetupRobotVacuum',{THREE});
+ const {batchStaticInteriorDetails}=await load(await read('../src/model/static-detail-batches.js'));
+ const setups=[
+  ['193',b193,sc193,{leftX:1.78,leftEndY:12.08,rightX:6.72,midY:12.08,aisleX:4.92,aisleEndY:15.55,aisleY:9.76}],
+  ['191-stodola',bS1,scS1,{leftX:1.38,leftEndY:11.80,rightX:6.72,midY:12.22,aisleX:4.68,aisleEndY:15.55,aisleY:9.76}],
+  ['191-stodola2',bS2,scS2,{leftX:1.38,leftEndY:11.95,rightX:7.05,midY:12.15,aisleX:4.94,aisleEndY:15.25,aisleY:9.76}]
+ ];
+ for(const [label,built,sc,opts] of setups){
+  const rv=setupRobot(built,opts);
+  assert.ok(rv,label+': setupRobotVacuum attaches controller');
+  batchStaticInteriorDetails(THREE,built.group);
+  const mover=built.group.getObjectByName('kitchen-robot-vacuum-mover');
+  assert.ok(mover&&mover.getObjectByName('kitchen-robot-robot-bumper'),label+': robot mover survives static detail batching');
+  assert.equal(rv.getState(),'docked',label+': starts docked');
+  const [hx,hy]=rv.getHome();
+  const lowObs=built.navigation.obstacles.filter(o=>o.minZ<.25&&o.maxZ>.01&&!o.id.startsWith('robot-tower-')&&o.id!=='kitchen-robot-cabinet-door');
+  const col=createWalkCollision(lowObs,.14);
+  assert.equal(rv.toggle(),'exiting',label+': first click starts exiting dock');
+  let now=100,seenClean=false,seenReturn=false,traveled=0,prevPos=rv.getPosition();
+  for(let step=0;step<1400;step++){
+   now+=50;
+   const active=rv.update(now);
+   const pos=rv.getPosition(),st=rv.getState();
+   traveled+=Math.hypot(pos[0]-prevPos[0],pos[1]-prevPos[1]);
+   prevPos=pos;
+   if(st==='cleaning')seenClean=true;
+   if(st==='returning')seenReturn=true;
+   if(pos[1]>9.55){
+    const worldPt=built.localToWorld([pos[0],pos[1],0]).slice(0,2);
+    assert.equal(col.blocked(worldPt),false,label+': robot collides at local '+JSON.stringify(pos)+' state='+st);
+   }
+   if(!active)break;
+  }
+  assert.equal(seenClean,true,label+': entered cleaning patrol');
+  assert.equal(seenReturn,true,label+': transitioned automatically to returning after 30s');
+  assert.equal(rv.getState(),'docked',label+': returned cleanly to dock');
+  assert.ok(rv.getCleanMs()>=30000,label+': cleaned for full 30s ('+rv.getCleanMs()+'ms)');
+  assert.ok(traveled>15,label+': traveled across ground floor ('+traveled.toFixed(1)+'m)');
+  const [ex,ey]=rv.getPosition();
+  assert.ok(Math.hypot(ex-hx,ey-hy)<0.005,label+': parked back at exact dock coordinates');
+  // Early click recall mid-clean
+  rv.toggle();
+  for(let k=0;k<60;k++){now+=50;rv.update(now);}
+  assert.equal(rv.getState(),'cleaning');
+  assert.equal(rv.toggle(),'returning',label+': second click recalls robot early');
+  for(let k=0;k<600&&rv.getState()!=='docked';k++){now+=50;rv.update(now);}
+  assert.equal(rv.getState(),'docked',label+': early recall returns to dock');
+ }
+ const html=await read('../trzy-domy-3d/index.html');
+ assert.ok(html.includes('interior?.robotVacuum?.update?.(now)'),'draw loop updates /193 robot');
+ assert.ok(html.includes('interior191?.robotVacuum?.update?.(now)'),'draw loop updates /191 robot');
+ assert.ok(html.includes('interior.robotVacuum?.toggleAt(ndc, activeCamera)'),'tap handler toggles /193 robot');
+ assert.ok(html.includes('interior191.robotVacuum?.toggleAt(ndc,activeCamera)'),'tap handler toggles /191 robot');
+});
+
+test('Shared-zone sauna rotated 90 deg toward /190 & West with aligned realistic botanical hedge',async()=>{
+ const hedgeScene=new THREE.Scene();
+ const shrubHelpers=
+  section('function shrubSprigTexture','function sampleWoodyBed')+'\n'+
+  section('function woodyRandom(seed)','function woodySprayTexture')+'\n'+
+  section('function streetLeafTexture','function addStreetHedge')+'\n'+
+  section('function gardenMulch(THREE)','function gardenPlantGeometry');
+ const hedgeCode=section('const sharedHedge191Segs=[','\n{\n landscaping.objects')+'\n'+
+  section('// Realistyczny dwuwarstwowy żywopłot','function updateStreetWicket');
+ runInNewContext(shrubHelpers+'\n'+hedgeCode,{THREE,scene:hedgeScene,Math});
+ const hedgeGroup=hedgeScene.getObjectByName('shared-zone-hedge-191');
+ assert.ok(hedgeGroup,'shared-zone-hedge-191 group must be created');
+ assert.ok(hedgeGroup.getObjectByName('shared-zone-hedge-core')?.isMesh,'hedge core mesh must exist');
+ assert.ok(hedgeGroup.getObjectByName('shared-zone-hedge-mulch')?.isMesh,'hedge mulch strip must exist');
+ const instancedShrubs=hedgeGroup.children.filter(c=>c.isInstancedMesh&&c.name.startsWith('shared-zone-hedge-shrubs-'));
+ assert.ok(instancedShrubs.length>=2,'shared-zone hedge must use instanced shrubSpecimen meshes');
+ assert.equal(hedgeCode.includes('IcosahedronGeometry'),false,'crude IcosahedronGeometry hedge removed');
+ const html=await read('../trzy-domy-3d/index.html');
+ assert.ok(html.includes("door.userData={kind:'door',widthM:.8,heightM:1.85,wall:'gable',side:'-x',faces:'shared'}"),
+  'sauna door moved to -x gable facing shared zone');
+ assert.ok(html.includes('saunaObj.center=[23.746,6.105];'),
+  'sauna center shifted cleanly onto rotated /190-/191 boundary alignment');
+});
+
+test('Garden greenhouse with tomatoes, cucumbers and lettuce sits 5m behind sauna facing sauna between sauna and street',async()=>{
+ const ghScene=new THREE.Scene();
+ const outdoorDetailGroups=[];
+ const mat=(color,extra={})=>new THREE.MeshStandardMaterial({color,...extra});
+ const addMesh=(geom,material,group=ghScene)=>{const m=new THREE.Mesh(geom,material);group.add(m);return m;};
+ const box=(x,y,z,w,d,h,material,angle=0,group=ghScene)=>{const m=addMesh(new THREE.BoxGeometry(w,d,h),material,group);m.position.set(x,y,z+h/2);m.rotation.z=angle;return m;};
+ const cylinder=(x,y,z,r,h,material,group=ghScene,rt=r)=>{const m=addMesh(new THREE.CylinderGeometry(rt,r,h,16),material,group);m.rotation.x=Math.PI/2;m.position.set(x,y,z+h/2);return m;};
+ const sphere=(x,y,z,r,material,scale=[1,1,1],group=ghScene)=>{const m=addMesh(new THREE.SphereGeometry(r,10,8),material,group);m.position.set(x,y,z);m.scale.set(...scale);return m;};
+ const beam=(a,b,r,material,group=ghScene)=>{const a1=new THREE.Vector3(...a),b1=new THREE.Vector3(...b),d=b1.clone().sub(a1);const m=addMesh(new THREE.CylinderGeometry(r,r,d.length(),8),material,group);m.position.copy(a1.add(b1).multiplyScalar(.5));m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());return m;};
+ const ghCode=
+  section('function clipRingHalfPlane','const refStodolaMeta191')+'\n'+
+  section('const greenhouse191Spec=(()=>{','for(const p of cutTerrainSurfaces')+'\n'+
+  section('function buildGreenhouse191(spec){','function housePoint(')+'\n({greenhouse191Spec,greenhouse191,clipRingHalfPlane})';
+ const {greenhouse191Spec,greenhouse191,clipRingHalfPlane}=runInNewContext(ghCode,{THREE,scene:ghScene,outdoorDetailGroups,mat,addMesh,box,cylinder,sphere,beam,Math});
+ assert.ok(greenhouse191,'greenhouse-191 group must be created');
+ assert.equal(greenhouse191.name,'greenhouse-191');
+ assert.equal(greenhouse191.userData.entranceSide,'-x','entrance must be on -X gable');
+ assert.equal(greenhouse191.userData.faces,'sauna','entrance must face the sauna');
+ // Check 5m clear distance behind sauna back wall (x_sauna = +1.50) and placement between sauna and street (x_sauna = 22.75)
+ const toSL=([wx,wy])=>{
+  const dx=wx-greenhouse191Spec.saunaCenter[0],dy=wy-greenhouse191Spec.saunaCenter[1];
+  return [dx*greenhouse191Spec.ux[0]+dy*greenhouse191Spec.ux[1],dx*greenhouse191Spec.uy[0]+dy*greenhouse191Spec.uy[1]];
+ };
+ const ghXs=greenhouse191Spec.ring.map(p=>toSL(p)[0]);
+ const frontX=Math.min(...ghXs),backX=Math.max(...ghXs);
+ assert.ok(Math.abs((frontX-1.50)-5.0)<.01,`greenhouse front gable must sit 5m behind sauna back wall (got ${(frontX-1.50).toFixed(3)}m)`);
+ assert.ok(frontX>1.50&&backX<22.75,'greenhouse must lie between sauna and street');
+ const parcel191=neighbors.parcels['191'].coordinates[0];
+ const s2Ring=buildHouse191Stodola2(stodola191);
+ const toW2=(x,y)=>iconPlanPoint(s2Ring.metadata,x,y,0).slice(0,2);
+ const st2Footprint=[[0,0],[7.4973,0],[7.4973,3.51],[15.34,3.51],[15.34,12.71],[9.2,12.71],[9.2,16.59],[0,16.59]].map(([x,y])=>toW2(x,y));
+ for(const pt of [...greenhouse191Spec.ring,...greenhouse191Spec.exclRing]){
+  assert.ok(inside(pt,parcel191),'greenhouse and approach must stay inside parcel 191');
+  assert.equal(inside(pt,stodola191GroundRing),false,'greenhouse must clear Stodoła 1 footprint');
+  assert.equal(inside(pt,st2Footprint),false,'greenhouse must clear Stodoła 2 footprint');
+  assert.equal(inside(pt,felicje191GroundRing),false,'greenhouse must clear Felicje footprint');
+ }
+ for(const part of ['greenhouse-entry-door','greenhouse-tomatoes','greenhouse-cucumbers','greenhouse-lettuce']){
+  const obj=greenhouse191.getObjectByName(part);
+  assert.ok(obj&&obj.children.length>0,part+' must exist inside greenhouse-191 with 3D meshes');
+ }
+ for(const cropName of ['greenhouse-tomatoes','greenhouse-cucumbers','greenhouse-lettuce']){
+  const grp=greenhouse191.getObjectByName(cropName);
+  let spheres=0,planes=0,tubes=0,lathes=0,meshes=0;
+  grp.traverse(o=>{
+   if(!o.isMesh)return;
+   meshes++;
+   if(o.geometry.type==='SphereGeometry')spheres++;
+   if(o.geometry.type==='PlaneGeometry')planes++;
+   if(o.geometry.type==='TubeGeometry')tubes++;
+   if(o.geometry.type==='LatheGeometry')lathes++;
+  });
+  assert.equal(spheres,0,cropName+' must use realistic botanical geometry without SphereGeometry blobs');
+  assert.ok(planes>0,cropName+' must include curved leaf foliage planes');
+  if(cropName==='greenhouse-tomatoes'){
+   assert.ok(tubes>=20&&lathes>=60&&meshes>=120,'tomatoes have sinuous stems, trusses, ribbed Lathe fruits & pinnate leaves');
+  }else if(cropName==='greenhouse-cucumbers'){
+   assert.ok(tubes>=20&&meshes>=60,'cucumbers have climbing vines, tendrils, curved ribbed cucumbers & palmate leaves');
+  }else{
+   assert.ok(planes>=150,'lettuce has 10 multi-layered ruffled leaf rosettes');
+  }
+ }
+ // Verify woody bed 1 splits cleanly around greenhouse without overlapping it
+ const html=await read('../trzy-domy-3d/index.html');
+ const wp=JSON.parse(html.match(/const woodyPlantings\s*=\s*(\{[\s\S]*?\});/)[1]);
+ let bed1=wp.parcels.find(p=>p.id==='191').beds[1].ring;
+ bed1=clipRingHalfPlane(bed1,([x,y])=>(x-24.78)*0.681+(y-6.78)*0.733-1.2);
+ bed1=clipRingHalfPlane(bed1,([x,y])=>(x-27.38)*(-0.717)+(y-3.28)*0.697-1.0);
+ const splitBeds=[
+  clipRingHalfPlane(bed1,p=>greenhouse191Spec.bedCutBeforeX-toSL(p)[0]),
+  clipRingHalfPlane(bed1,p=>toSL(p)[0]-greenhouse191Spec.bedCutAfterX),
+ ].filter(part=>part.length>=4);
+ assert.equal(splitBeds.length,2,'woody bed 1 splits into front and back sections around greenhouse');
+ for(const part of splitBeds)for(const pt of part)assert.equal(inside(pt,greenhouse191Spec.ring),false,'split woody bed must not overlap greenhouse');
+});
+
+test('Parcel /191 has interactive Milewski-style twin-chamber composter behind greenhouse',async()=>{
+ const cScene=new THREE.Scene();
+ const code=
+  section('function clipRingHalfPlane','const refStodolaMeta191')+'\n'+
+  section('const greenhouse191Spec=(()=>{','for(const p of cutTerrainSurfaces')+'\n'+
+  section('function createCompost191(THREE,spec){','function housePoint(')+
+  '\n({greenhouse191Spec,compost191Spec,compostBin191,clipRingHalfPlane})';
+ const {greenhouse191Spec,compost191Spec,compostBin191,clipRingHalfPlane}=runInNewContext(code,{THREE,scene:cScene,Math});
+ assert.ok(compostBin191,'compost-191 must be created');
+ assert.equal(compostBin191.name,'compost-191');
+ assert.equal(compostBin191.userData.parcel,'191');
+ assert.equal(compostBin191.userData.chambers,2);
+ assert.equal(compostBin191.userData.kind,'compost');
+ for(const part of [
+  'compost-191-pad','compost-ventilated-timber-slats','compost-frame','compost-in-chambers',
+  'compost-lid-1','compost-lid-2','compost-extraction-door-1','compost-extraction-door-2',
+ ]){
+  assert.ok(compostBin191.getObjectByName(part),part+' must exist inside compost-191');
+ }
+ assert.equal(compostBin191.pickables.length,10,'2 lids (2 meshes each) + 2 hatches (3 meshes each)');
+ const lid1=compostBin191.getObjectByName('compost-lid-1');
+ const lid2=compostBin191.getObjectByName('compost-lid-2');
+ const door1=compostBin191.getObjectByName('compost-extraction-door-1');
+ const door2=compostBin191.getObjectByName('compost-extraction-door-2');
+ assert.equal(compostBin191.interact(lid1.children[0]),true);
+ assert.ok(Math.abs(lid1.rotation.x+1.30)<1e-6,'lid 1 opens');
+ assert.equal(compostBin191.interact(lid1.children[0]),true);
+ assert.equal(lid1.rotation.x,0,'lid 1 closes');
+ assert.equal(compostBin191.interact(lid2.children[0]),true);
+ assert.ok(Math.abs(lid2.rotation.x+1.30)<1e-6,'lid 2 opens');
+ assert.equal(compostBin191.interact(door1.children[0]),true);
+ assert.ok(Math.abs(door1.rotation.z+1.58)<1e-6,'hatch 1 swings open');
+ assert.equal(compostBin191.interact(door2.children[0]),true);
+ assert.ok(Math.abs(door2.rotation.z-1.58)<1e-6,'hatch 2 swings open');
+
+ const parcel191=neighbors.parcels['191'].coordinates[0];
+ const s2Ring=buildHouse191Stodola2(stodola191);
+ const toW2=(x,y)=>iconPlanPoint(s2Ring.metadata,x,y,0).slice(0,2);
+ const st2Footprint=[[0,0],[7.4973,0],[7.4973,3.51],[15.34,3.51],[15.34,12.71],[9.2,12.71],[9.2,16.59],[0,16.59]].map(([x,y])=>toW2(x,y));
+ for(const pt of [...compost191Spec.footprint,...compost191Spec.serviceArea.ring]){
+  assert.ok(inside(pt,parcel191),'composter and service pad must stay inside parcel 191');
+  assert.equal(inside(pt,greenhouse191Spec.ring),false,'composter must clear greenhouse footprint');
+  assert.equal(inside(pt,stodola191GroundRing),false,'composter must clear Stodoła 1 footprint');
+  assert.equal(inside(pt,st2Footprint),false,'composter must clear Stodoła 2 footprint');
+  assert.equal(inside(pt,felicje191GroundRing),false,'composter must clear Felicje footprint');
+ }
+ const html=await read('../trzy-domy-3d/index.html');
+ const wp=JSON.parse(html.match(/const woodyPlantings\s*=\s*(\{[\s\S]*?\});/)[1]);
+ const toSL=([wx,wy])=>{
+  const dx=wx-greenhouse191Spec.saunaCenter[0],dy=wy-greenhouse191Spec.saunaCenter[1];
+  return [dx*greenhouse191Spec.ux[0]+dy*greenhouse191Spec.ux[1],dx*greenhouse191Spec.uy[0]+dy*greenhouse191Spec.uy[1]];
+ };
+ let bed1=wp.parcels.find(p=>p.id==='191').beds[1].ring;
+ bed1=clipRingHalfPlane(bed1,([x,y])=>(x-24.78)*0.681+(y-6.78)*0.733-1.2);
+ bed1=clipRingHalfPlane(bed1,([x,y])=>(x-27.38)*(-0.717)+(y-3.28)*0.697-1.0);
+ const afterBed=clipRingHalfPlane(bed1,p=>toSL(p)[0]-greenhouse191Spec.bedCutAfterX);
+ for(const pt of afterBed)assert.equal(inside(pt,compost191Spec.serviceArea.ring),false,'split woody bed must clear composter pad');
+ assert.ok(html.includes('compostBin191.pickables'),'pickWasteFeature includes compostBin191.pickables');
+ assert.ok(html.includes('compostBin191.interact(handle)'),'tap handler interacts with compostBin191');
+ assert.ok(html.includes("parcel:'compost-bin-191'"),'walk collision registers compost-bin-191 obstacle');
 });

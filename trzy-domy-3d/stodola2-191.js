@@ -1016,17 +1016,26 @@ function iconInteriorStairs(context) {
   navigation.ramps.push({id:'stair-'+flight,start:world([x+s.width/2,y]).slice(0,2),
    end:world([x+s.width/2,y+dir*run]).slice(0,2),width:s.width,z0:base,z1:base+half});
  }
- const innerX=sx+s.width;
- beam('stair-lower-inner-top',[innerX,sy,guardHeight],[innerX,turn,half+guardHeight],.017,steel);
- for(let i=0;i<=2;i++){
-  const f=i/2,py=sy+f*run,pz=f*half;
-  beam('stair-lower-inner-post-'+i,[innerX,py,pz],[innerX,py,pz+guardHeight],.012,steel);
- }
- const wallX=ex-.045;
- beam('stair-upper-wall-handrail',[wallX,turn,half+.92],[wallX,sy,s.floorHeight+.92],.016,steel);
+ const innerX=sx+s.width,innerHandrailX=innerX-.045;
+ beam('stair-lower-inner-top',[innerHandrailX,sy,guardHeight],[innerHandrailX,turn,half+guardHeight],.017,steel);
  for(const [k,f] of [[0,.12],[1,.5],[2,.88]]){
-  const py=turn-f*run,pz=half+f*half+.92;
+  const py=sy+f*run,pz=f*half+guardHeight;
+  beam('stair-lower-inner-bracket-'+k,[innerX-.002,py,pz],[innerHandrailX,py,pz],.010,steel);
+ }
+ beam('stair-lower-inner-return',[innerHandrailX,turn,half+guardHeight],[innerX,turn,half+guardHeight],.017,steel);
+ const wallX=ex-.045;
+ beam('stair-upper-wall-handrail',[wallX,turn,half+guardHeight],[wallX,sy,s.floorHeight+guardHeight],.017,steel);
+ for(const [k,f] of [[0,.12],[1,.5],[2,.88]]){
+  const py=turn-f*run,pz=half+f*half+guardHeight;
   beam('stair-upper-wall-bracket-'+k,[ex-.005,py,pz],[wallX,py,pz],.010,steel);
+ }
+ const backWallY=ey-.045;
+ beam('stair-landing-wall-handrail-side',[wallX,backWallY,half+guardHeight],[wallX,turn,half+guardHeight],.017,steel);
+ beam('stair-landing-wall-bracket-side',[ex-.005,(turn+backWallY)/2,half+guardHeight],[wallX,(turn+backWallY)/2,half+guardHeight],.010,steel);
+ beam('stair-landing-wall-handrail-back',[sx,backWallY,half+guardHeight],[wallX,backWallY,half+guardHeight],.017,steel);
+ for(const [k,f] of [[0,.25],[1,.75]]){
+  const px=sx+f*(wallX-sx);
+  beam('stair-landing-wall-bracket-back-'+k,[px,ey-.005,half+guardHeight],[px,backWallY,half+guardHeight],.010,steel);
  }
  box('stair-landing',[sx,turn,ex,ey],half-iconLandingPlate,iconLandingPlate,steel);floor('stair-landing',[sx,turn,ex,ey],half);
  iconStairGuard(context,'landing-lower',[sx,turn],[sx,ey],[[0,half],[ey-turn,half]],half+guardHeight,half+guardHeight,steel,screen);
