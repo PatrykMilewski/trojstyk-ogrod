@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "modelVersion": "2026-12-01.6",
+  "modelVersion": "2026-12-03.1",
   "title": "Stały rejestr wymiarów — trzy domy i trójstyk",
   "units": {
     "length": "m",
@@ -1814,10 +1814,10 @@
   "integrity": {
     "geometryBaselineCommit": "3dc4fefce08a22fc9edbc84a297002ebad27caeb",
     "inputsSha256": "f757d9dd5b4621c95fee35e4bbc5abdb52529d25c5e6437165448f2efdd529d4",
-    "proceduralCodeSha256": "880727be390962cca24ebeaa149bfdf7f44093d5fdf9ce3f96cfbb7854f2c3b0",
+    "proceduralCodeSha256": "0419d9ebaab5a4f8041d189cdb84116ba36df16f27c8c898be41e10e1996ddd7",
     "scope": "Hash danych obejmuje granice, powierzchnie, wszystkie siatki domów i ustawienie wyposażenia. Hash kodu obejmuje proceduralne wyposażenie, rośliny, ludzi i psy; jest celowo czuły także na inne zmiany tego kodu.",
     "planSha256": "023cc029dfa558a1ff298b470b67631b43a06a9b0dd0e93c8c06c93dc1d53350",
-    "runtimeSha256": "c3b1c34cc0a1fd51e3dab579aa466d5c5709af523edff4d9d76300860fec4b7c"
+    "runtimeSha256": "ab20ee5c41efeed263fceaf1d22801897b97c39c096e692591b89ca38eb9e3d2"
   },
   "revisionNotes": [
     "Domy /190 i /191 odbito względem rzeczywistego modelu 2026-11-16.2, bez zmiany skali.",
@@ -4651,10 +4651,10 @@
     }
   ],
   "sharedGardenVariant191": {
-    "areaM2": 155.830758,
+    "areaM2": 145.501657,
     "saunaTranslationM": [
-      1.36,
-      1.46
+      1.139679,
+      1.664612
     ]
   },
   "parcel191Vehicles": [
