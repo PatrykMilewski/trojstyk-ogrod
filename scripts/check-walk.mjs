@@ -189,7 +189,7 @@ function gyroHarness(requestPermission, touch = true) {
 
 const nearAngle = (actual, expected) => assert(Math.abs(actual-expected)<1e-5, `${actual} vs ${expected}`);
 
-function joystickHarness(t) {
+function joystickHarness(t, screenProfile) {
   class Control extends EventTarget {
     style = {};
     captures = new Set();
@@ -206,7 +206,7 @@ function joystickHarness(t) {
   panel.querySelector = selector => selector === '#walk-joystick' ? pad : gyro;
   const doc = Object.assign(new EventTarget(), { createElement: () => panel,
     body: { append() {}, classList: { add() {}, remove() {} } } });
-  const host = new EventTarget();
+  const host = Object.assign(new EventTarget(), screenProfile);
   let frame, time = performance.now() + 100;
   const globals = { document: doc, window: host, Element: Control, innerWidth: 390, innerHeight: 844,
     requestAnimationFrame(callback) { frame = callback; return 1; }, cancelAnimationFrame() {} };
@@ -227,6 +227,19 @@ function joystickHarness(t) {
     target.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), { button: 0, pointerType: 'touch', pointerId: id, clientX: x, clientY: y }));
   }
   return { walk, pad, thumb, canvas, doc, host, enter, tick, touch };
+}
+
+for (const [label, width, height, coarse, expected] of [
+  ['portrait phone', 390, 844, true, 72], ['landscape phone', 844, 390, true, 72],
+  ['tablet', 820, 1180, true, 65], ['desktop', 1440, 900, false, 65],
+]) {
+  test('default walk field of view on ' + label, t => {
+    const { walk, enter } = joystickHarness(t, { screen: { width, height }, matchMedia: () => ({ matches: coarse }) });
+    enter();
+    assert.equal(walk.camera.fov, expected);
+    walk.resize();
+    assert.equal(walk.camera.fov, expected);
+  });
 }
 
 test('walk keyboard switches posture once per press, ignores shortcuts and restores standing on entry', t => {

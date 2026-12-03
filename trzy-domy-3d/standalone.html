@@ -21387,7 +21387,8 @@ function createWalkDepthGuard(THREE, camera, scene) {
 }
 
 function createWalkView(THREE, requestDraw, scene) {
-  const perspective = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, .12, 1000);
+  const phone = window.matchMedia?.('(pointer: coarse)').matches && Math.min(window.screen.width, window.screen.height) < 600;
+  const perspective = new THREE.PerspectiveCamera(phone ? 72 : 65, innerWidth / innerHeight, .12, 1000);
   perspective.up.set(0, 0, 1);
   const fitDepth = createWalkDepthGuard(THREE, perspective, scene);
   let yaw = 0, pitch = 0;
