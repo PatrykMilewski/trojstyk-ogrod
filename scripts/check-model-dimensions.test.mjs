@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const original = readFileSync(join(root, 'trzy-domy-3d/full.html'), 'utf8');
+const original = readFileSync(join(root, 'trzy-domy-3d/standalone.html'), 'utf8');
 const checker = join(root, 'scripts/check-model-dimensions.mjs');
 
 function runCandidate(t, transform) {

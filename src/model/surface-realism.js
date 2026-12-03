@@ -467,7 +467,7 @@ export async function applyRealisticSurfaces({THREE, scene, mats, renderer, scan
   const textures = await loadSurfaceScans(THREE, scans, anisotropy);
   const hasVinylTexture = textures.has('virginOakVinyl');
   const houseCladding = ['iconThermalRedwood', 'iconCharredBoards'].find(name => textures.has(name)) ?? 'facade';
-  scene.traverse(object => {
+  const apply = root => root.traverse(object => {
     if (!object.isMesh || !object.geometry?.getAttribute('position')) return;
     if (object.isInstancedMesh && object.name.endsWith('-trunks') && textures.has('bark')) {
       applyBarkScan(object.material, textures.get('bark'));
@@ -529,5 +529,6 @@ export async function applyRealisticSurfaces({THREE, scene, mats, renderer, scan
     object.material = replacements.length > 1 ? replacements : replacements[0];
     if (object.name === 'boundary-fence-boards') surfaceTintFence(THREE, object);
   });
-  return {textureCount: Array.from(textures.values()).reduce((sum, maps) => sum + Object.keys(maps).length, 0), materialCount: materials.size};
+  apply(scene);
+  return {apply,textureCount: Array.from(textures.values()).reduce((sum, maps) => sum + Object.keys(maps).length, 0), materialCount: materials.size};
 }

@@ -77,7 +77,7 @@ for (const [id, addModel, spec] of [
 
 const buildStodola = runInNewContext(section('function buildHouse191Stodola', 'const model191=') + '\nbuildHouse191Stodola');
 const firstHouse = buildStodola(house, neighbors);
-const fitGarage = runInNewContext(section('function fitGarage191(', 'const stodola191InteriorData=') + '\nfitGarage191', { addIconGarage });
+const fitGarage = runInNewContext(section('function fitGarage191(', 'const [stodola191InteriorData,') + '\nfitGarage191', { addIconGarage });
 
 for (const [id, file, placed, addInterior] of [
   ['stodola', 'stodola-191', firstHouse, addStodola191Interior],

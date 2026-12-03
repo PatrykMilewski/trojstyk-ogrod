@@ -163,7 +163,7 @@ function checkDimensions(model, registry) {
   }
 }
 
-const htmlPath = resolve(process.argv[2] || `${root}/trzy-domy-3d/full.html`);
+const htmlPath = resolve(process.argv[2] || `${root}/trzy-domy-3d/standalone.html`);
 const registryPath = resolve(process.argv[3] || `${root}/trzy-domy-3d/model-dimensions.json`);
 const registry = JSON.parse(readFileSync(registryPath, 'utf8'));
 checkDimensions(extractModel(readFileSync(htmlPath, 'utf8')), registry);

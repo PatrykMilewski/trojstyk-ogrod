@@ -6,7 +6,7 @@ import { buildHouse191Stodola2 } from '../src/model/stodola2-191.js';
 import { iconPlanPoint, roofWindowOpenings } from '../src/model/roof-windows.js';
 
 const dir = new URL('../trzy-domy-3d/', import.meta.url);
-const desktop = new URL('full.html', dir);
+const desktop = new URL('standalone.html', dir);
 const page = readFileSync(desktop, 'utf8');
 
 function between(start, end) {

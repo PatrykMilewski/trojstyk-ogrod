@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-const html = fs.readFileSync(new URL('../trzy-domy-3d/full.html', import.meta.url),'utf8');
+const html = fs.readFileSync(new URL('../trzy-domy-3d/standalone.html', import.meta.url),'utf8');
 const imports = JSON.parse(html.split('<script type="importmap">')[1].split('</script>')[0]).imports;
 const code = Buffer.from(imports.three.split(',')[1],'base64').toString('utf8').replaceAll("'three/core'", `'${imports['three/core']}'`);
 const THREE = await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`);

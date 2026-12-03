@@ -31,7 +31,7 @@ function offlineViewer191() {
   };
   const frame = { toWorld: (x, y) => [x, y], zG: .15, V: [0, 1] };
   const fixture = {
-    THREE, location: { protocol: 'file:' }, garage191TeslaGroup: garage, driveway191YarisGroup: driveway,
+    THREE, model191:{}, createFelicje191Frame:()=>frame, location: { protocol: 'file:' }, garage191TeslaGroup: garage, driveway191YarisGroup: driveway,
     interior191Stodola: { group: firstInterior }, interior191Stodola2: { group: secondInterior },
     neighbors, interior191Felicje: { frame }, stodola191: { metadata: { originX: 10 } },
     stodola2191: { metadata: { originX: 20 } }, iconPlanPoint: (meta, x, y, z) => [meta.originX + x, y, z],
@@ -70,9 +70,10 @@ test('each standalone Stodoła populates its own offline furniture once', () => 
   const parents = [firstInterior, secondInterior];
   const prefixes = ['stodola-191-', 'stodola2-191-'];
   for (const [index, [populate, group, placements]] of variants.entries()) {
-    assert.equal(group.parent, parents[index]);
+    if(index===1)assert.equal(group.parent, parents[index]);
     assert.equal(group.children.length, 0);
     populate();
+    assert.equal(group.parent, parents[index]);
     populate();
     assert.equal(placements.length, 25);
     assert.equal(group.children.length, placements.length);
@@ -109,4 +110,24 @@ test('detailed /191 downloads unlock once for a nearby close-up or a walk', () =
   assert.equal(walk.calls(), 0);
   walk.approach({ position: target }, target, center);
   assert.equal(walk.calls(), 1);
+});
+
+test('procedural finishes sample on first pixel access and retain writable, shared image data', () => {
+  const make = new Function(section('function iconFinishTexture(', 'function iconMoodWallPanel(') + 'return iconFinishTexture;')();
+  let samples = 0;
+  const sample = (u, v) => { samples++; return [u * 255, v * 255, 512]; };
+  const texture = make(THREE, 'Test oak', 2, 1, .6, sample).map;
+  const clone = texture.clone();
+  assert.equal(samples, 0);
+  assert.deepEqual([...clone.image.data], [64, 128, 255, 255, 191, 128, 255, 255]);
+  assert.equal(texture.image.data, clone.image.data);
+  assert.equal(samples, 2);
+
+  const override = make(THREE, 'Test grain', 2, 1, .6, sample).map;
+  override.image.data = texture.image.data;
+  assert.equal(override.image.data, texture.image.data);
+  assert.equal(samples, 2);
+
+  make(THREE, 'Test relief', 2, 1, .6, sample, undefined, true);
+  assert.equal(samples, 4);
 });

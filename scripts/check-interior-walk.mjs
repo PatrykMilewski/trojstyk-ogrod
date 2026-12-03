@@ -176,3 +176,33 @@ test('jumping near an overhang observes the same body radius as rising from a cr
     assert.equal(motion.getState().grounded, true);
   }
 });
+
+test('moving an indoor barrier in place immediately updates walking collisions', () => {
+  const ring = rect(-2,20,2,20.1);
+  const navigation = {floors:[],ramps:[],obstacles:[{ring,minZ:0,maxZ:2.5}]};
+  const motion = motionFor(navigation);
+  const run = () => {
+    motion.reset([0,0,0]);
+    for (let i=0;i<60;i++) motion.move(1,0,1/60);
+    return motion.getState().position[1];
+  };
+  assert(run()>2);
+  for (const point of ring) point[1]-=19;
+  assert(Math.abs(run()-.72)<1e-6);
+  for (const point of ring) point[1]+=19;
+  assert(run()>2);
+});
+
+test('static exterior candidates keep live enable flags while walking indoors', () => {
+  let enabled = false;
+  const footprints = [{ring:rect(-100,1,100,1.05),enabled:()=>enabled}];
+  const motion = createWalkMotion(createWalkCollision(footprints),{floors:[],ramps:[],obstacles:[]});
+  const run = () => {
+    motion.reset([0,0,0]);
+    for (let i=0;i<60;i++) motion.move(1,0,1/60);
+    return motion.getState().position[1];
+  };
+  assert(run()>2);
+  enabled = true;
+  assert(Math.abs(run()-.72)<1e-6);
+});

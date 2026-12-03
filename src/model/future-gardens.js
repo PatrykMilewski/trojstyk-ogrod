@@ -238,7 +238,25 @@ function gardenBedPlant(THREE,kind) {
   return g.finish();
 }
 
+function gardenTiles(items, size, locate) {
+  const tiles = new Map();
+  for (const item of items) {
+    const [x,y] = locate(item);
+    const key = Math.floor(x/size) + ',' + Math.floor(y/size);
+    if (!tiles.has(key)) tiles.set(key,[]);
+    tiles.get(key).push(item);
+  }
+  return tiles.values();
+}
+
 function gardenGroundMesh(THREE,group,polygons,z,material,name) {
+  const tiles=polygons.length>16 ? gardenTiles(polygons,48,polygon=>polygon[0][0]) : [polygons];
+  for (const tile of tiles) {
+    addGardenGroundTile(THREE,group,tile,z,material,name);
+  }
+}
+
+function addGardenGroundTile(THREE,group,polygons,z,material,name) {
   const positions=[],uv=[],indices=[];
   for (const polygon of polygons) {
     const rings=polygon.map(ring=>ring.map(([x,y])=>new THREE.Vector2(Math.fround(x),Math.fround(y))));
@@ -290,22 +308,22 @@ function gardenPlantGeometry(THREE,kind) {
 }
 
 function addGardenPlantTiles(THREE,group,kind,items,material,random) {
-  const geometry=gardenPlantGeometry(THREE,kind), tiles=new Map();
-  const dummy=new THREE.Object3D(), tint=new THREE.Color();
-  for(const plant of items) {
-    const key=Math.floor(plant.x/64)+','+Math.floor(plant.y/64);
-    if(!tiles.has(key)) tiles.set(key,[]);
-    tiles.get(key).push(plant);
-  }
-  for(const plants of tiles.values()) {
-    const mesh=new THREE.InstancedMesh(geometry,material,plants.length);
-    plants.forEach(({x,y,radius,height},i)=>{
-      dummy.position.set(x,y,.032);dummy.rotation.z=random()*Math.PI*2;dummy.scale.set(radius,radius,height);
-      dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);
-      tint.setScalar(.86+.14*random());mesh.setColorAt(i,tint);
-    });
-    mesh.name='garden-'+kind;mesh.castShadow=mesh.receiveShadow=true;
-    mesh.computeBoundingBox();mesh.computeBoundingSphere();group.add(mesh);
+  const geometry=gardenPlantGeometry(THREE,kind), dummy=new THREE.Object3D(), tint=new THREE.Color();
+  const locate=plant=>[plant.x,plant.y];
+  const triangles=(geometry.index?.count ?? geometry.attributes.position.count)/3;
+  // Retain the original 64 m traversal order for seeded rotations and colours.
+  for (const block of gardenTiles(items,64,locate)) {
+    const plants=block.map(plant=>({...plant,yaw:random()*Math.PI*2,tint:.86+.14*random()}));
+    const batches=block.length*triangles>14000 ? gardenTiles(plants,32,locate) : [plants];
+    for (const tile of batches) {
+      const mesh=new THREE.InstancedMesh(geometry,material,tile.length);
+      tile.forEach(({x,y,radius,height,yaw,tint:shade},i)=>{
+        dummy.position.set(x,y,.032);dummy.rotation.z=yaw;dummy.scale.set(radius,radius,height);
+        dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);
+        tint.setScalar(shade);mesh.setColorAt(i,tint);
+      });
+      mesh.name='garden-'+kind;mesh.castShadow=mesh.receiveShadow=true;group.add(mesh);
+    }
   }
 }
 

@@ -5,7 +5,7 @@ import clipping from 'polygon-clipping';
 
 const read=name=>readFile(new URL(name,import.meta.url),'utf8');
 const load=src=>import('data:text/javascript;base64,'+Buffer.from(src).toString('base64'));
-const html=await read('../trzy-domy-3d/full.html');
+const html=await read('../trzy-domy-3d/standalone.html');
 const imports=JSON.parse(html.split('<script type="importmap">')[1].split('</script>')[0]).imports;
 const THREE=await load(Buffer.from(imports.three.split(',')[1],'base64').toString('utf8').replaceAll("'three/core'","'"+imports['three/core']+"'"));
 const {createWastewaterInstallation,createWastewaterSurface,wastewater193,wastewaterServiceAccess193}=await load(await read('../src/model/wastewater.js'));

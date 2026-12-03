@@ -67,17 +67,28 @@ function walkSegmentDistance(a, b, c, d) {
     walkPointSegmentDistance(c, a, b), walkPointSegmentDistance(d, a, b));
 }
 
+function walkSweepBounds(a,b,radius) {
+  return [Math.min(a[0],b[0])-radius,Math.min(a[1],b[1])-radius,
+    Math.max(a[0],b[0])+radius,Math.max(a[1],b[1])+radius];
+}
+
+function walkBoundsMeet(a,b) {
+  return a[0]<=b[2] && a[2]>=b[0] && a[1]<=b[3] && a[3]>=b[1];
+}
+
 export function createWalkCollision(footprints, radius = .28) {
   const bounds = footprints.map(({ring}) => {
-    const xs = ring.map(p => p[0]), ys = ring.map(p => p[1]);
-    return [Math.min(...xs)-radius, Math.min(...ys)-radius, Math.max(...xs)+radius, Math.max(...ys)+radius];
+    let west=Infinity,south=Infinity,east=-Infinity,north=-Infinity;
+    for (const [x,y] of ring) {
+      west=Math.min(west,x);east=Math.max(east,x);south=Math.min(south,y);north=Math.max(north,y);
+    }
+    return [west,south,east,north];
   });
+  const nearby = sweep => footprints.filter((_,i)=>walkBoundsMeet(bounds[i],sweep));
   function pathBlocked(a, b) {
-    const left = Math.min(a[0], b[0]), right = Math.max(a[0], b[0]);
-    const bottom = Math.min(a[1], b[1]), top = Math.max(a[1], b[1]);
+    const sweep = walkSweepBounds(a,b,radius);
     return footprints.some(({ring, enabled}, i) => {
-      const [west, south, east, north] = bounds[i];
-      if (right < west || left > east || top < south || bottom > north || (enabled && !enabled())) return false;
+      if (!walkBoundsMeet(bounds[i],sweep) || (enabled && !enabled())) return false;
       return walkInside(a, ring) || walkInside(b, ring) || ring.some((p, j) =>
         walkSegmentDistance(a, b, p, ring[(j+1) % ring.length]) <= radius);
     });
@@ -108,7 +119,7 @@ export function createWalkCollision(footprints, radius = .28) {
     }
     throw new RangeError('Nie znaleziono wolnego miejsca na spacer.');
   }
-  return { radius, footprints, move, safeSpawn, blocked: point => pathBlocked(point, point), pathBlocked };
+  return { radius, footprints, nearby, move, safeSpawn, blocked: point => pathBlocked(point, point), pathBlocked };
 }
 
 const walkPostures = {
@@ -218,12 +229,19 @@ function walkAboveCover(point, feet, { ramp, landing }) {
   return feet >= height - 1e-6;
 }
 
-function walkInteriorCollision(collision, navigation, feet, nextFeet, point, grounded = false, height = walkPostures.standing.eyeHeightM) {
+function walkInteriorCollision(collision, navigation, feet, nextFeet, point, grounded = false, height = walkPostures.standing.eyeHeightM, end = point) {
   const minFeet = Math.min(feet, nextFeet), maxFeet = Math.max(feet, nextFeet);
-  const walls = navigation.obstacles.filter(wall => wall.minZ < maxFeet + height - 1e-6 && wall.maxZ > minFeet + 1e-6 &&
-    !(point && wall.cover && walkAboveCover(point, feet, wall.cover)) &&
-    !(grounded && walkSlabStepClear(wall, point, minFeet, navigation, collision.radius)));
-  return createWalkCollision([...collision.footprints, ...walls], collision.radius);
+  const sweep = point && walkSweepBounds(point,end,collision.radius);
+  const exterior = sweep && collision.nearby ? collision.nearby(sweep) : collision.footprints;
+  const walls = navigation.obstacles.filter(wall => {
+    if (wall.minZ >= maxFeet + height - 1e-6 || wall.maxZ <= minFeet + 1e-6) return false;
+    // Doors, drawers and gates update their rings in place while the walker moves.
+    if (sweep && (wall.ring.every(p=>p[0]<sweep[0]) || wall.ring.every(p=>p[0]>sweep[2]) ||
+        wall.ring.every(p=>p[1]<sweep[1]) || wall.ring.every(p=>p[1]>sweep[3]))) return false;
+    return !(point && wall.cover && walkAboveCover(point, feet, wall.cover)) &&
+      !(grounded && walkSlabStepClear(wall, point, minFeet, navigation, collision.radius));
+  });
+  return createWalkCollision([...exterior, ...walls], collision.radius);
 }
 
 function walkJumpCeiling(navigation, point, feet, head, nextHead, radius) {
@@ -269,7 +287,7 @@ function createInteriorWalkMotion(collision, navigation) {
     // Only a small connected rise may be stepped onto; a jump cannot select another storey.
     const support = walkSupport(tentative, navigation, grounded ? feet + .12 : landingCeiling + .12, grounded ? undefined : connectedRamps, grounded ? Infinity : Math.max(feet, nextFeet) + .12);
     if (grounded && support >= feet - .12) nextFeet = support;
-    const walls = walkInteriorCollision(collision, navigation, feet, nextFeet, position, grounded, eyeHeightM);
+    const walls = walkInteriorCollision(collision, navigation, feet, nextFeet, position, grounded, eyeHeightM, tentative);
     const point = walkCeilingMove(navigation, position, walls.move(position.slice(0, 2), delta), Math.max(feet, nextFeet) + eyeHeightM, Math.max(feet, nextFeet));
     const surface = walkSupport(point, navigation, grounded ? feet + .12 : landingCeiling + .12, grounded ? undefined : connectedRamps, grounded ? Infinity : Math.max(feet, nextFeet) + .12);
     if (grounded && surface >= feet - .12) { nextFeet = surface; floorHeightM = surface; landingCeiling = surface; }

@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def read_scene_and_routes():
-    html = (ROOT / "trzy-domy-3d/full.html").read_text()
+    html = (ROOT / "trzy-domy-3d/standalone.html").read_text()
     model, _ = json.JSONDecoder().raw_decode(html.split("const [source,garden,house,neighbors]=", 1)[1])
     script = """import {rainHydraulics193} from './src/model/rain-services.js';
 console.log(JSON.stringify(rainHydraulics193()));"""

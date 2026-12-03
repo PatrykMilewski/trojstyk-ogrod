@@ -5,7 +5,7 @@ import {runInNewContext} from 'node:vm';
 
 const read = file => readFile(new URL(file, import.meta.url), 'utf8');
 const load = code => import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
-const html = await read('../trzy-domy-3d/full.html');
+const html = await read('../trzy-domy-3d/standalone.html');
 const {imports} = JSON.parse(html.split('<script type="importmap">')[1].split('</script>')[0]);
 const THREE = await load(Buffer.from(imports.three.split(',')[1], 'base64').toString().replaceAll("'three/core'", "'" + imports['three/core'] + "'"));
 const moduleSource = await read('../src/model/pergola-fabric.js');
@@ -282,6 +282,17 @@ test('each visible house picks its own canopy and all three animate on the same 
   const end = html.indexOf('const electricLightsBtn=', start);
   assert(start >= 0 && end > start);
   runInNewContext(html.slice(start, end), context);
+  const lazyStart = html.indexOf('function loadFirstStodola(){');
+  const lazyEnd = html.indexOf('const furnitureGroup191=', lazyStart);
+  assert(lazyStart >= 0 && lazyEnd > lazyStart);
+  Object.assign(context, {
+    interior191Stodola: null,
+    createFirstStodola: () => interior191Stodola,
+    surfaceRealism: {apply() {}}, styleFirstStodola() {}, setupRobotVacuum() {},
+    batchStaticInteriorDetails() {}, applyElectricLightsToObject() {}, updateInteriorLights: {addGroup() {}}
+  });
+  interior191Stodola.exteriorLights = {prepare() {}};
+  runInNewContext(html.slice(lazyStart, lazyEnd) + '\nloadFirstStodola();', context);
   const models = houses.map(house => house.pergolaFabric);
   assert.deepEqual(models.map(model => model.group.name), ['pergola-fabric-193', 'pergola-fabric-191', 'pergola-fabric-191-stodola2']);
   const camera = new THREE.PerspectiveCamera(50, 1, .02, 50), center = new THREE.Vector2();

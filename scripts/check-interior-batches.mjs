@@ -4,7 +4,7 @@ import test from 'node:test';
 
 const read = file => readFile(new URL(file, import.meta.url), 'utf8');
 const load = code => import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
-const html = await read('../trzy-domy-3d/full.html');
+const html = await read('../trzy-domy-3d/standalone.html');
 const imports = JSON.parse(html.split('<script type="importmap">')[1].split('</script>')[0]).imports;
 const THREE = await load(Buffer.from(imports.three.split(',')[1], 'base64').toString('utf8').replaceAll("'three/core'", "'" + imports['three/core'] + "'"));
 const { batchStaticInteriorDetails } = await load(await read('../src/model/static-detail-batches.js'));

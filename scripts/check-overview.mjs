@@ -6,10 +6,10 @@ import { gzipSync } from 'node:zlib';
 
 const root = new URL('../trzy-domy-3d/', import.meta.url);
 const read = file => readFileSync(new URL(file, root));
-const html = read('index.html').toString();
+const html = read('lekki.html').toString();
 
-test('the initial 3D view stays within the mobile download and triangle budgets', () => {
-  const bundle = ['index.html', 'overview.js', 'overview.css', 'overview-scene.json'];
+test('the lightweight 3D view stays within the mobile download and triangle budgets', () => {
+  const bundle = ['lekki.html', 'overview.js', 'overview.css', 'overview-scene.json'];
   const bytes = bundle.reduce((sum, file) => sum + gzipSync(read(file)).length, 0);
   assert.ok(bytes < 128 * 1024, `Compressed mobile view: ${bytes} bytes`);
   const scene = JSON.parse(read('overview-scene.json'));
@@ -21,7 +21,7 @@ test('the initial 3D view stays within the mobile download and triangle budgets'
   }
 });
 
-test('default navigation opens the overview and existing 3D links preserve their view', () => {
+test('the lightweight URL opens the overview and existing 3D links preserve their view', () => {
   const script = html.match(/<script>([\s\S]+?)<\/script>/)[1];
   for (const [location, expected] of [
     [{search: '', hash: ''}, undefined],
@@ -38,4 +38,13 @@ test('default navigation opens the overview and existing 3D links preserve their
     });
     assert.equal(destination, expected);
   }
+});
+
+test('the default and full URLs serve the same streamed detailed model', () => {
+  const full = read('full.html').toString();
+  assert.equal(read('index.html').toString(), full);
+  assert.match(full, /<script type="module" src="\.\/full-scene\.js"><\/script>/);
+  assert.match(full, /\.\/lekki\.html/);
+  assert.match(full, /\.\/standalone\.html/);
+  assert.ok(Buffer.byteLength(full) < 64 * 1024);
 });

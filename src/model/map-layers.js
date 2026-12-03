@@ -7,20 +7,6 @@ function mapTexture(THREE, url) {
   });
 }
 
-async function mapPlane({THREE, scene, asset, suppliedTexture, bounds, z, transparent = false, unlit = false, requestDraw, geometryAt}) {
-  const texture = suppliedTexture || await mapTexture(THREE, asset);
-  const Material = transparent || unlit ? THREE.MeshBasicMaterial : THREE.MeshStandardMaterial;
-  const material = new Material({map: texture, transparent, depthWrite: !transparent, depthTest: !transparent,
-    side: THREE.DoubleSide, ...(transparent || unlit ? {toneMapped: false} : {roughness: 1})});
-  const mesh = new THREE.Mesh(geometryAt(bounds), material);
-  mesh.position.z = z;
-  mesh.receiveShadow = !transparent;
-  mesh.name = 'map-overlay';
-  scene.add(mesh);
-  requestDraw();
-  return mesh;
-}
-
 function utilityCircle(THREE, scene, center, radius, terrain) {
   const segments = terrain ? Math.ceil(2*Math.PI*radius/.75) : 128;
   const points = Array.from({length: segments+1}, (_, i) => {
@@ -60,75 +46,58 @@ function mapControls(container, apply, focus, metadata) {
   };
 }
 
-function plainMapGround(THREE, scene, geometry) {
-  const ground = new THREE.Mesh(geometry,
-    new THREE.MeshStandardMaterial({color:'#bec7a5',roughness:1,side:THREE.DoubleSide}));
-  ground.position.z = -.018;
-  ground.name='plain-surrounding-ground'; ground.receiveShadow=true; scene.add(ground);
-  return ground;
-}
-
 async function setupMapLayers({THREE, scene, requestDraw, container, camera, controls, data, terrain, groundExclusions = [], designParcel, onChange = () => {}}) {
-  const geometries = new Map();
-  function geometryAt(bounds) {
-    const key = bounds.join(',');
-    if (!geometries.has(key)) {
-      const flat = mapGroundGeometry(THREE,bounds,designParcel ? [...groundExclusions,designParcel] : groundExclusions);
-      const surface = terrain ? terrain.drape(flat) : flat;
-      if (terrain) flat.dispose();
-      geometries.set(key,surface);
-    }
-    return geometries.get(key);
+  const tiles = createMapTiles(THREE,terrain,groundExclusions,designParcel,data,requestDraw);
+  const heightBounds = terrain?.bounds ?? data.heightBounds ?? data.orthoBounds;
+  const specs = {
+    plain: [data.orthoBounds, -.018], ortho: [data.orthoBounds, -.015],
+    height: [heightBounds, .025], water: [data.utilityBounds, .14], electricity: [data.utilityBounds, .145],
+  };
+  const layers = {}, meshes = {};
+  for (const [name,[bounds,z]] of Object.entries(specs)) {
+    const transparent = name === 'water' || name === 'electricity';
+    const unlit = transparent || name === 'height';
+    const Material = unlit ? THREE.MeshBasicMaterial : THREE.MeshStandardMaterial;
+    const material = new Material({color:name==='plain'?'#bec7a5':0xffffff, transparent, depthWrite:!transparent,
+      depthTest:!transparent,side:THREE.DoubleSide,...(unlit?{toneMapped:false}:{roughness:1})});
+    const layer = tiles.add(name==='plain'?'plain-surrounding-ground':'map-overlay',bounds,z,material,transparent);
+    layer.name=name; layers[name]=layer; meshes[name]=layer.root;
+    scene.add(layer.root);
   }
-  const shared = {THREE, scene, requestDraw, geometryAt};
-  const [ortho, height, water, electricity] = await Promise.all([
-    mapPlane({...shared, asset: data.assets.ortho, bounds: data.orthoBounds, z: -.015}),
-    mapPlane({...shared, asset: data.assets.height, suppliedTexture:terrain?.heightTexture(), bounds: terrain?.bounds ?? data.heightBounds ?? data.orthoBounds, z: .025, unlit: true}),
-    mapPlane({...shared, asset: data.assets.water, bounds: data.utilityBounds, z: .14, transparent: true}),
-    mapPlane({...shared, asset: data.assets.electricity, bounds: data.utilityBounds, z: .145, transparent: true}),
-  ]);
-  const boundary = utilityCircle(THREE, scene, data.utilityCenter, data.utilityRadiusM, terrain);
-  const plain = plainMapGround(THREE, scene, geometryAt(data.orthoBounds));
-  // Keep the large terrain rasters shared. Only the parcel patch changes with the house.
-  const patches = designParcel ? [
-    [plain,data.orthoBounds],[ortho,data.orthoBounds],[height,terrain?.bounds ?? data.heightBounds ?? data.orthoBounds],
-    [water,data.utilityBounds],[electricity,data.utilityBounds]
-  ].map(([parent,bounds])=>{
-    const patch=new THREE.Mesh(parent.geometry,parent.material);
-    patch.visible=false;
-    patch.name='design-parcel-map';patch.receiveShadow=parent.receiveShadow;
-    parent.add(patch);
-    return {patch,bounds};
-  }) : [];
-  const parcelGeometries=new Map();
-  function setParcelFootprint(footprint){
-    if(!parcelGeometries.has(footprint))parcelGeometries.set(footprint,new Map());
-    const byBounds=parcelGeometries.get(footprint);
-    for(const {patch,bounds} of patches){
-      const key=bounds.join(',');
-      if(!byBounds.has(key)){
-        const flat=mapGroundGeometry(THREE,bounds,[footprint],designParcel);
-        byBounds.set(key,terrain ? terrain.drape(flat) : flat);
-        if(terrain)flat.dispose();
-      }
-      patch.geometry=byBounds.get(key);patch.visible=true;
-    }
+  const boundary = utilityCircle(THREE,scene,data.utilityCenter,data.utilityRadiusM,terrain);
+  meshes.boundary=boundary;
+  const pending = new Map();
+  function loadLayer(name) {
+    if (pending.has(name)) return pending.get(name);
+    const layer = layers[name];
+    const loading = name==='height' && terrain
+      ? Promise.resolve(terrain.heightTexture()) : mapTexture(THREE,data.assets[name]);
+    const task = loading.then(texture=>{
+      layer.material.map=texture; layer.material.needsUpdate=true;
+      updateVisibility(); requestDraw();
+    });
+    pending.set(name,task);
+    return task;
   }
-  let state, syncControls;
+  let state={background:'ortho',water:false,electricity:false}, syncControls;
+  function updateVisibility() {
+    meshes.plain.visible=state.background==='none' || !layers[state.background]?.material.map;
+    meshes.ortho.visible=state.background==='ortho' && !!layers.ortho.material.map;
+    meshes.height.visible=state.background==='height' && !!layers.height.material.map;
+    meshes.water.visible=state.water && !!layers.water.material.map;
+    meshes.electricity.visible=state.electricity && !!layers.electricity.material.map;
+    boundary.visible=state.water || state.electricity;
+  }
   function apply(next) {
-    state = {...state,...next}; next=state;
-    plain.visible = next.background === 'none' || (!terrain && next.background === 'height');
-    ortho.visible = next.background === 'ortho'; height.visible = next.background === 'height';
-    water.visible = next.water; electricity.visible = next.electricity;
-    boundary.visible = next.water || next.electricity;
-    for (const id of ['41', '192']) {
-      const showTerrain = next.background === 'none';
-      scene.getObjectByName('context-grass-'+id).visible = showTerrain;
-      scene.getObjectByName('context-soil-'+id).visible = showTerrain;
+    state={...state,...next};
+    for (const name of ['ortho','height','water','electricity']) {
+      if (state.background!==name && !state[name]) continue;
+      loadLayer(name).catch(error=>{pending.delete(name);console.warn('Warstwa '+name,error);});
     }
-    if (syncControls) syncControls(state);
-    onChange(state);
-    requestDraw();
+    updateVisibility();
+    for (const id of ['41','192']) for (const type of ['grass','soil'])
+      scene.getObjectByName('context-'+type+'-'+id).visible=state.background==='none';
+    syncControls?.(state); onChange(state); requestDraw();
   }
   function focus() {
     const [x,y] = data.utilityCenter;
@@ -138,5 +107,6 @@ async function setupMapLayers({THREE, scene, requestDraw, container, camera, con
   }
   const metadata = terrain ? {...data,heightRangeLabel: terrain.range.map(v=>v.toFixed(2)).join('–')+' m n.p.m. · PL-EVRF2007-NH'} : data;
   syncControls = mapControls(container, apply, focus, metadata);
-  return {getState: () => ({...state}), setState: apply, setParcelFootprint, focus, meshes: {ortho,height,water,electricity,boundary,plain}};
+  await loadLayer('ortho');
+  return {getState: () => ({...state}), setState: apply, ...tiles, focus, meshes};
 }

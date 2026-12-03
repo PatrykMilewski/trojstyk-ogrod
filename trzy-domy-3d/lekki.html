@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f3f1eb">
+  <title>Trzy domy · ogród w 3D</title>
+  <script>
+    function openLinkedModel() {
+      const params = new URLSearchParams(location.search);
+      if (location.protocol === 'file:' || location.hash || ['cam', 'design191', 'walk'].some(key => params.has(key))) {
+        location.replace('./full.html' + location.search + location.hash);
+      }
+    }
+    openLinkedModel();
+    window.addEventListener('hashchange', openLinkedModel);
+  </script>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./overview.css">
+  <script type="module" src="./overview.js"></script>
+</head>
+<body>
+  <main>
+    <div class="overview-stage" id="overview-stage" data-scene="./overview-scene.json" data-plan="./plan-kontrolny.svg">
+      <canvas id="overview-canvas" tabindex="0" aria-label="Model trzech domów i ogrodów" aria-describedby="gesture-hint"></canvas>
+      <div id="overview-status" role="status">Wczytuję widok 3D…</div>
+    </div>
+    <header class="overview-toolbar">
+      <div class="overview-title"><h1>Trzy domy</h1></div>
+      <a class="overview-full" href="./full.html" title="Pełny model ze spacerem, wnętrzami i instalacjami">Pełny model 3D</a>
+    </header>
+    <nav class="overview-focus" aria-label="Przybliż fragment modelu">
+      <button type="button" data-overview-focus="all">Całość</button>
+      <button type="button" data-overview-focus="190" aria-label="Działka 190">/190</button>
+      <button type="button" data-overview-focus="191" aria-label="Działka 191">/191</button>
+      <button type="button" data-overview-focus="193" aria-label="Działka 193">/193</button>
+      <button type="button" data-overview-focus="garden">Trójstyk</button>
+    </nav>
+    <nav class="overview-controls" aria-label="Sterowanie kamerą">
+      <button type="button" data-overview-action="zoom-in" aria-label="Przybliż" title="Przybliż">+</button>
+      <button type="button" data-overview-action="zoom-out" aria-label="Oddal" title="Oddal">−</button>
+      <button type="button" data-overview-action="top" title="Widok z góry">Z góry</button>
+      <button type="button" data-overview-action="reset" title="Przywróć widok początkowy">Reset</button>
+    </nav>
+    <p class="overview-hint" id="gesture-hint">Przeciągnij, aby obrócić. Użyj dwóch palców, aby przesunąć lub przybliżyć.</p>
+    <noscript><p>Do obrotu modelu potrzebny jest JavaScript. <a href="./plan-kontrolny.svg">Zobacz plan działek</a>.</p></noscript>
+  </main>
+</body>
+</html>

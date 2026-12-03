@@ -295,11 +295,11 @@ function paddedShadowBounds(THREE, { min, max }) {
 }
 
 export function setupSolar({ THREE, scene, sun, renderer, requestDraw, container, shadowBounds,
-  neighborhoodShadowBounds, onActivate = () => {}, playbackClock = {} }) {
+  neighborhoodShadowBounds, shadowResolution = 4096, onActivate = () => {}, playbackClock = {} }) {
   const bounds = shadowBounds ? paddedShadowBounds(THREE, shadowBounds) : solarShadowBounds(THREE, scene);
   const neighborhoodBounds = neighborhoodShadowBounds ? paddedShadowBounds(THREE, neighborhoodShadowBounds) : bounds;
-  sun.shadow.mapSize.set(Math.min(4096, renderer.capabilities?.maxTextureSize || 4096),
-    Math.min(4096, renderer.capabilities?.maxTextureSize || 4096));
+  const shadowSize = Math.min(shadowResolution, renderer.capabilities?.maxTextureSize || shadowResolution);
+  sun.shadow.mapSize.set(shadowSize, shadowSize);
   const lighting = { THREE, sun, bounds, renderer, intensity: sun.intensity };
   let state, controls, playback, active = false;
   const getState = () => ({ ...state, active, shadowStrength: sun.shadow.intensity,

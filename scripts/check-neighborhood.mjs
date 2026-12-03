@@ -4,7 +4,7 @@ import test from 'node:test';
 
 const directory = new URL('../trzy-domy-3d/', import.meta.url);
 const data = JSON.parse(fs.readFileSync(new URL('neighborhood.json', directory)));
-const html = fs.readFileSync(new URL('full.html', directory), 'utf8');
+const html = fs.readFileSync(new URL('standalone.html', directory), 'utf8');
 
 test('the standalone model uses the reviewed parcel and roof survey', () => {
   const embedded = html.match(/^const neighborhoodData=(.+);$/m);
@@ -304,4 +304,47 @@ test('planned homes, gardens and walk collisions disappear and return together',
     assert(future.obstacles.every(item => item.enabled() === shown));
     assert(visible.has(grass));
   }
+});
+
+test('future garden tiles preserve lawn area and source flower positions', async t => {
+  const imports = JSON.parse(html.match(/<script type="importmap">(.+?)<\/script>/)[1]).imports;
+  const THREE = await import(imports['three/core']);
+  const {addFutureGardens} = await import('../src/model/future-gardens.js');
+  const {gardens} = JSON.parse(html.match(/^const futureInputs=(.+);$/m)[1]);
+  const context = new Proxy({}, {get: () => () => {}});
+  globalThis.document = {createElement: () => ({getContext: () => context})};
+  t.after(() => { delete globalThis.document; });
+  const garden = addFutureGardens(THREE,new THREE.Group(),gardens,new THREE.MeshStandardMaterial());
+
+  const lawns = garden.lawns.children.filter(m => m.name === 'Trawniki projektowane');
+  assert(lawns.length > 1, 'separate draw bounds for geographically separate lawns');
+  assert.equal(new Set(lawns.map(m => m.material)).size,1);
+  function polygonArea(ring) {
+    return Math.abs(ring.reduce((sum,[x,y],i) => {
+      const [u,v] = ring[(i+1)%ring.length];
+      return sum+x*v-y*u;
+    },0))/2;
+  }
+  const expected = gardens.lots.flatMap(l => l.lawn).reduce((sum,[outer,...holes]) =>
+    sum + polygonArea(outer) - holes.reduce((total,hole) => total + polygonArea(hole),0),0);
+  let area = 0;
+  for (const {geometry} of lawns) {
+    const p = geometry.attributes.position;
+    for (let i=0;i<geometry.index.count;i+=3) {
+      area += polygonArea([0,1,2].map(j => {
+        const k = geometry.index.getX(i+j);
+        return [p.getX(k),p.getY(k)];
+      }));
+    }
+  }
+  assert(Math.abs(area-expected)<.05,'all source polygons and holes still cover their authored area');
+
+  const flowers = garden.plantings.children.filter(m => m.name==='garden-flower');
+  const xy = (x,y) => [Math.fround(x),Math.fround(y)].join(',');
+  const planted = flowers.flatMap(m => Array.from({length:m.count},(_,i) =>
+    xy(m.instanceMatrix.array[i*16+12],m.instanceMatrix.array[i*16+13])));
+  const authored = gardens.lots.flatMap(l => l.beds.flatMap(b => b.plants))
+    .filter(p=>p.kind==='flower').map(p=>xy(p.x,p.y));
+  assert.deepEqual(planted.sort(),authored.sort());
+  assert.equal(new Set(flowers.map(m=>m.geometry)).size,1,'plant tiles share the specimen geometry');
 });

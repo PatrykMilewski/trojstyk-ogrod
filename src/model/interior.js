@@ -6015,13 +6015,26 @@ const iconGroundRoomBuilders={
  'ground-shower':iconGroundShower,
 };
 
-function iconFinishTexture(THREE,name,width,height,roughness,sample,repeat) {
- const bytes=new Uint8ClampedArray(width*height*4);
- for(let y=0;y<height;y++)for(let x=0;x<width;x++){
-  const i=(y*width+x)*4,[r,g,b]=sample((x+.5)/width,(y+.5)/height);
-  bytes[i]=r;bytes[i+1]=g;bytes[i+2]=b;bytes[i+3]=255;
+function iconFinishTexture(THREE,name,width,height,roughness,sample,repeat,sampleImmediately=false) {
+ const map=new THREE.DataTexture(null,width,height);
+ const pixels=()=>{
+  const bytes=new Uint8ClampedArray(width*height*4);
+  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+   const i=(y*width+x)*4,[r,g,b]=sample((x+.5)/width,(y+.5)/height);
+   bytes[i]=r;bytes[i+1]=g;bytes[i+2]=b;bytes[i+3]=255;
+  }
+  return new Uint8Array(bytes.buffer);
+ };
+ if(sampleImmediately)map.image.data=pixels();
+ else{
+  // Closed rooms and hidden designs keep their full-resolution finish without sampling until first use.
+  const image=map.image;
+  const store=data=>Object.defineProperty(image,'data',{value:data,writable:true,configurable:true,enumerable:true});
+  Object.defineProperty(image,'data',{
+   configurable:true,enumerable:true,set:store,
+   get(){const data=pixels();store(data);return data;}
+  });
  }
- const map=new THREE.DataTexture(new Uint8Array(bytes.buffer),width,height);
  if(repeat){map.wrapS=map.wrapT=THREE.RepeatWrapping;map.repeat.set(...repeat);}
  map.name=name;map.magFilter=THREE.LinearFilter;map.minFilter=THREE.LinearMipmapLinearFilter;
  map.generateMipmaps=true;map.anisotropy=4;map.colorSpace=THREE.SRGBColorSpace;map.needsUpdate=true;
@@ -6470,7 +6483,7 @@ function iconBathGlaze(THREE) {
   const dotSheen=dot===0?0:7+22*Math.sqrt(dot)*(dotY/.158-dx/.154);
   const tone=3*Math.sin((dx*1.35+dy*.42+i)*5)+dotSheen+8*(1-bevel)*bevel;
   return base.map(c=>c+tone);
- },[1/(cols*.071),1/(rows*.242)]);
+ },[1/(cols*.071),1/(rows*.242)],true); // The sampler also fills the relief texture below.
  const bump=new THREE.DataTexture(relief,w,h);
  bump.wrapS=bump.wrapT=THREE.RepeatWrapping;bump.repeat.copy(material.map.repeat);
  bump.magFilter=THREE.LinearFilter;bump.minFilter=THREE.LinearMipmapLinearFilter;bump.generateMipmaps=true;bump.needsUpdate=true;

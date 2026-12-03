@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 
 export const read = path => readFile(new URL(path, import.meta.url), 'utf8');
 export const load = source => import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
-export const html = await read('../trzy-domy-3d/full.html');
+export const html = await read('../trzy-domy-3d/standalone.html');
 
 export function section(start, end) {
   const first = html.indexOf(start);
