@@ -93,7 +93,7 @@ export function createOutdoorEquipment({THREE, addMesh, beam, box, cylinder, mat
     for(const [start,end,count] of ranges)for(let i=0;i<count;i++){
       const bw=(end-start)/count,y0=start+i*bw+.0025,y1=y0+bw-.005;
       for(const side of [-1,1]){
-        const bottom=side>0&&start>=-.4&&end<=.4?1.90:0;
+        const bottom=side<0&&start>=-.4&&end<=.4?1.90:0;
         const top=y=>2+d/2-Math.abs(y);
         const geo=new THREE.BufferGeometry(),positions=[];
         for(const x of [side*(w/2-.018),side*w/2])

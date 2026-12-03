@@ -997,25 +997,45 @@ function iconStairGuard({THREE,mesh,beam},id,a,b,baseProfile,topA,topB,steel,scr
 }
 
 function iconInteriorStairs(context) {
- const {THREE,data,box,floor,navigation,world,rail,obstacle}=context;
+ const {THREE,data,box,beam,floor,navigation,world,rail,obstacle}=context;
  const s=data.stairs,[sx,sy,ex,ey]=s.box,steps=s.rises/2-1,run=steps*s.tread,half=s.floorHeight/2;
- const rise=s.floorHeight/s.rises,turn=sy+run,guardHeight=1.12;
+ const rise=s.floorHeight/s.rises,turn=sy+run,guardHeight=1.05;
  const steel=context.mats.indigoSteel;
  const screen=iconPerforatedGuardMaterial(THREE,steel);
  for(const [flight,x,y,dir,base] of [['lower',sx,sy,1,0],['upper',ex-s.width,turn,-1,half]]){
   const profile=iconFoldedStairFlight(context,flight,x,s.width,y,dir,base,steps,s.tread,rise,steel);
   // In the mirrored house the minimum-x edge is the lower flight's right side and the upper flight's open side.
-  const id='stair-'+flight+'-left',lower=flight==='lower',approach=lower?s.tread*.65:0;
+  const id='stair-'+flight+'-left',lower=flight==='lower';
   const guardBase=profile.slice(1,-1).concat([[run,base+half]]);
-  const infill=lower?[[0,base+rise],...guardBase.filter(([u])=>u>approach).map(([u,z])=>[u-approach,z])]:guardBase;
-  iconStairGuard(context,id,[x,y+dir*approach],[x,y+dir*run],infill,base+guardHeight+half*approach/run,
-   base+half+guardHeight,steel,screen,lower,lower?base+rise:base);
+  iconStairGuard(context,id,[x,y],[x,y+dir*run],guardBase,base+guardHeight,
+   base+half+guardHeight,steel,screen,lower,base);
   for(let i=0;i<steps;i++){
-   const lo=y+dir*Math.max(approach,i*s.tread),hi=y+dir*(i+1)*s.tread;
+   const lo=y+dir*(i*s.tread),hi=y+dir*(i+1)*s.tread;
    obstacle(id+'-'+i,[x-.012,Math.min(lo,hi),x+.012,Math.max(lo,hi)],base+i*rise,base+(i+1)*half/steps+guardHeight);
   }
   navigation.ramps.push({id:'stair-'+flight,start:world([x+s.width/2,y]).slice(0,2),
    end:world([x+s.width/2,y+dir*run]).slice(0,2),width:s.width,z0:base,z1:base+half});
+ }
+ const innerX=sx+s.width,innerHandrailX=innerX-.045;
+ beam('stair-lower-inner-top',[innerHandrailX,sy,guardHeight],[innerHandrailX,turn,half+guardHeight],.017,steel);
+ for(const [k,f] of [[0,.12],[1,.5],[2,.88]]){
+  const py=sy+f*run,pz=f*half+guardHeight;
+  beam('stair-lower-inner-bracket-'+k,[innerX-.002,py,pz],[innerHandrailX,py,pz],.010,steel);
+ }
+ beam('stair-lower-inner-return',[innerHandrailX,turn,half+guardHeight],[innerX,turn,half+guardHeight],.017,steel);
+ const wallX=ex-.045;
+ beam('stair-upper-wall-handrail',[wallX,turn,half+guardHeight],[wallX,sy,s.floorHeight+guardHeight],.017,steel);
+ for(const [k,f] of [[0,.12],[1,.5],[2,.88]]){
+  const py=turn-f*run,pz=half+f*half+guardHeight;
+  beam('stair-upper-wall-bracket-'+k,[ex-.005,py,pz],[wallX,py,pz],.010,steel);
+ }
+ const backWallY=ey-.045;
+ beam('stair-landing-wall-handrail-side',[wallX,backWallY,half+guardHeight],[wallX,turn,half+guardHeight],.017,steel);
+ beam('stair-landing-wall-bracket-side',[ex-.005,(turn+backWallY)/2,half+guardHeight],[wallX,(turn+backWallY)/2,half+guardHeight],.010,steel);
+ beam('stair-landing-wall-handrail-back',[sx,backWallY,half+guardHeight],[wallX,backWallY,half+guardHeight],.017,steel);
+ for(const [k,f] of [[0,.25],[1,.75]]){
+  const px=sx+f*(wallX-sx);
+  beam('stair-landing-wall-bracket-back-'+k,[px,ey-.005,half+guardHeight],[px,backWallY,half+guardHeight],.010,steel);
  }
  box('stair-landing',[sx,turn,ex,ey],half-iconLandingPlate,iconLandingPlate,steel);floor('stair-landing',[sx,turn,ex,ey],half);
  iconStairGuard(context,'landing-lower',[sx,turn],[sx,ey],[[0,half],[ey-turn,half]],half+guardHeight,half+guardHeight,steel,screen);

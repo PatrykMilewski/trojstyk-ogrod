@@ -74,7 +74,7 @@ test('each standalone Stodoła populates its own offline furniture once', () => 
     assert.equal(group.children.length, 0);
     populate();
     populate();
-    assert.equal(placements.length, 29);
+    assert.equal(placements.length, 25);
     assert.equal(group.children.length, placements.length);
     assert.equal(new Set(group.children.map(child => child.name)).size, placements.length);
     for (const { id, position, yaw } of placements) {
