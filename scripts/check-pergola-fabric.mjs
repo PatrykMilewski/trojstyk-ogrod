@@ -302,7 +302,7 @@ test('each visible house picks its own canopy and all three animate on the same 
   const drawStart = 'if(applianceMoving||windowMoving)requestDraw();';
   const draw = html.indexOf(drawStart), garage = html.indexOf('if(interior.garageDoor.update(now', draw);
   assert(draw >= 0 && garage > draw);
-  runInNewContext(html.slice(draw + drawStart.length, garage), {...context, now: performance.now() + 300});
+  runInNewContext(html.slice(draw + drawStart.length, garage), {...context, interior191: interior191Stodola2, now: performance.now() + 300});
   assert.equal(renderer.shadowMap.needsUpdate, true);
   for (const [i, model] of models.entries()) {
     const edge = leadingEdge(model);
