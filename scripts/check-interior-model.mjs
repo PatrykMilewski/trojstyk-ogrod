@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 const load = source => import(`data:text/javascript;base64,${Buffer.from(source).toString('base64')}`);
-const html = await readFile(new URL('../trzy-domy-3d/index.html', import.meta.url), 'utf8');
+const html = await readFile(new URL('../trzy-domy-3d/full.html', import.meta.url), 'utf8');
 const imports = JSON.parse(html.split('<script type="importmap">')[1].split('</script>')[0]).imports;
 const core = Buffer.from(imports.three.split(',')[1], 'base64').toString('utf8').replaceAll("'three/core'", `'${imports['three/core']}'`);
 const THREE = await load(core);

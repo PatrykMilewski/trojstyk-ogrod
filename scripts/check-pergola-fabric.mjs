@@ -5,7 +5,7 @@ import {runInNewContext} from 'node:vm';
 
 const read = file => readFile(new URL(file, import.meta.url), 'utf8');
 const load = code => import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
-const html = await read('../trzy-domy-3d/index.html');
+const html = await read('../trzy-domy-3d/full.html');
 const {imports} = JSON.parse(html.split('<script type="importmap">')[1].split('</script>')[0]);
 const THREE = await load(Buffer.from(imports.three.split(',')[1], 'base64').toString().replaceAll("'three/core'", "'" + imports['three/core'] + "'"));
 const moduleSource = await read('../src/model/pergola-fabric.js');

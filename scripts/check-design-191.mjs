@@ -502,7 +502,7 @@ test('every furniture asset referenced in Stodoła and Stodoła2 exists on disk 
  }
 
  // Verify garage tool cabinet sits on the left wall (looking in from gate) and Tesla + Yaris fit side-by-side in both Stodoła versions
- const htmlText=await read('../trzy-domy-3d/index.html');
+ const htmlText=await read('../trzy-domy-3d/full.html');
  for(const [label,data,teslaX,yarisX] of [['Stodoła',stodola191InteriorData,2.35,4.73],['Stodoła2',s2Data,2.40,5.05]]){
   const g01=data.rooms.find(r=>r.id==='0.1').box;
   const wb=data.garageFitout.workbench;
@@ -515,8 +515,8 @@ test('every furniture asset referenced in Stodoła and Stodoła2 exists on disk 
   assert.ok(teslaMinX-bikesMaxX>=0.20,label+': Tesla must clear bikes by >=0.20 m');
   assert.ok(yarisMinX-teslaMaxX>=0.20,label+': Yaris and Tesla must have >=0.20 m clearance between mirrors');
   assert.ok(wb.footprint[0]-yarisMaxX>=0.20,label+': Yaris must clear left-wall tool cabinet by >=0.20 m');
-  assert.ok(htmlText.includes(`garagePose(${label==='Stodoła'?'stodola191':'stodola2191'}.metadata,${teslaX.toFixed(2)})`),label+': index.html must place Tesla at '+teslaX.toFixed(2));
-  assert.ok(htmlText.includes(`garagePose(${label==='Stodoła'?'stodola191':'stodola2191'}.metadata,${yarisX.toFixed(2)})`),label+': index.html must place Yaris at '+yarisX.toFixed(2));
+  assert.ok(htmlText.includes(`garagePose(${label==='Stodoła'?'stodola191':'stodola2191'}.metadata,${teslaX.toFixed(2)})`),label+': full.html must place Tesla at '+teslaX.toFixed(2));
+  assert.ok(htmlText.includes(`garagePose(${label==='Stodoła'?'stodola191':'stodola2191'}.metadata,${yarisX.toFixed(2)})`),label+': full.html must place Yaris at '+yarisX.toFixed(2));
  }
 
  // Verify terrace balcony openable entrance (glass: false) is completely unobstructed for walking in from outside
@@ -559,9 +559,9 @@ test('office garden-exit patio door opens on approach in both Stodoła versions'
 });
 
 test('Stodoła /191 cabinets open on click and electric-lights toggle exists in Widoki i sterowanie',async()=>{
- const html=await read('../trzy-domy-3d/index.html');
+ const html=await read('../trzy-domy-3d/full.html');
  assert.ok(html.includes('id="electric-lights-toggle"'),'electric-lights-toggle button must exist');
- assert.ok(html.includes('interior191.appliances?.toggleAt'),'index.html must forward taps to active /191 appliances');
+ assert.ok(html.includes('interior191.appliances?.toggleAt'),'full.html must forward taps to active /191 appliances');
  assert.ok(html.includes('updateInteriorLights(activeCamera,controls.target,electricLightsOn)'),'draw() must pass electricLightsOn to light budget');
 
  const s2Data=JSON.parse(await read('../trzy-domy-3d/stodola2-191-data.json'));
@@ -635,9 +635,9 @@ test('Stodoła2 bay transom has no hole, stair railings are complete, and exteri
   assert.ok(Math.abs(upperWall.max.z-upperTop.max.z)<=0.025,label+': stair-upper-wall-handrail ('+upperWall.max.z.toFixed(2)+') must match upper guard height ('+upperTop.max.z.toFixed(2)+')');
  }
 
- const html=await read('../trzy-domy-3d/index.html');
+ const html=await read('../trzy-domy-3d/full.html');
  for(const marker of ['stodola-entry-wicket','stodola-entry-post','stodola-entry-walkway','stodola2-entry-walkway','street-191-sidewalk','street-191-sidewalk-paving']){
-  assert.ok(html.includes(marker),'index.html must define '+marker);
+  assert.ok(html.includes(marker),'full.html must define '+marker);
  }
 });
 
@@ -861,21 +861,21 @@ test('Stodoła /191 living room updates (recliner, herringbone floor, green rug,
   const minBytes=mediaFile.endsWith('.mp4')?102400:mediaFile.startsWith('bedroom-world-map')?20480:mediaFile.endsWith('.mp3')||mediaFile.startsWith('stair-photo-')?10240:3072;
   assert.ok(st.size>minBytes,'Media asset must exist and be non-empty: '+mediaFile);
  }
- const html=await read('../trzy-domy-3d/index.html');
+ const html=await read('../trzy-domy-3d/full.html');
  assert.ok(html.includes('interior191?.tv?.update?.(now)'),'draw loop must update active TV/Spotify channel');
  assert.ok(html.includes('interior?.projector?.update?.(now)'),'draw loop must update /193 video projector');
  assert.ok(html.includes('interior191.tv?.toggleAt(ndc,activeCamera)'),'tap handler must toggle TV on click');
  assert.ok(html.includes('interior191.soundbar?.toggleAt(ndc,activeCamera)'),'tap handler must toggle Soundbar on click');
  assert.ok(html.includes('interior191.worldMap?.toggleAt(ndc,activeCamera)'),'tap handler must toggle bedroom world map LED');
- assert.ok(html.includes('./media/0595623d72f9.mp4'),'index.html must wire The Office US video');
- assert.ok(html.includes('./media/04f833c82a12.mp4'),'index.html must wire Kapitan Bomba video');
- assert.ok(html.includes('./media/38b76ad4d64e.mp4'),'index.html must wire Życie na kredycie video');
- assert.ok(html.includes('./media/c2ed565a5d62.mp4'),'index.html must wire /193 Ricardo video');
- assert.ok(html.includes('./media/75eca06202c9.mp4'),'index.html must wire /193 Hotel Paradise video');
- assert.ok(html.includes('./media/08848dc3a0f5.mp4'),'index.html must wire /193 Margareta video');
- assert.ok(html.includes('./media/a67ee1e974c8.mp3'),'index.html must wire Bitamina Dom MP3');
- assert.ok(html.includes('./media/2a22deb71317.mp3'),'index.html must wire Sweet Home Alabama MP3');
- assert.ok(html.includes('./media/e961b538ba76.mp3'),'index.html must wire Country Roads MP3');
+ assert.ok(html.includes('./media/0595623d72f9.mp4'),'full.html must wire The Office US video');
+ assert.ok(html.includes('./media/04f833c82a12.mp4'),'full.html must wire Kapitan Bomba video');
+ assert.ok(html.includes('./media/38b76ad4d64e.mp4'),'full.html must wire Życie na kredycie video');
+ assert.ok(html.includes('./media/c2ed565a5d62.mp4'),'full.html must wire /193 Ricardo video');
+ assert.ok(html.includes('./media/75eca06202c9.mp4'),'full.html must wire /193 Hotel Paradise video');
+ assert.ok(html.includes('./media/08848dc3a0f5.mp4'),'full.html must wire /193 Margareta video');
+ assert.ok(html.includes('./media/a67ee1e974c8.mp3'),'full.html must wire Bitamina Dom MP3');
+ assert.ok(html.includes('./media/2a22deb71317.mp3'),'full.html must wire Sweet Home Alabama MP3');
+ assert.ok(html.includes('./media/e961b538ba76.mp3'),'full.html must wire Country Roads MP3');
 });
 
 test('Projector /193 starts OFF by default and cycles Życie na kredycie (Ricardo) -> Hotel Paradise -> Margareta',async()=>{
@@ -959,7 +959,7 @@ test('Clickable robot vacuum cleans /193 and /191 Stodoła & Stodoła 2 for 30s 
   for(let k=0;k<600&&rv.getState()!=='docked';k++){now+=50;rv.update(now);}
   assert.equal(rv.getState(),'docked',label+': early recall returns to dock');
  }
- const html=await read('../trzy-domy-3d/index.html');
+ const html=await read('../trzy-domy-3d/full.html');
  assert.ok(html.includes('interior?.robotVacuum?.update?.(now)'),'draw loop updates /193 robot');
  assert.ok(html.includes('interior191?.robotVacuum?.update?.(now)'),'draw loop updates /191 robot');
  assert.ok(html.includes('interior.robotVacuum?.toggleAt(ndc, activeCamera)'),'tap handler toggles /193 robot');
@@ -983,7 +983,7 @@ test('Shared-zone sauna rotated 90 deg toward /190 & West with aligned realistic
  const instancedShrubs=hedgeGroup.children.filter(c=>c.isInstancedMesh&&c.name.startsWith('shared-zone-hedge-shrubs-'));
  assert.ok(instancedShrubs.length>=2,'shared-zone hedge must use instanced shrubSpecimen meshes');
  assert.equal(hedgeCode.includes('IcosahedronGeometry'),false,'crude IcosahedronGeometry hedge removed');
- const html=await read('../trzy-domy-3d/index.html');
+ const html=await read('../trzy-domy-3d/full.html');
  assert.ok(html.includes("door.userData={kind:'door',widthM:.8,heightM:1.85,wall:'gable',side:'-x',faces:'shared'}"),
   'sauna door moved to -x gable facing shared zone');
  assert.ok(html.includes('saunaObj.center=[23.746,6.105];'),
@@ -1053,7 +1053,7 @@ test('Garden greenhouse with tomatoes, cucumbers and lettuce sits 5m behind saun
   }
  }
  // Verify woody bed 1 splits cleanly around greenhouse without overlapping it
- const html=await read('../trzy-domy-3d/index.html');
+ const html=await read('../trzy-domy-3d/full.html');
  const wp=JSON.parse(html.match(/const woodyPlantings\s*=\s*(\{[\s\S]*?\});/)[1]);
  let bed1=wp.parcels.find(p=>p.id==='191').beds[1].ring;
  bed1=clipRingHalfPlane(bed1,([x,y])=>(x-24.78)*0.681+(y-6.78)*0.733-1.2);
@@ -1112,7 +1112,7 @@ test('Parcel /191 has interactive Milewski-style twin-chamber composter behind g
   assert.equal(inside(pt,st2Footprint),false,'composter must clear Stodoła 2 footprint');
   assert.equal(inside(pt,felicje191GroundRing),false,'composter must clear Felicje footprint');
  }
- const html=await read('../trzy-domy-3d/index.html');
+ const html=await read('../trzy-domy-3d/full.html');
  const wp=JSON.parse(html.match(/const woodyPlantings\s*=\s*(\{[\s\S]*?\});/)[1]);
  const toSL=([wx,wy])=>{
   const dx=wx-greenhouse191Spec.saunaCenter[0],dy=wy-greenhouse191Spec.saunaCenter[1];

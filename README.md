@@ -51,18 +51,20 @@ Biblioteka `polygon-clipping` oraz zależności mają informacje licencyjne doł
 
 ## Model 3D działek
 
-Osobna podstrona `trzy-domy-3d/index.html` przedstawia trzy domy, prywatne ogrody i wspólny trójstyk. Obrót lewym przyciskiem myszy; dwa palce na touchpadzie lub kółko przesuwają widok. Szczypnięcie, Ctrl+kółko i przyciski ＋/− przybliżają. Przesuwanie działa też prawym przyciskiem i dwoma palcami na ekranie dotykowym. Przyciski przybliżają wybraną działkę, wspólną strefę lub psy.
+[Widok startowy 3D](trzy-domy-3d/) pokazuje trzy domy, ogrody i wspólny trójstyk. Na telefonie przeciągnij jednym palcem, żeby obrócić model. Dwoma palcami możesz przesuwać i przybliżać widok. Przyciski pod modelem przenoszą kamerę na wybraną działkę lub trójstyk.
+
+Przycisk **Pełny model 3D** otwiera [wersję szczegółową](trzy-domy-3d/full.html) ze spacerem, wnętrzami, wariantami domu /191, instalacjami i symulacją słońca. Dotychczasowe linki do konkretnych miejsc i ustawień kamery otwierają od razu tę wersję. Do oglądania offline otwórz plik `full.html`.
 
 Model zachowuje metryczną geometrię i gabaryty katalogowe. Dachy, stolarka, wyposażenie i zieleń są koncepcją; teren przyjęto płaski. Sauna ma rzut 3 × 2,4 m i czerwony dach 45° bez okapu; trampolina jest na poziomie gruntu. Sauna ma oddzielne drzwi i okno, a trzy furtki wspólnego ogrodu mają światło 1,2 m i są uchylone o 20°. Nad stołem na /193 jest pergola ze zsuwaną tkaniną. Przełącznik przy słupie pozwala odsłonić taras lub rozwinąć osłonę. Podziały przeszkleń mają przestrzenne ciemne ramy. Golden retriever jest na /190, mops na /193, a każda działka ma co najmniej dwie osoby w skali.
 
-Na /191 domyślnie widać Stodołę Icon. Selektor pozwala również obejrzeć Dom w felicjach 4 (G2) z pompą ciepła i rekuperacją oraz jego adaptację z dachem bezokapowym. Przyciski „Front /191”, „Ogród /191” i „Wnętrze /191” działają dla każdego projektu.
+Na /191 domyślnie widać wariant „Stodoła2 - optymalizacja”. Selektor pozwala również obejrzeć Dom w felicjach 4 (G2) z pompą ciepła i rekuperacją oraz jego adaptację z dachem bezokapowym. Przyciski „Front /191”, „Ogród /191” i „Wnętrze /191” działają dla każdego projektu.
 
-Podstrona działa offline i nie korzysta z zapisów lokalnych konfiguratora. Plik HTML zawiera silnik Three.js r186, OrbitControls (MIT) i uproszczone modele aut i mebli. Przy otwarciu przez HTTP przeglądarka pobiera szczegółowe modele z katalogu `trzy-domy-3d/models/`. Zwykły build edytora nie nadpisuje tej podstrony.
+Pełny model działa offline i nie korzysta z zapisów lokalnych konfiguratora. Plik HTML zawiera silnik Three.js r186, OrbitControls (MIT) i uproszczone modele aut i mebli. Przy otwarciu przez HTTP przeglądarka pobiera szczegółowe auta i meble po zbliżeniu kamery do /191 z katalogu `trzy-domy-3d/models/`. Polecenie `npm run build` odświeża uproszczoną geometrię w `trzy-domy-3d/overview-scene.json` na podstawie pełnego modelu.
 
 Obrysy rabat z drzewami i krzewami, współrzędne nowych drzew i bilans każdej działki zawiera [plan nasadzeń](trzy-domy-3d/woodland-plan.json). Te same obrysy są osadzone w scenie i na rzucie. Kontrola `npm run check` oblicza ich sumę geometryczną w granicach każdej działki i sprawdza próg 30%. Generator korzysta z metrycznych danych aktualnego modelu i biblioteki Shapely 2.
 
 ```sh
-python3 scripts/woodland_plan.py --model trzy-domy-3d/index.html --output trzy-domy-3d/woodland-plan.json
+python3 scripts/woodland_plan.py --model trzy-domy-3d/full.html --output trzy-domy-3d/woodland-plan.json
 ```
 
 ### Stały rejestr wymiarów

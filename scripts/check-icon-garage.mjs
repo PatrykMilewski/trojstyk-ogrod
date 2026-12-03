@@ -6,7 +6,7 @@ import {createIconGraniteCurbs} from '../src/model/granite-curbs.js';
 
 const read = file => readFile(new URL(file, import.meta.url), 'utf8');
 const load = source => import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
-const html = await read('../trzy-domy-3d/index.html');
+const html = await read('../trzy-domy-3d/full.html');
 const imports = JSON.parse(html.split('<script type="importmap">')[1].split('</script>')[0]).imports;
 const THREE = await load(Buffer.from(imports.three.split(',')[1], 'base64').toString('utf8')
   .replaceAll("'three/core'", "'" + imports['three/core'] + "'"));

@@ -105,7 +105,7 @@ function checkLidPlanters(THREE,group,surface,serviceAccess,surfaceClearance,{li
 test('each mapped bed contains rendered shrubs within its ground footprint', async (t) => {
   const {readFile} = await import('node:fs/promises');
   const read = path => readFile(new URL(path, import.meta.url), 'utf8');
-  const html = await read('../trzy-domy-3d/index.html');
+  const html = await read('../trzy-domy-3d/full.html');
   const imports = JSON.parse(html.split('<script type="importmap">')[1].split('</script>')[0]).imports;
   const load = source => import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
   const three = Buffer.from(imports.three.split(',')[1], 'base64').toString();

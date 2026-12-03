@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 
 const moduleUrl = source => `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`;
 const solar = await import(moduleUrl(await readFile(new URL('../src/model/solar.js', import.meta.url), 'utf8')));
-const html = await readFile(new URL('../trzy-domy-3d/index.html', import.meta.url), 'utf8');
+const html = await readFile(new URL('../trzy-domy-3d/full.html', import.meta.url), 'utf8');
 const imports = JSON.parse(html.split('<script type="importmap">')[1].split('</script>')[0]).imports;
 const threeSource = Buffer.from(imports.three.split(',')[1], 'base64').toString('utf8');
 const THREE = await import(moduleUrl(threeSource.replaceAll("'three/core'", `'${imports['three/core']}'`)));

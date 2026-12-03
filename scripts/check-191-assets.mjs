@@ -85,3 +85,28 @@ test('each standalone Stodoła populates its own offline furniture once', () => 
     }
   }
 });
+
+test('detailed /191 downloads unlock once for a nearby close-up or a walk', () => {
+  function loader() {
+    return new Function(`
+      let calls = 0, startDetailLoader191 = () => calls++;
+      ${section('function requestNearbyDetails191(', 'function fitModel191(')}
+      return { approach: requestNearbyDetails191, calls: () => calls };
+    `)();
+  }
+  const center = [18, 30], target = { x: 18, y: 30 };
+  const orbit = { isOrthographicCamera: true, top: 50, bottom: -50, zoom: 1 };
+  const detail = loader();
+  detail.approach(orbit, target, center);
+  orbit.zoom = 4;
+  detail.approach(orbit, { x: 80, y: 30 }, center);
+  assert.equal(detail.calls(), 0);
+  detail.approach(orbit, target, center);
+  detail.approach(orbit, target, center);
+  assert.equal(detail.calls(), 1);
+  const walk = loader();
+  walk.approach({ position: { x: 80, y: 30 } }, target, center);
+  assert.equal(walk.calls(), 0);
+  walk.approach({ position: target }, target, center);
+  assert.equal(walk.calls(), 1);
+});

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import test from 'node:test';
 
-const html = await readFile(new URL('../trzy-domy-3d/index.html', import.meta.url), 'utf8');
+const html = await readFile(new URL('../trzy-domy-3d/full.html', import.meta.url), 'utf8');
 const imports = JSON.parse(html.split('<script type="importmap">')[1].split('</script>')[0]).imports;
 const THREE = await import(imports['three/core']);
 const source = await readFile(new URL('../src/model/tape-measure.js', import.meta.url));

@@ -210,9 +210,9 @@ def generate(plot, garden, site, house):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     published = ROOT.parent / "trzy-domy-3d"
-    model = published / "index.html" if published.is_dir() else None
+    model = published / "full.html" if published.is_dir() else None
     output = (published if published.is_dir() else ROOT) / "woodland-plan.json"
-    parser.add_argument("--model", type=Path, default=model, help="Standalone scene index.html with four embedded source objects")
+    parser.add_argument("--model", type=Path, default=model, help="Standalone scene full.html with four embedded source objects")
     parser.add_argument("--output", type=Path, default=output)
     args = parser.parse_args()
     data = generate(*sources(args.model))

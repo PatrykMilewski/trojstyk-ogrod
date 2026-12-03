@@ -4,7 +4,7 @@ import test from 'node:test';
 
 const directory = new URL('../trzy-domy-3d/', import.meta.url);
 const data = JSON.parse(fs.readFileSync(new URL('neighborhood.json', directory)));
-const html = fs.readFileSync(new URL('index.html', directory), 'utf8');
+const html = fs.readFileSync(new URL('full.html', directory), 'utf8');
 
 test('the standalone model uses the reviewed parcel and roof survey', () => {
   const embedded = html.match(/^const neighborhoodData=(.+);$/m);
