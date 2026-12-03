@@ -1,22 +1,46 @@
-function mergeStaticSiblings(THREE, parent, meshes, name) {
-  const first = meshes[0], attributes = Object.entries(first.geometry.attributes);
-  const total = meshes.reduce((sum, mesh) => sum + mesh.geometry.attributes.position.count, 0);
-  const geometry = new THREE.BufferGeometry(), indices = [];
-  for (const [key, attribute] of attributes) {
-    geometry.setAttribute(key, new THREE.BufferAttribute(new Float32Array(total * attribute.itemSize), attribute.itemSize));
+function mergedIndexType(meshes, vertices) {
+  for (let i = meshes.length - 1; i >= 0 && vertices > 65535; i--) {
+    const {index, attributes} = meshes[i].geometry;
+    vertices -= attributes.position.count;
+    if (!index && attributes.position.count) return Uint32Array;
+    for (let j = (index?.count ?? 0) - 1; j >= 0; j--) {
+      if (vertices + index.getX(j) >= 65535) return Uint32Array;
+    }
   }
-  let offset = 0;
+  return Uint16Array;
+}
+
+function copyStaticAttributes(THREE, source, destination, offset, matrix, normalMatrix) {
+  for (const [key, attribute] of Object.entries(source.attributes)) {
+    const start = offset * attribute.itemSize, array = destination.attributes[key].array;
+    array.set(attribute.array, start);
+    if (key !== 'position' && key !== 'normal' && key !== 'tangent') continue;
+    const view = new THREE.BufferAttribute(array.subarray(start, start + attribute.array.length), attribute.itemSize);
+    if (key === 'position') view.applyMatrix4(matrix);
+    else if (key === 'normal') view.applyNormalMatrix(normalMatrix.getNormalMatrix(matrix));
+    else view.transformDirection(matrix);
+  }
+}
+
+function mergeStaticSiblings(THREE, parent, meshes, name) {
+  const first = meshes[0], geometry = new THREE.BufferGeometry();
+  const vertices = meshes.reduce((sum, mesh) => sum + mesh.geometry.attributes.position.count, 0);
+  const indexCount = meshes.reduce((sum, {geometry}) => sum + (geometry.index?.count ?? geometry.attributes.position.count), 0);
+  const IndexArray = mergedIndexType(meshes, vertices), indices = new IndexArray(indexCount);
+  for (const [key, attribute] of Object.entries(first.geometry.attributes)) {
+    geometry.setAttribute(key, new THREE.BufferAttribute(new Float32Array(vertices * attribute.itemSize), attribute.itemSize));
+  }
+  const normalMatrix = new THREE.Matrix3();
+  let vertexOffset = 0, indexOffset = 0;
   for (const mesh of meshes) {
     if (mesh.matrixAutoUpdate) mesh.updateMatrix();
-    const source = mesh.geometry.clone().applyMatrix4(mesh.matrix);
-    for (const [key, attribute] of Object.entries(source.attributes)) {
-      geometry.attributes[key].array.set(attribute.array, offset * attribute.itemSize);
-    }
-    const count = source.attributes.position.count;
-    for (let i = 0; i < (source.index?.count ?? count); i++) indices.push(offset + (source.index?.getX(i) ?? i));
-    offset += count;
+    const source = mesh.geometry, count = source.attributes.position.count;
+    copyStaticAttributes(THREE, source, geometry, vertexOffset, mesh.matrix, normalMatrix);
+    const index = source.index, length = index?.count ?? count;
+    for (let i = 0; i < length; i++) indices[indexOffset++] = vertexOffset + (index ? index.getX(i) : i);
+    vertexOffset += count;
   }
-  geometry.setIndex(indices);
+  geometry.setIndex(new THREE.BufferAttribute(indices, 1));
   const batch = new THREE.Mesh(geometry, first.material);
   batch.name = name;
   batch.castShadow = first.castShadow;

@@ -262,6 +262,7 @@ function findFullBatchGroups(THREE, root, excluded, materialCache) {
   const groups = new Map(),
     center = new THREE.Vector3();
   const inverse = root.matrixWorld.clone().invert();
+  const reflection = new THREE.Matrix4().makeScale(-1, 1, 1);
   const geometryCache = new WeakMap(),
     parents = new WeakMap();
   function visit(mesh) {
@@ -269,7 +270,9 @@ function findFullBatchGroups(THREE, root, excluded, materialCache) {
     for (const child of mesh.children) visit(child);
     if (!fullBatchCandidate(THREE, mesh)) return;
     const relative = inverse.clone().multiply(mesh.matrixWorld);
-    if (relative.determinant() <= 0) return;
+    const determinant = relative.determinant();
+    if (!Number.isFinite(determinant) || determinant === 0) return;
+    const mirrored = determinant < 0;
     const g = mesh.geometry;
     if (!g.boundingBox) g.computeBoundingBox();
     g.boundingBox.getCenter(center).applyMatrix4(relative);
@@ -280,6 +283,7 @@ function findFullBatchGroups(THREE, root, excluded, materialCache) {
     const tint = !g.attributes.color && batchMaterialData(mesh.material, materialCache);
     const key = [
       mesh.isLine ? 'line' : 'mesh',
+      mirrored,
       tint?.key || mesh.material.uuid,
       mesh.castShadow,
       mesh.receiveShadow,
@@ -297,7 +301,9 @@ function findFullBatchGroups(THREE, root, excluded, materialCache) {
       tint,
       diameter,
       material: mesh.material,
-      relative,
+      // Keep the reflection on the draw object so Three.js applies the original front-face winding.
+      relative: mirrored ? relative.premultiply(reflection) : relative,
+      mirrored,
       world: mesh.matrixWorld.clone(),
       geometry: g,
       geometryProof: geometryProof(g, geometryCache),
@@ -424,6 +430,7 @@ function prepareFullBatches(THREE, root, excluded, mergeSiblings, materialCache)
       batch = scratch.children[0];
     }
     batch.matrixAutoUpdate = false;
+    if (members[0].mirrored) batch.matrix.makeScale(-1, 1, 1);
     batch.raycast = () => {};
     batch.visible = false;
     wrapper.add(batch);
@@ -493,7 +500,7 @@ function compactBatch(THREE, entry, count) {
   geometry.setDrawRange(0, end);
 }
 
-function activateBatch(THREE, entry, tick, pixel, hidden) {
+function activateBatch(THREE, entry, tick, pixel, hidden, visibility) {
   let count = 0,
     changed = false;
   for (const record of entry.members) {
@@ -502,7 +509,7 @@ function activateBatch(THREE, entry, tick, pixel, hidden) {
       record.mesh.visible = false;
       hidden.push(record.mesh);
     }
-    const draw = matches && record.diameter >= pixel;
+    const draw = matches && record.diameter >= pixel && !visibility?.hidden(record);
     if (draw !== record.draw) changed = true;
     record.draw = draw;
     if (draw) count++;
@@ -513,7 +520,7 @@ function activateBatch(THREE, entry, tick, pixel, hidden) {
 
 // Originals stay in the authoring graph and supply picking, measurement, animation and intercom views.
 // A moving or switched part retains its own draw alongside the other compatible leaves.
-export function createFullRenderBatches(THREE, scene, mergeSiblings) {
+export function createFullRenderBatches(THREE, scene, mergeSiblings, visibility = null) {
   const cache = new Map(),
     activeRoots = [],
     hidden = [];
@@ -544,6 +551,7 @@ export function createFullRenderBatches(THREE, scene, mergeSiblings) {
       scene.updateMatrixWorld();
       tick++;
       const pixel = motionPixel(camera, height, redraw);
+      const colorVisibility=height && visibility?.begin(camera,homes,pixel) ? visibility : null;
       for (const root of [...homes, scene]) {
         if (!root?.visible) continue;
         if (!cache.has(root)) {
@@ -559,10 +567,11 @@ export function createFullRenderBatches(THREE, scene, mergeSiblings) {
           cache.set(root, prepareFullBatches(THREE, root, excluded, mergeSiblings, materialCache));
         }
         const set = cache.get(root);
+        colorVisibility?.mark(set,hidden);
         root.add(set.wrapper);
         set.wrapper.updateWorldMatrix(false, true, true);
         activeRoots.push(set);
-        for (const entry of set.batches) activateBatch(THREE, entry, tick, pixel, hidden);
+        for (const entry of set.batches) activateBatch(THREE, entry, tick, pixel, hidden, colorVisibility);
       }
     },
     restore() {

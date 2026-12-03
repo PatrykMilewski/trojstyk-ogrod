@@ -59,6 +59,8 @@ Na /191 domyślnie widać wariant „Stodoła2 - optymalizacja”. Selektor pozw
 
 Wersja internetowa wczytuje dokładne fragmenty ortofotomapy w miarę zbliżania kamery. Pozostałe projekty domu /191 powstają po wybraniu ich w menu. Szczegółowe auta i meble są pobierane po zbliżeniu kamery do /191 z katalogu `trzy-domy-3d/models/`. Do pracy offline otwórz `trzy-domy-3d/standalone.html`. Plik zawiera silnik Three.js r186, OrbitControls (MIT) oraz geometrię aut i mebli do pracy bez połączenia.
 
+Podczas obrotu i spaceru pełny model sprawdza widoczność względem aktualnej kamery. Może pominąć detal poza kadrem lub całkowicie zasłonięty przez nieprzezroczystą powierzchnię. Test korzysta z geometrii modelu, łącznie z otworami okiennymi. Przy przeliczaniu cieni renderer uwzględnia również obiekty spoza kadru.
+
 Polecenie `npm run build` generuje z wersji samodzielnej witrynę pełnego modelu i geometrię lekkiego widoku. Po zmianie ortofotomapy lub źródłowych tekstur mobilnych uruchom odpowiednio `python3 scripts/build-full.py --refresh-ortho` lub `python3 scripts/build-full.py --refresh-textures` (ImageMagick, dla ortofotomapy także jpegtran).
 
 Obrysy rabat z drzewami i krzewami, współrzędne nowych drzew i bilans każdej działki zawiera [plan nasadzeń](trzy-domy-3d/woodland-plan.json). Te same obrysy są osadzone w scenie i na rzucie. Kontrola `npm run check` oblicza ich sumę geometryczną w granicach każdej działki i sprawdza próg 30%. Generator korzysta z metrycznych danych aktualnego modelu i biblioteki Shapely 2.

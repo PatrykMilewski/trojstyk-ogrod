@@ -163,8 +163,10 @@ def build(source, target, refresh, refresh_textures):
     start = html.index('<script type="module">')
     end = html.index('</script>', start)
     module, data_paths = scene_data(html[start+len('<script type="module">'):end])
-    write(MODEL/'full-scene.js',module.encode())
-    tag = '<script type="module" src="./full-scene.js"></script>'
+    module_bytes = module.encode()
+    write(MODEL/'full-scene.js', module_bytes)
+    revision = hashlib.sha256(module_bytes).hexdigest()[:12]
+    tag = f'<script type="module" src="./full-scene.js?v={revision}"></script>'
     html = html[:start] + tag + html[end+len('</script>'):]
     fallback = "<script>if(location.protocol==='file:')location.replace('./standalone.html'+location.search+location.hash)</script>"
     # These plans and previews are used by every visit, after geometry construction.

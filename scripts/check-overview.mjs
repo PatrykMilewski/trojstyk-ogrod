@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 import { gzipSync } from 'node:zlib';
+import { createHash } from 'node:crypto';
 
 const root = new URL('../trzy-domy-3d/', import.meta.url);
 const read = file => readFileSync(new URL(file, root));
@@ -43,7 +44,8 @@ test('the lightweight URL opens the overview and existing 3D links preserve thei
 test('the default and full URLs serve the same streamed detailed model', () => {
   const full = read('full.html').toString();
   assert.equal(read('index.html').toString(), full);
-  assert.match(full, /<script type="module" src="\.\/full-scene\.js"><\/script>/);
+  const revision = createHash('sha256').update(read('full-scene.js')).digest('hex').slice(0, 12);
+  assert.ok(full.includes(`<script type="module" src="./full-scene.js?v=${revision}"></script>`));
   assert.match(full, /\.\/lekki\.html/);
   assert.match(full, /\.\/standalone\.html/);
   assert.ok(Buffer.byteLength(full) < 64 * 1024);

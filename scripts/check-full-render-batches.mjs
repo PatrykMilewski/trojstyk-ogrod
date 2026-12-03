@@ -121,3 +121,30 @@ test('subpixel parts return at rest and remain present for a shadow refresh', as
   batches.restore();
   assert.ok(meshes.every((m) => m.visible));
 });
+
+test('mirrored parts keep their world positions, face winding and normals on a reflected batch', () => {
+  const {scene, root, room, meshes, batches} = fixture();
+  room.scale.set(-1.5, 1, .9);
+  scene.updateMatrixWorld(true);
+  batches.prepare([root]);
+  const batch = root.children.at(-1).children.find(o => o.visible);
+  assert(batch.matrixWorld.determinant() < 0);
+  let offset = 0;
+  for (const mesh of meshes) {
+    assert(!mesh.visible);
+    for (const attr of ['position','normal']) {
+      const expected = new THREE.Vector3().fromBufferAttribute(mesh.geometry.attributes[attr],0);
+      const actual = new THREE.Vector3().fromBufferAttribute(batch.geometry.attributes[attr],offset);
+      if (attr === 'position') {
+        expected.applyMatrix4(mesh.matrixWorld); actual.applyMatrix4(batch.matrixWorld);
+      } else {
+        expected.applyNormalMatrix(new THREE.Matrix3().getNormalMatrix(mesh.matrixWorld));
+        actual.applyNormalMatrix(new THREE.Matrix3().getNormalMatrix(batch.matrixWorld));
+      }
+      assert(expected.distanceTo(actual) < 1e-5, attr);
+    }
+    offset += mesh.geometry.attributes.position.count;
+  }
+  batches.restore();
+  assert(meshes.every(m => m.visible));
+});

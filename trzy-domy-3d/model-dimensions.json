@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "modelVersion": "2026-12-03.3",
+  "modelVersion": "2026-12-03.4",
   "title": "Stały rejestr wymiarów — trzy domy i trójstyk",
   "units": {
     "length": "m",
@@ -1814,10 +1814,10 @@
   "integrity": {
     "geometryBaselineCommit": "3dc4fefce08a22fc9edbc84a297002ebad27caeb",
     "inputsSha256": "f757d9dd5b4621c95fee35e4bbc5abdb52529d25c5e6437165448f2efdd529d4",
-    "proceduralCodeSha256": "15927ecae5cd868ff357a37d759e4f48981597d6a21b2ee456807f3264a99f8e",
+    "proceduralCodeSha256": "520e11b9c8749c2bfbcf6a4a9c0c2b08975d6920baf0b1ae9c146217cec07666",
     "scope": "Hash danych obejmuje granice, powierzchnie, wszystkie siatki domów i ustawienie wyposażenia. Hash kodu obejmuje proceduralne wyposażenie, rośliny, ludzi i psy; jest celowo czuły także na inne zmiany tego kodu.",
     "planSha256": "023cc029dfa558a1ff298b470b67631b43a06a9b0dd0e93c8c06c93dc1d53350",
-    "runtimeSha256": "a1924a8c748c9551d005decfa3df9a28ea2ec02620fa260bf8bd2f644861793a"
+    "runtimeSha256": "b4ce17748379e9ec5e64c8850f462756f05f6116f2ada7bc5763e10d7615057d"
   },
   "revisionNotes": [
     "Domy /190 i /191 odbito względem rzeczywistego modelu 2026-11-16.2, bez zmiany skali.",
