@@ -63,6 +63,16 @@ Podczas obrotu i spaceru pełny model sprawdza widoczność względem aktualnej 
 
 Polecenie `npm run build` generuje z wersji samodzielnej witrynę pełnego modelu i geometrię lekkiego widoku. Po zmianie ortofotomapy lub źródłowych tekstur mobilnych uruchom odpowiednio `python3 scripts/build-full.py --refresh-ortho` lub `python3 scripts/build-full.py --refresh-textures` (ImageMagick, dla ortofotomapy także jpegtran).
 
+### Stodoła Icon na /193 · dokumentacja 26S10
+
+Kliknij szybę lub lamele, żeby opuścić żaluzję z poziomymi lamelami. Drugie kliknięcie ją podnosi. W gabinecie użyj stałej szyby, bo ruchome skrzydło otwiera okno. W menu **Widoki i sterowanie → Żaluzje fasadowe /193** można sterować oknami O1–O6 razem lub osobno i regulować kąt lameli. Okna szczytowe O7–O9 są bez żaluzji.
+
+Na każdym z ośmiu okien dachowych kliknięcie szyby rozwija lub zwija zewnętrzny refleksol. Wewnętrzną roletę zaciemniającą obsługuje się osobno, klikając jej listwę lub materiał.
+
+W **Instalacjach** można wybrać rekuperację i piętro. Kanały są widoczne na schemacie, w spacerze widać anemostaty. [Wymiary i założenia](trzy-domy-3d/wymiary.html) opisują też instalacje wodne, ogrzewanie, elektrykę, odgromówkę i rozdział deszczówki. Trasy są poglądowe i wymagają koordynacji z konstrukcją.
+
+**Mapa skosów /193**. W pełnym modelu wybierz **Widoki i sterowanie → Skosy /193** lub użyj [bezpośredniego odnośnika](trzy-domy-3d/index.html#skosy). Wskaż punkt na rzucie, aby odczytać wysokość od podłogi piętra do skosu albo sufitu. Strzałki przesuwają punkt o 10 cm, a z klawiszem Shift o 1 cm. Mapa korzysta z przekroju wnętrza i pomija wnęki okien dachowych. Kolory rozdzielają zakresy poniżej 140 cm, 140–219 cm i od 220 cm. Kreskowanie oznacza płaski sufit.
+
 Obrysy rabat z drzewami i krzewami, współrzędne nowych drzew i bilans każdej działki zawiera [plan nasadzeń](trzy-domy-3d/woodland-plan.json). Te same obrysy są osadzone w scenie i na rzucie. Kontrola `npm run check` oblicza ich sumę geometryczną w granicach każdej działki i sprawdza próg 30%. Generator korzysta z metrycznych danych aktualnego modelu i biblioteki Shapely 2.
 
 ```sh

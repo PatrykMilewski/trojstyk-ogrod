@@ -12,12 +12,18 @@ const [source, , house] = JSON.parse(html.slice(start, html.indexOf(';\nconst la
 const { addIconInterior } = await load(await readFile(new URL('../src/model/interior.js', import.meta.url), 'utf8'));
 const { joinIconStorySurfaces } = await load(await readFile(new URL('../src/model/story-joints.js', import.meta.url), 'utf8'));
 const data = JSON.parse(await readFile(new URL('../trzy-domy-3d/interior-data.json', import.meta.url), 'utf8'));
-const paving = [['driveway',.045],['entry',.08],['terrace',.08]]
+const {gradeIconEntry193,createIconEntryDrain193}=await import('../src/model/granite-curbs.js');
+const {createMinozzoSet}=await import('../src/model/minozzo.js');
+const paving = [['driveway',.045],['entry',.004],['terrace',-.02]]
  .map(([id,z])=>({id,ring:source.variants[0][id].coordinates[0],z}));
 const scene=new THREE.Scene();
 for(const {id,ring,z} of paving){
  const deck=new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(ring.map(p=>new THREE.Vector2(...p)))),new THREE.MeshStandardMaterial({side:THREE.DoubleSide}));
  deck.name='surface-'+id;deck.position.z=z;scene.add(deck);
+ if(id==='entry'){
+  gradeIconEntry193(deck,ring);
+  scene.add(createIconEntryDrain193(THREE,ring));
+ }
 }
 for(const spec of house.meshes.filter(m=>/^garden-pier-\d+-wall-\d+$/.test(m.id))){
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(spec.vertices.flat(),3));
@@ -71,10 +77,9 @@ test('window jambs, heads and sills change finish at the glazing plane',()=>{
   return mesh.material[hit.face.materialIndex];
  }
  for(const [name,outside,inside,direction,interiorColor] of [
-  ['facade-wing-end',[14.54,9.52,1.6],[14.24,9.52,1.6],[0,-1,0],'aec4cd'],
+  ['facade-wing-end',[14.54,8.56,1.6],[14.24,8.56,1.6],[0,-1,0],'b7ccaf'],
   ['facade-main-side',[.10,9.31,1.6],[.38,9.31,1.6],[0,-1,0],'e9e3d7'],
-  ['front-gable',[2.1,.10,3.3],[2.1,.38,3.3],[0,0,-1],'e9e3d7'],
-  ['wing-gable',[14.54,10.21,5.46],[14.25,10.21,5.46],[0,0,1],'e9e3d7'],
+  ['wing-gable',[14.54,10.21,5.31],[14.25,10.21,5.31],[0,0,1],'e9e3d7'],
   ['facade-terrace',[8.22,15.9,2.25],[8.15,15.9,2.25],[0,0,1],'e9e3d7']
  ]){
   assert.equal(finish(name,outside,direction),black,name);
@@ -84,12 +89,47 @@ test('window jambs, heads and sills change finish at the glazing plane',()=>{
  assert.notEqual(finish('facade-garage',[1,.6,1.7],[0,-1,0]),black);
 });
 
+test('only oak meets each bedroom window inside and only the black sill is visible outside',()=>{
+ const oak=object('upper-oak-finish'),black=object('facade-garden').material[1];
+ for(const [name,point] of [
+  ['front-gable',d=>[2.1,.25+d,3.3]],['wing-gable',d=>[14.39-d,10.21,3.3]]
+ ]){
+  const wall=object(name),down=(mesh,d)=>hits(mesh,point(d),[0,0,-1],.11);
+  for(const d of [.001,.032,.066,.12,.245]){
+   assert.equal(down(wall,d).length,0,name+' no paint underfoot');
+   close(down(oak,d)[0]?.point.z,3.2,name+' continuous floor');
+   assert.equal(down(oak,-d).length,0,name+' no exposed oak');
+   assert.equal(wall.material[down(wall,-d)[0].face.materialIndex],black);
+  }
+ }
+});
+
+test('fixed windows have a metal sill outside the glass and a continuous floor inside',()=>{
+ const oak=object('ground-floor');
+ for(const [name,point] of [
+  ['facade-front-wing-sill-1',d=>[9,4.46+d,1]],
+  ['facade-front-wing-sill-2',d=>[12,4.46+d,1]],
+  ...[8.75,9.32,10.12,11.31].map(y=>['facade-wing-end-sill-0',d=>[14.39-d,y,1]]),
+  ['facade-terrace-sill-0',d=>[8.25-d,14.4,1]],
+  ['facade-main-side-sill-0',d=>[.25+d,9.75,1]]
+ ]){
+  const sill=object(name),down=(mesh,d)=>hits(mesh,point(d),[0,0,-1],1.01);
+  assert.equal(sill.material,object('facade-garden').material[1]);
+  for(const d of [.001,.12,.249]){
+   close(down(oak,d)[0]?.point.z,0,name+' inside');
+   close(down(sill,-d)[0]?.point.z,0,name+' outside');
+   assert.equal(down(oak,-d).length,0,name+' no exterior oak');
+   assert.equal(down(sill,d).length,0,name+' no interior sill');
+  }
+ }
+});
+
 test('garden recess shares the exterior timber scan while its black glazing trim stays smooth',async()=>{
  const boards=object('garden-gable').material[1],frame=object('facade-garden').material[1];
  assert.equal(boards.userData.surfaceProfile,'facade');
  assert.equal(object('garden-gable-reveal-0').material,boards);
  assert.equal(frame.userData.surfaceProfile,'blackGlazing');
- for(const name of ['living-slider-head','garden-gable-opening-0-frame-1','facade-garden-opening-0-frame-1','garden-upper-triangle-mullion-3.1']){
+ for(const name of ['living-slider-head','garden-gable-opening-0-frame-1','facade-garden-opening-0-frame-1','garden-upper-triangle-mullion-3.17']){
   assert.equal(object(name).material,frame,name);
  }
  assert.equal(object('garden-window-transom').material[1],frame);
@@ -146,6 +186,26 @@ test('Thermal Redwood repeats vertically at the 117 mm board scale on the Icon e
  }
 });
 
+test('garden piers continue to the rakes without a timber step beside O9',()=>{
+ const timber=[object('garden-gable'),object('garden-gable-reveal-0')];
+ const surround=object('garden-gable-exterior-return'),inside=object('living-gable-plaster-return');
+ for(const side of [-1,1]){
+  const pier=4.25+side*3.51,x=pier-side*.13;
+  for(const y of [16.95,17.33,17.81,18.05]){
+   for(const z of [2.83,3.19,3.21,3.85]){
+    const sideHits=timber.flatMap(m=>hits(m,[x,y,z],[side,0,0],.2));
+    close(sideHits[0]?.distance,.13,'straight timber reveal');
+   }
+   for(const part of timber)assert(!hits(part,[x,y,3.1],[0,0,1],.3).length,'no shelf at 3.20 m');
+  }
+  for(const [u,z] of [[x,3.22],[x,3.79],[4.25+side*2,5.3]]){
+   close(hits(surround,[u,18.5,z],[0,-1,0],2)[0]?.distance,18.5-16.86,'dark surround flush with glass');
+   assert(!hits(inside,[u,18.5,z],[0,-1,0],2).length,'no plaster visible from the garden');
+   assert(!hits(surround,[u,16,z],[0,1,0]).length,'no dark exterior finish indoors');
+  }
+ }
+});
+
 test('living-room transom is flush with both windows with no shelf or front wall band',()=>{
  const band=object('garden-window-transom'),glass=bounds(object('garden-gable-glass-0'));
  for(const x of [.8,1.1,3,4.25,7.5,7.7])for(const z of [2.4,2.6,2.79,2.9,3.15]){
@@ -192,7 +252,8 @@ test('the exterior wall changes finish at exactly 300 mm and preserves every ful
   const sample=(u,z)=>hits(wall,[face.a[0]+(vertical?0:u)+normal[0]*.15,face.a[1]+(vertical?u:0)+normal[1]*.15,z],normal.map(v=>-v),.151);
   for(let u=.073;u<Math.hypot(face.b[0]-face.a[0],face.b[1]-face.a[1]);u+=.143){
    const low=sample(u,.299),high=sample(u,.301);
-   if(face.openings.some(o=>o.bottom===0&&u>o.start&&u<o.end)){assert.equal(low.length,0);continue;}
+   const inO3=face.id==='facade-wing-end'&&u>face.openings[0].start&&u<face.openings[1].end;
+   if(inO3||face.openings.some(o=>o.bottom===0&&u>o.start&&u<o.end)){assert.equal(low.length,0);continue;}
    assert.equal(wall.material[low[0].face.materialIndex].name,'Black porcelain plinth');
    assert.equal(wall.material[high[0].face.materialIndex].color.getHexString(),face.id==='facade-garden'?'121314':'343b35');
    assert.notEqual(low[0].face.materialIndex,high[0].face.materialIndex);
@@ -231,24 +292,90 @@ test('the 60 cm basalt bed has a 55 mm charcoal curb only along exposed garden e
  assert(!interior.navigation.obstacles.some(o=>o.id.includes('apron')));
 });
 
+test('entry surfaces drain to an open slot and clear the whole door swing',()=>{
+ const entry=scene.getObjectByName('surface-entry'),drain=scene.getObjectByName('icon-entry-slot-drain');
+ const sill=object('icon-entry-sill'),pivot=object('front-entry-door'),leaf=object('entry-main-door-leaf');
+ const down=(mesh,x,y)=>hits(mesh,[x,y,1],[0,0,-1],1)[0]?.point.z;
+ for(const x of [7.03,7.53,7.99]){
+  for(const y of [3.152,3.1575,3.163]){
+   close(down(drain,x,y),.0005,'slot floor');
+   assert.equal(down(entry,x,y),undefined);
+  }
+  for(const y of [3.151,3.164])assert(down(entry,x,y)>.002);
+  close(down(entry,x,4.2099),.004,'landing');
+  close(down(sill,x,4.2101),.004,'outer sill');
+  close(down(sill,x,4.7099),.008,'vestibule tile joint');
+ }
+ assert(!interior.group.getObjectByName('facade-front-wing-opening-0-frame-0'));
+ leaf.geometry.computeBoundingBox();
+ const box=leaf.geometry.boundingBox;
+ let minimum=Infinity;
+ for(let degrees=0;degrees<=90;degrees++){
+  pivot.rotation.z=-degrees*Math.PI/180;
+  interior.group.updateMatrixWorld(true);
+  for(const x of [box.min.x,0,box.max.x])for(const y of [box.min.y,box.max.y]){
+   const point=new THREE.Vector3(x,y,box.min.z).applyMatrix4(leaf.matrixWorld);
+   const ray=new THREE.Raycaster(point.clone().setZ(.1),new THREE.Vector3(0,0,-1),0,.1);
+   const hit=ray.intersectObjects([entry,sill],false)[0];
+   assert(hit,'solid paving below leaf at '+degrees);
+   minimum=Math.min(minimum,point.z-hit.point.z);
+  }
+ }
+ pivot.rotation.z=0;interior.group.updateMatrixWorld(true);
+ close(minimum,.004,'minimum door clearance');
+});
+
+test('the side threshold connects the living floor to a level terrace under every furniture foot',()=>{
+ const deck=scene.getObjectByName('surface-terrace'),sill=object('icon-terrace-sill');
+ const down=(mesh,x,y)=>hits(mesh,[x,y,1],[0,0,-1],1.1)[0]?.point.z;
+ for(const y of [15.33,15.92,16.58]){
+  for(const x of [8.001,8.10,8.194]){
+   close(down(object('ground-floor'),x,y),0,'oak to side slider');
+   assert.equal(down(sill,x,y),undefined,'no metal underfoot inside');
+  }
+  for(const x of [8.196,8.25,8.499])close(down(sill,x,y),-.02*(x-8.195)/.305,'side reveal');
+  assert.equal(down(object('ground-floor'),8.25,y),undefined,'no oak over side threshold');
+  close(down(deck,8.501,y),-.02,'outside slider');
+ }
+ const {group,obstacles}=createMinozzoSet(THREE);group.updateMatrixWorld(true);
+ let feet=0;
+ for(const item of group.children)for(const part of item.children.filter(o=>o.geometry?.type==='CylinderGeometry')){
+  const bounds=new THREE.Box3().setFromObject(part,true),center=bounds.getCenter(new THREE.Vector3());
+  close(bounds.min.z,down(deck,center.x,center.y),'foot '+item.name);
+  feet++;
+ }
+ assert.equal(feet,16);
+ for(const obstacle of obstacles)close(obstacle.minZ,-.02,'furniture base');
+});
+
 test('the rear deck stays level between the piers and its threshold discharges into a continuous slot',()=>{
  const deck=scene.children.find(mesh=>mesh.userData.kind==='icon-garden-threshold');
  const drain=scene.getObjectByName('icon-garden-slot-drain'),sill=scene.getObjectByName('icon-garden-sill');
- const at=(mesh,x,y)=>hits(mesh,[x,y,1],[0,0,-1],1);
+ const at=(mesh,x,y)=>hits(mesh,[x,y,1],[0,0,-1],1.1);
  for(const x of [.742,1.01,3.7,7.49,7.758])for(const y of [17.091,17.45,17.99,18.129])
-  close(at(deck,x,y)[0]?.point.z,.080,`level pier-to-pier deck ${x},${y}`);
+  close(at(deck,x,y)[0]?.point.z,-.02,`level pier-to-pier deck ${x},${y}`);
  for(const x of [1.0002,1.8,4.25,7.4998]){
   const line=(mesh,y)=>at(mesh,x,y)[0]?.point.z;
-  close(line(deck,17.089),.080-.066*.001/.182,'outer end of reveal');
-  close(line(deck,16.909),.014+.066*.001/.182,'deck drains to slot');
-  close(line(drain,16.906),.014,'outer lip');
-  close(line(drain,16.896),.003,'open slot floor');
-  close(line(drain,16.887),.014,'inner lip');
-  close(line(sill,16.861),.018-.004*.001/.024,'sill falls outward to drain');
+  close(line(deck,17.089),-.02-.002*.001/.182,'outer end of reveal');
+  close(line(deck,16.909),-.022+.002*.001/.182,'deck drains to slot');
+  close(line(drain,16.906),-.022,'outer lip');
+  close(line(drain,16.896),-.033,'open slot floor');
+  close(line(drain,16.887),-.022,'inner lip');
+  close(line(sill,16.861),-.02-.002*.001/.024,'sill falls outward to drain');
   for(const y of [16.886,16.896,16.904])assert.equal(at(deck,x,y).length,0,'boards leave the drain unobstructed');
  }
- for(const x of [3.22,4.25,5.27])close(at(sill,x,16.814)[0]?.point.z,.018,'sill clears the sliding shoe');
- for(const [x,y] of [[4.25,16.78],[1.4,16.84],[4.25,18.132],[.738,17.6],[7.762,17.6],[.95,16.99]])
+ for(const x of [3.22,4.25,5.27]){
+  for(const y of [16.631,16.78,16.794]){
+   close(at(object('ground-floor'),x,y)[0]?.point.z,0,'oak to rear slider');
+   assert.equal(at(sill,x,y).length,0,'no metal underfoot inside');
+  }
+  for(const y of [16.796,16.814,16.859]){
+   close(at(sill,x,y)[0]?.point.z,-.02*(y-16.795)/.065,'sill clears the sliding shoe');
+   assert.equal(at(object('ground-floor'),x,y).length,0,'oak stops at the sliding shoe');
+  }
+  close(at(scene.getObjectByName('surface-terrace'),x,18.131)[0]?.point.z,-.02,'rear deck joint');
+ }
+ for(const [x,y] of [[4.25,16.629],[1.4,16.84],[4.25,18.132],[.738,17.6],[7.762,17.6],[.95,16.99]])
   for(const mesh of [deck,sill,drain])assert.equal(at(mesh,x,y).length,0,`clear frame, pier, wall and adjoining deck at ${x},${y}`);
 });
 

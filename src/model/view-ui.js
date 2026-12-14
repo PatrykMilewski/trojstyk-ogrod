@@ -41,8 +41,11 @@ function bindViewMenu({ menu, toggle, tools, toolsToggle, solar, requestDraw, ca
     if (open) solar.activate(); positionPanels(); requestDraw();
   });
   menu.addEventListener('click', event => {
-    if (!event.target.closest('button')) return;
-    closeMenu(); canvas.focus({ preventScroll: true });
+    const button = event.target.closest('button');
+    if (!button) return;
+    const panel = document.getElementById(button.getAttribute('aria-controls'));
+    closeMenu();
+    if (!panel?.contains(document.activeElement)) canvas.focus({ preventScroll: true });
   });
   document.addEventListener('pointerdown', event => {
     if (!menu.hidden && !menu.contains(event.target) && !toggle.contains(event.target)) closeMenu();

@@ -32,7 +32,7 @@ const rooms=[
 
 test('open linen panels gather beside the jambs, inside the glass and clear of the furniture',()=>{
  for(const [name,first,last,axis,inward] of rooms){
-  const a=bounds(first),b=bounds(last),min=a.min.getComponent(axis),max=(name==='study'?b.min:b.max).getComponent(axis);
+  const a=bounds(first),b=bounds(last),min=a.min.getComponent(axis),max=b.max.getComponent(axis);
   const prefix='curtain-'+name,panels=['left','right'].map(side=>bounds(prefix+'-'+side));
   const clear=Math.min(max,panels[1].min.getComponent(axis))-Math.max(min,panels[0].max.getComponent(axis));
   assert(clear/(max-min)>=.78,name+' clear glass span '+clear/(max-min));

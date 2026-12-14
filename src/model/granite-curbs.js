@@ -2,19 +2,46 @@ const curbWidth193 = .10, curbRise193 = .035, curbJoint193 = .006;
 const curbPoint = (a,b,t) => [a[0] + (b[0]-a[0])*t, a[1] + (b[1]-a[1])*t];
 const curbDistance = (a,b) => Math.hypot(b[0]-a[0],b[1]-a[1]);
 
+// Keep the low joint one metre out from the door, aligned with the granite blocks.
+const entryLowJoint193=.75;
 function iconEntryGrade193(ring) {
   const door=ring[0], apron=ring.at(-2);
   const dx=door[0]-apron[0], dy=door[1]-apron[1], squared=dx*dx+dy*dy;
-  return (x,y)=>.045+.035*((x-apron[0])*dx+(y-apron[1])*dy)/squared;
+  return (x,y)=>{
+    const t=((x-apron[0])*dx+(y-apron[1])*dy)/squared;
+    return t<entryLowJoint193 ? .045-.043*t/entryLowJoint193 : .002+.002*(t-entryLowJoint193)/(1-entryLowJoint193);
+  };
+}
+
+function iconEntrySections193([right,left,apronLeft,apronRight]) {
+  const halfSlot=.006/curbDistance(apronRight,right);
+  const section=t=>[curbPoint(apronRight,right,t),curbPoint(apronLeft,left,t)];
+  return [section(1),section(entryLowJoint193+halfSlot),section(entryLowJoint193-halfSlot),section(0)];
 }
 
 export function gradeIconEntry193(mesh,ring) {
-  const height=iconEntryGrade193(ring), positions=mesh.geometry.attributes.position;
-  for (let i=0;i<positions.count;i++) {
-    positions.setZ(i,height(positions.getX(i),positions.getY(i))-mesh.position.z);
-  }
-  positions.needsUpdate=true;
-  mesh.geometry.computeVertexNormals();
+  const height=iconEntryGrade193(ring), geometry=mesh.geometry;
+  const points=iconEntrySections193(ring).flat();
+  const Attribute=geometry.attributes.position.constructor;
+  geometry.setAttribute('position',new Attribute(points.flatMap(([x,y])=>[x,y,height(x,y)-mesh.position.z]),3));
+  geometry.setAttribute('uv',new Attribute(points.flat(),2));
+  geometry.setIndex([0,2,1,1,2,3,4,6,5,5,6,7]);
+  geometry.deleteAttribute('normal');
+  geometry.computeVertexNormals();
+}
+
+export function createIconEntryDrain193(THREE,ring) {
+  const [,near,far]=iconEntrySections193(ring), height=iconEntryGrade193(ring);
+  const top=points=>points.map(p=>[...p,height(...p)]), bed=points=>points.map(p=>[...p,.0005]);
+  const vertices=[...top(near),...bed(near),...bed(far),...top(far)];
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices.flat(),3));
+  geometry.setIndex([0,2,1,1,2,3,2,4,3,3,4,5,4,6,5,5,6,7]);
+  geometry.computeVertexNormals();
+  const drain=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:'#242728',side:THREE.DoubleSide}));
+  drain.name='icon-entry-slot-drain';
+  drain.receiveShadow=true;
+  return drain;
 }
 
 function graniteExposedEdges(ring, boundaries, elevation) {

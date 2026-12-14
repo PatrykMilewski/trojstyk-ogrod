@@ -54,7 +54,7 @@ function pergolaWallFlashings193(THREE, group, aluminium) {
   ]));
 }
 
-function pergolaDrain193(THREE, group, box, aluminium) {
+function pergolaDrain193(THREE, group, box, aluminium, deckZ) {
   const inner = 14.53, outer = 14.75, start = 12.82, end = 16.98;
   const x = 14.605, y = 16.645, radius = .035, bottom = 3.052;
   const floorZ = (across, along) => bottom + Math.abs(across - x) * .01 + Math.abs(along - y) * .005;
@@ -94,7 +94,7 @@ function pergolaDrain193(THREE, group, box, aluminium) {
   pipe.name = 'pergola-post-downpipe'; pipe.position.set(x, y, (bottom - .20) / 2);
   pipe.rotation.x = Math.PI / 2; pipe.castShadow = true; group.add(pipe);
   const collar = new THREE.Mesh(new THREE.RingGeometry(radius, .054, 20), aluminium);
-  collar.name = 'pergola-deck-pipe-collar'; collar.position.set(x, y, .082); group.add(collar);
+  collar.name = 'pergola-deck-pipe-collar'; collar.position.set(x, y, deckZ + .002); group.add(collar);
   for (const z of [.49, 2.47]) {
     const band = new THREE.Mesh(new THREE.TorusGeometry(radius + .0025, .002, 8, 32), aluminium);
     band.name = 'pergola-pipe-band'; band.position.set(x, y, z); group.add(band);
@@ -151,12 +151,12 @@ function positionPergolaCloth193(cloth, bars, extension) {
   geometry.computeVertexNormals(); geometry.computeBoundingBox(); geometry.computeBoundingSphere();
 }
 
-export function createPergolaFabric193(THREE, parent, makePicker) {
+export function createPergolaFabric193(THREE, parent, makePicker, deckZ = -.02) {
   const group = new THREE.Group();
   group.name = 'pergola-fabric-193'; parent.add(group);
   const {box, aluminium} = pergolaFrameParts193(THREE, group);
   pergolaWallFlashings193(THREE, group, aluminium);
-  pergolaDrain193(THREE, group, box, aluminium);
+  pergolaDrain193(THREE, group, box, aluminium, deckZ);
   const assembly = new THREE.Group();
   assembly.name = 'pergola-removable-canopy'; group.add(assembly);
   const cloth = pergolaCloth193(THREE, assembly), {bays, frontY, rearY} = pergolaShade193;

@@ -128,39 +128,30 @@ function serviceHeatingCoil(legs,base,startHigh) {
 }
 
 function serviceHeatingLeads(coil,port,base,tailXs=[]) {
- const [px,py,index,face,alongY,crossingY]=port;
+ const [px,py,index,face,crossingY]=port;
  return [coil[0],coil.at(-1)].map(([x,y,z],side)=>{
-  const feedZ=base+(side?.38:.55),dropX=px+(side?1:-1)*iconHeatingPortSpacing/4;
-  const dropY=py+face*.075,laneY=py+face*(.22+(2*index+side)*.032),tailX=tailXs[side]??x;
-  const fanZ=base-.135,crossZ=base-.172,tailZ=base-.10;
-  if(alongY){
-   const shaftY=py+(side?1:-1)*iconHeatingPortSpacing/4,shaftX=px+face*.075;
-   const fanX=px+face*(.22+(2*index+side)*.032),busY=crossingY+(2*index+side)*.032;
-   return [[px,py,feedZ],[px,py,feedZ-.042],[shaftX,shaftY,feedZ-.072],[shaftX,shaftY,fanZ],[fanX,shaftY,fanZ],
-    [fanX,shaftY,crossZ],[fanX,busY,crossZ],[tailX,busY,crossZ],[tailX,busY,tailZ],
-    [tailX,y,tailZ],...(tailX===x?[]:[[x,y,tailZ]]),[x,y,z]];
-  }
-  return [[px,py,feedZ],[px,py,feedZ-.042],[dropX,dropY,feedZ-.072],[dropX,dropY,fanZ],[dropX,laneY,fanZ],
-   [dropX,laneY,crossZ],[tailX,laneY,crossZ],[tailX,laneY,tailZ],[tailX,y,tailZ],...(tailX===x?[]:[[x,y,tailZ]]),[x,y,z]];
+  const feedZ=base+(side?.38:.55),tailX=tailXs[side]??x;
+  const fanZ=base-(side?.14:.12),crossZ=base-.172,tailZ=base-.10;
+  const shaftY=py+(side?1:-1)*iconHeatingPortSpacing/4,shaftX=px+face*(side?.083:.063);
+  const fanX=px+face*(.22+(2*index+side)*.032),busY=crossingY+(2*index+side)*.032;
+  return [[px,py,feedZ],[px,py,feedZ-.042],[shaftX,shaftY,feedZ-.072],[shaftX,shaftY,fanZ],[fanX,shaftY,fanZ],
+   [fanX,shaftY,crossZ],[fanX,busY,crossZ],[tailX,busY,crossZ],[tailX,busY,tailZ],
+   [tailX,y,tailZ],...(tailX===x?[]:[[x,y,tailZ]]),[x,y,z]];
  });
 }
 
-// Pairs of rails in accessible wall cabinets. Each room belongs to its nearest service zone.
+// S01 and S02 label heating fields. The adapted coils also cover the garage and fixed furniture.
 const iconHeatingManifolds={
- ground:[
-  {x:5.35,y:8.258,face:-1,location:'Kotłownia · pod rozdzielnicą',lining:[-0.122, 0.61, 0.85],finish:'#e9e3d7',rooms:['0.1','0.2','0.3','0.4']},
-  {face:1,alongY:true,wardrobe:true,location:'Gabinet · w dwudrzwiowej szafie pod schodami',rooms:['0.5','0.6','0.7','0.8','0.9']}
- ],
- upper:[
-  {x:6.374,y:5.72,face:1,alongY:true,crossingY:6.05,location:'Pralnia · przy wejściu od holu',lining:[-0.16, 0.435, 0.82],finish:'#e9e3d7',rooms:['1.1','1.2','1.3','1.4']},
-  {x:12.79,y:4.64,face:1,location:'Garderoba · pod skosem między szafami',lining:[-0.49, 0.75, 0.79],finish:'#e9e3d7',rooms:['1.5','1.6','1.7','1.8']}
- ]
+ ground:{x:6.374,y:6.854,crossingY:6.26,location:'R0.1 · pomieszczenie techniczne przy wiatrołapie',sheet:'S01',
+  fields:[[488,8.13],[480,12.63],[267,3.22],[182,9.10],[494,12.17],[592,8.64],...Array(4).fill([656,9.58])]},
+ upper:{x:8.695,y:6.29,crossingY:6.18,location:'R0.2 · pralnia przy łazience prywatnej',sheet:'S02',
+  fields:[[298,11.62],[298,11.62],[174,6.19],[545,7.90],[501,7.26],[193,9.39],[193,9.39],[211,2.56],[277,14.98],[231,8.98],[231,8.98]]}
 };
-const iconHeatingPortSpacing=.051;
+const iconHeatingPortSpacing=.043;
 
 function serviceHeatingPort(manifold,index) {
  const offset=(index+.5)*iconHeatingPortSpacing;
- return [manifold.x+(manifold.alongY?0:offset),manifold.y+(manifold.alongY?offset:0),index,manifold.face,manifold.alongY,manifold.crossingY];
+ return [manifold.x+(manifold.alongY?0:offset),manifold.y+(manifold.alongY?offset:0),index,manifold.face,manifold.crossingY];
 }
 
 // Keep the long room tails in separate lanes and inside the same strip of slab as their loop.
@@ -185,7 +176,7 @@ function serviceHeatingCircuits(data,level,manifolds) {
  for(const room of data.rooms.filter(r=>r.id[0]===(level==='ground'?'0':'1'))){
   const bank=manifolds.findIndex(m=>m.rooms.includes(room.id)),manifold=manifolds[bank];
   const firstPort=circuits.filter(c=>c.bank===bank).length;
-  const pitch=room.id==='0.1'?.25:['0.7','1.2','1.6'].includes(room.id)?.12:.18;
+  const pitch=({'0.1':.25,'0.4':.20,'0.7':.12,'0.8':.21,'1.1':.20,'1.2':.12,'1.6':.12})[room.id]??.18;
   const legs=serviceHeatingLegs(serviceHeatingBands(data,room),pitch);
   const weights=[0];
   for(const leg of legs)weights.push(weights.at(-1)+leg.high-leg.low+pitch);
@@ -289,35 +280,37 @@ function serviceOutlineLines(THREE,group,base,name='service-plan',opacity=.68) {
 function serviceUnderfloor(THREE,levels,data,pipe) {
  for(const level of ['ground','upper']){
   const upper=level==='upper',base=data.levels[level],group=levels[level];
-  const manifolds=iconHeatingManifolds[level].map(config=>{
-   if(!config.wardrobe)return config;
-   const wardrobe=data.furniture.find(item=>item.heatingManifold)??data.furniture.find(item=>item.id==='office-under-stair-4');
-   if(!wardrobe)throw new Error('Brak szafy pod schodami na rozdzielacz gabinetu.');
-   const [,south,front,north]=wardrobe.box;
-   return {...config,x:front-.25,y:(south+north)/2-6*iconHeatingPortSpacing/2,crossingY:south-.55};
-  });
+  const config=iconHeatingManifolds[level];
+  const manifolds=[{...config,alongY:true,face:-1,finish:'#e9e3d7',rooms:data.rooms.map(r=>r.id)}];
+  group.userData.designFields=config.fields.map(([watts,areaM2])=>({watts,areaM2}));
   const circuits=serviceHeatingCircuits(data,level,manifolds);
+  manifolds[0].lining=[-.123,circuits.length*iconHeatingPortSpacing+.079,.78];
   group.userData.cabinets=manifolds;
   servicePlanOutline(THREE,group,data,level);
   serviceHeatingFurniture(THREE,group,data,level);
   for(const [side,color,barZ] of [[0,iconServiceColors.floor,.55],[1,iconServiceColors.return,.38]]){
-   const sourceX=4.98+.13*side,feedY=8.12+.05*side,riserX=6.295+.055*side;
+   const sourceX=5.205,feedY=7.92-.07*side,riserX=6.295+.055*side;
    const mainZ=base-.24-.06*side,header=[sourceX,feedY,mainZ];
-   const source=[sourceX,8.25,.80],riser=[riserX,7.84,mainZ];
+   const source=[sourceX,8.035,side?.25:1.32],riser=[riserX,7.84,mainZ];
    if(upper){
     const underRiser=[riserX,7.84,data.levels.ground-.24-.06*side];
     const split=[riserX,7.84,data.levels.groundCeiling];
     pipe(levels.ground,'upper-heating-riser-'+barZ,[underRiser,split],color,.022);
     pipe(group,'upper-heating-riser-head-'+barZ,[split,riser],color,.022);
    }else{
-    pipe(group,'heating-primary-'+barZ,[source,[sourceX,feedY,.73],header],color,.025);
+    const module=[5.10-(side?.48:.37),8.19,.80];
+    pipe(group,'heating-buffer-'+barZ,[module,[module[0],8.19,source[2]],[sourceX,8.19,source[2]],source],color,.025);
+    pipe(group,'heating-primary-'+barZ,[source,[sourceX,feedY,source[2]],header],color,.025);
     pipe(group,'upper-heating-feed-'+barZ,[header,[riserX,feedY,mainZ],riser],color,.022);
    }
-   for(const [bank,{x,y,alongY,wardrobe}] of manifolds.entries()){
+   for(const [bank,{x,y,alongY}] of manifolds.entries()){
     const n=circuits.filter(c=>c.bank===bank).length,rail='manifold-'+bank+'-'+barZ;
     const z=base+barZ,start=upper?riser:header;
-    const valveOffset=wardrobe ? .113-.055*side : .062+.024*side;
+    const valveOffset=.062+.024*side;
     const feedX=x-(alongY?0:valveOffset),feedY=y-(alongY?valveOffset:0);
+    const [rx,ry]=upper?[side?4.17:3.71,5.55]:[.58,side?1.95:.93];
+    const branchZ=base-.18-.034*side;
+    pipe(group,'radiator-'+level+'-'+barZ,[start,[start[0],start[1],branchZ],[rx,start[1],branchZ],[rx,ry,branchZ],[rx,ry,base]],color,.016);
     pipe(group,rail+'-feed',[start,[start[0],feedY,mainZ],[feedX,feedY,mainZ],[feedX,feedY,z],[x,y,z]],color,.022,{bank,rail:side?'primary-return':'primary-supply'});
     pipe(group,rail,[[x,y,z],[x+(alongY?0:n*iconHeatingPortSpacing),y+(alongY?n*iconHeatingPortSpacing:0),z]],color,.033,{ports:n,bank});
    }
@@ -342,10 +335,10 @@ function servicePump(group,data,pipe) {
 
 const iconWetGroups=[
  {id:'kitchen',level:'ground',stack:[4.12,8.49],returnAt:'kitchen-sink',items:['kitchen-sink']},
- {id:'bath',level:'ground',stack:[8.58,6.45],returnAt:'ground-bath',items:['ground-bath','ground-wc','ground-shower']},
- {id:'family',level:'upper',stack:[3.72,6.74],returnAt:'bath-tub',items:['upper-bath','upper-wc','bath-tub','upper-shower']},
- {id:'laundry',level:'upper',stack:[6.39,7.80],returnAt:'laundry-sink',items:['laundry-sink','laundry-stack']},
- {id:'suite',level:'upper',stack:[8.58,6.45],returnAt:'private-sink-two',items:['private-shower','private-wc','private-sink-one','private-sink-two']},
+ {id:'bath',level:'ground',stack:[8.84,7.89],returnAt:'ground-bath',items:['ground-bath','ground-wc','ground-shower']},
+ {id:'family',level:'upper',stack:[.424,3.67],collectorTurn:[6.18,5.22],returnAt:'bath-tub',items:['upper-bath','upper-wc','bath-tub','upper-shower']},
+ {id:'laundry',level:'upper',stack:[8.84,7.89],returnAt:'laundry-sink',items:['laundry-sink','laundry-stack']},
+ {id:'suite',level:'upper',stack:[11.08,4.84],returnAt:'private-sink-two',items:['private-shower','private-wc','private-sink-one','private-sink-two']},
 ];
 
 function serviceFixture(item,base) {
@@ -403,10 +396,14 @@ function serviceDhwReturnBranch(group,cluster,tee,base,pipe) {
 }
 
 function serviceWater(levels,data,pipe) {
- const meter=[3.939,7.33,.805],soft=[3.939,7.112,.893],hub=[4.55,8.16];
+ const meter=[.569,5.51,.805],soft=[3.819,7.126,.805],hub=[4.55,8.16];
  const ports=serviceCylinderPorts(levels.ground,data,pipe),tank=ports.hot;
  const colors=iconServiceColors;
- pipe(levels.ground,'meter-to-softener',[meter,[meter[0],soft[1],meter[2]],soft],colors.cold,.021);
+ pipe(levels.ground,'water-service-entry',[[0,5.879,-.87],[.569,5.879,-.87],[.569,5.879,.805],meter],colors.cold,.016);
+ pipe(levels.ground,'meter-to-softener',[meter,[.569,5.51,-.14],[.569,6.63,-.14],[3.819,6.63,-.14],[3.819,7.126,-.14],soft],colors.cold,.021);
+ for(const [id,x,y] of [['garage',0,6.50],['wing',14.64,7.59]]){
+  pipe(levels.ground,'zpw-'+id,[meter,[.569,5.51,-.19],[.569,y,-.19],[x+(x?-.18:.18),y,-.19],[x+(x?-.18:.18),y,.63],[x,y,.63]],colors.cold,.016);
+ }
  pipe(levels.ground,'softener-to-distributor',[soft,[soft[0],soft[1],.34],[soft[0],hub[1],.34],[...hub,.34]],colors.cold,.021);
  pipe(levels.ground,'cold-feed-to-cylinder',[[...hub,.34],[hub[0],ports.cold[1],.34],[hub[0],ports.cold[1],ports.cold[2]],ports.cold],colors.cold,.021);
  pipe(levels.ground,'cylinder-to-hot-distributor',[tank,[hub[0],tank[1],tank[2]],[hub[0],hub[1]-.055,tank[2]],[hub[0],hub[1]-.055,.42]],colors.hot,.021);
@@ -445,28 +442,43 @@ const iconSewerExit=[8.74235626,4.20878006,-.6698043083901801];
 
 const soilVentHeaderZ193=5.99;
 
-function soilVentRoofPosition193(levels) {
- const x=4.70,y=7.77,pitch=(levels.ridge-levels.eave)/4.25;
- return {x,y,pitch,z:levels.ridge-(x-4.25)*pitch,poeY:y+.155};
+function soilVentRoofPositions193(levels) {
+ const pitch=(levels.ridge-levels.eave)/4.25;
+ const positions=[
+  {id:'family',x:4.10,y:3.77,suffix:'',wing:false},
+  {id:'laundry',x:8.75,y:8.35,suffix:'-k2',wing:true},
+  {id:'suite',x:11.20,y:8.35,suffix:'-k3',wing:true}
+ ];
+ return positions.map(vent=>{
+  const offset=vent.wing?vent.y-8.46:vent.x-4.25;
+  return {...vent,pitch:Math.sign(offset)*pitch,z:levels.ridge-Math.abs(offset)*pitch,poeY:vent.wing?null:vent.y+.155};
+ });
 }
 
-export function soilVentRoofCut193(metadata,project=iconPlanPoint) {
- const {x,y,poeY}=soilVentRoofPosition193(metadata.dimensions),r=.065;
- const ring=[[x-r,y-r],[x-r,poeY+.030],[x+r,poeY+.030],[x+r,y-r]].map(([u,v])=>project(metadata,u,v,0).slice(0,2));
- return {parcel:'193',ring,minZ:soilVentHeaderZ193};
+export function soilVentRoofCuts193(metadata,project=iconPlanPoint) {
+ return soilVentRoofPositions193(metadata.dimensions).map(({x,y,poeY})=>{
+  const r=.065,end=poeY?poeY+.030:y+r;
+  const ring=[[x-r,y-r],[x-r,end],[x+r,end],[x+r,y-r]].map(([u,v])=>project(metadata,u,v,0).slice(0,2));
+  return {parcel:'193',ring,minZ:soilVentHeaderZ193};
+ });
 }
 
 export function createSoilVentSurface(THREE,house,interior) {
  const group=new THREE.Group();group.name='soil-vent-exterior-193';
  group.matrixAutoUpdate=false;group.matrix.copy(interior.group.matrix);
- const {x,y,z,pitch,poeY}=soilVentRoofPosition193(house.metadata.dimensions);
+ for(const vent of soilVentRoofPositions193(house.metadata.dimensions))serviceSoilBoot(THREE,group,vent);
+ return group;
+}
+
+function serviceSoilBoot(THREE,group,{x,y,z,pitch,poeY,wing,suffix}) {
  const material=new THREE.MeshStandardMaterial({color:0x384143,metalness:.34,roughness:.55,side:THREE.DoubleSide});
  // Local rings follow the roofing below the boot and turn horizontal at the open DN110 outlet.
  function rings(name,sections,axisY=y){
   const vertices=[],indices=[],segments=40;
   for(const [radius,h,slope] of sections)for(let i=0;i<segments;i++){
    const angle=2*Math.PI*i/segments,dx=radius*Math.cos(angle);
-   vertices.push(dx,radius*Math.sin(angle),h-dx*slope);
+   const dy=radius*Math.sin(angle);
+   vertices.push(dx,dy,h-(wing?dy:dx)*slope);
   }
   for(let j=1;j<sections.length;j++)for(let i=0;i<segments;i++){
    const a=(j-1)*segments+i,b=(j-1)*segments+(i+1)%segments;
@@ -475,65 +487,70 @@ export function createSoilVentSurface(THREE,house,interior) {
   const geometry=new THREE.BufferGeometry();
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
   geometry.setIndex(indices);geometry.computeVertexNormals();
-  const mesh=new THREE.Mesh(geometry,material);mesh.name=name;mesh.position.set(x,axisY,z);
+  const mesh=new THREE.Mesh(geometry,material);mesh.name=name+suffix;mesh.position.set(x,axisY,z);
   mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);
  }
- const outline=[[-.185,-.17],[.185,-.17],[.185,poeY-y+.13],[-.185,poeY-y+.13]];
+ const end=poeY?poeY-y+.13:.105;
+ const outline=[[-.145,-.17],[.145,-.17],[.145,end],[-.145,end]];
  const apron=new THREE.Shape(outline.map(([u,v])=>new THREE.Vector2(u,v)));
- for(const [v,r] of [[0,.060],[poeY-y,.020]]){
+ for(const [v,r] of (poeY?[[0,.060],[poeY-y,.020]]:[[0,.060]])){
   const hole=new THREE.Path();hole.absarc(0,v,r,0,Math.PI*2,true);apron.holes.push(hole);
  }
  const flashing=new THREE.ExtrudeGeometry(apron,{depth:.006,bevelEnabled:false,curveSegments:24});
  const pos=flashing.getAttribute('position');
- for(let i=0;i<pos.count;i++)pos.setZ(i,pos.getZ(i)-pitch*pos.getX(i));
+ for(let i=0;i<pos.count;i++)pos.setZ(i,pos.getZ(i)-pitch*(wing?pos.getY(i):pos.getX(i)));
  flashing.computeVertexNormals();
- const base=new THREE.Mesh(flashing,material);base.name='soil-vent-weathering-boot';
+ const base=new THREE.Mesh(flashing,material);base.name='soil-vent-weathering-boot'+suffix;
  base.position.set(x,y,z+.004);base.receiveShadow=true;group.add(base);
  rings('soil-vent-collar',[[.100,.009,pitch],[.078,.027,pitch],[.062,.13,0]]);
  rings('soil-vent-open-pipe',[[.062,.115,0],[.062,.566,0],[.067,.572,0],[.067,.62,0],
   [.055,.62,0],[.055,-.18,0]]);
+ if(!poeY)return;
  rings('ethernet-roof-sealed-gland',[[.020,-.18,0],[.024,-.18,0],[.024,.009,pitch],
   [.040,.009,pitch],[.026,.040,0],[.026,.093,0],[.020,.105,0]],poeY);
  const enclosure=new THREE.Mesh(new THREE.BoxGeometry(.104,.120,.082),material);
  enclosure.name='ethernet-roof-sealed-box';enclosure.position.set(x,poeY,z+.14);
  enclosure.castShadow=true;enclosure.receiveShadow=true;group.add(enclosure);
- return group;
 }
 
 function serviceSewerVent(group,data,pipe) {
- const floor=data.levels.upper,headerZ=soilVentHeaderZ193,color=iconServiceColors.sewer;
- const {x:roofX,y:roofY,z:roofZ}=soilVentRoofPosition193(data.levels);
- const chases={family:[3.72,5.71],laundry:[6.30,7.96],suite:[8.84,6.45]};
- const header=x=>[x,roofY,headerZ-.015*Math.abs(roofX-x)];
- for(const {id,stack:[sx,sy]} of iconWetGroups.filter(c=>c.level==='upper')){
-  const [x,y]=chases[id],tap=header(x),atChase=tap[2]-.015*Math.abs(roofY-y);
-  pipe(group,id+'-soil-vent',[[sx,sy,floor-.26],[x,y,floor-.18],[x,y,atChase],tap],color,.05);
+ const vents=soilVentRoofPositions193(data.levels),color=iconServiceColors.sewer;
+ for(const {id,x,y,z,suffix} of vents){
+  const [sx,sy]=iconWetGroups.find(cluster=>cluster.id===id).stack;
+  const top=[x,y,z+.62],floor=data.levels.upper;
+  const knee=[sx,sy,floor+.45],header=[x,y,soilVentHeaderZ193];
+  const run=id==='laundry'?[[sx,sy,soilVentHeaderZ193]]:id==='suite'?[[11.62,sy,knee[2]],[11.62,7.89,soilVentHeaderZ193]]:[[x,sy,soilVentHeaderZ193]];
+  pipe(group,id+'-soil-vent',[[sx,sy,floor-.26],knee,...run,header],color,.055);
+  pipe(group,'soil-vent-to-roof'+suffix,[header,top],color,.055);
+  pipe(group,'soil-vent-roof-flashing'+suffix,[[x,y,z-.07],[x,y,z+.10]],'#805d44',.083);
+  pipe(group,'soil-vent-open-outlet'+suffix,[[x,y,z+.57],top],color,.068);
  }
- const stations=[roofX,...Object.values(chases).map(p=>p[0])].sort((a,b)=>a-b);
- for(let i=1;i<stations.length;i++)pipe(group,'soil-vent-header-'+i,[header(stations[i-1]),header(stations[i])],color,.055);
- pipe(group,'soil-vent-to-roof',[header(roofX),[roofX,roofY,roofZ+.62]],color,.055);
- pipe(group,'soil-vent-roof-flashing',[[roofX,roofY,roofZ-.07],[roofX,roofY,roofZ+.10]],'#805d44',.083);
- pipe(group,'soil-vent-open-outlet',[[roofX,roofY,roofZ+.57],[roofX,roofY,roofZ+.62]],color,.068);
 }
 
 function serviceSewer(levels,data,pipe) {
  serviceSewerVent(levels.upper,data,pipe);
- const slope=.022,[ex,ey,ez]=iconSewerExit,levelAtY=y=>ez+(y-ey)*slope;
- const taps=[...new Set(iconWetGroups.map(c=>c.stack[1]))].sort((a,b)=>b-a);
- pipe(levels.ground,'collector-to-exterior',[...taps.map(y=>[ex,y,levelAtY(y)]),iconSewerExit],iconServiceColors.sewer,.055);
+ const slope=.02,[ex,ey,ez]=iconSewerExit,levelAtY=y=>ez+(y-ey)*.015;
+ const tapY=cluster=>(cluster.collectorTurn??cluster.stack)[1];
+ const taps=[...new Set([ey,...iconWetGroups.map(tapY)])].sort((a,b)=>b-a);
+ pipe(levels.ground,'collector-to-exterior',taps.map(y=>[ex,y,levelAtY(y)]),iconServiceColors.sewer,.080,{diameterMm:160,slope:.015});
  const done=new Set();
  for(const cluster of iconWetGroups){
-  const {level,stack:[sx,sy]}=cluster,base=data.levels[level],joinZ=levelAtY(sy)+Math.abs(ex-sx)*slope;
+  const {level,stack:[sx,sy],collectorTurn}=cluster,base=data.levels[level];
+  const y=tapY(cluster),z=levelAtY(y),joinZ=z+(Math.abs(ex-sx)+Math.abs(y-sy))*slope;
   if(!done.has(sx+','+sy)){
-   pipe(levels.ground,cluster.id+'-collector',[[sx,sy,joinZ],[ex,sy,levelAtY(sy)]],iconServiceColors.sewer,.055);
+   const points=[[sx,sy,joinZ]];
+   if(collectorTurn){
+    const [x]=collectorTurn;
+    points.push([x,sy,joinZ-(x-sx)*slope],[x,y,z+(ex-x)*slope]);
+   }
+   points.push([ex,y,z]);
+   pipe(levels.ground,cluster.id+'-collector',points,iconServiceColors.sewer,cluster.id==='family'?.08:.055,{slope});
    done.add(sx+','+sy);
   }
   const stackZ=level==='upper'?base-.26:joinZ;
-  if(cluster.id==='kitchen'){
-   const [vx,vy]=iconWetGroups.find(c=>c.id==='family').stack;
-   pipe(levels.ground,'kitchen-soil-vent',[[sx,sy,stackZ],[sx,sy,2.63],[vx,sy,2.65],
-    [vx,vy,2.70],[vx,vy,data.levels.groundCeiling]],iconServiceColors.sewer,.045);
-  }
+  if(cluster.id==='kitchen')pipe(levels.ground,'kitchen-air-admittance-valve',[[sx,sy,stackZ],[sx,sy,.68]],iconServiceColors.sewer,.034);
+  if(cluster.id==='family')pipe(levels.ground,'garage-floor-drain',[[3.56,sy,.012],[3.56,sy,joinZ-(3.56-sx)*slope]],iconServiceColors.sewer,.055);
+  if(cluster.id==='laundry')serviceDrainBranch(levels.upper,pipe,'laundry-floor-drain',[7.77,6.91,base+.012],[sx,sy,stackZ],slope,.032,'floor-drain');
   if(level==='upper'){
    pipe(levels.ground,cluster.id+'-stack-lower',[[sx,sy,2.8],[sx,sy,joinZ]],iconServiceColors.sewer,.055);
    pipe(levels.upper,cluster.id+'-stack-upper',[[sx,sy,stackZ],[sx,sy,2.8]],iconServiceColors.sewer,.055);
@@ -637,7 +654,7 @@ function servicePower(group,data,pipe,THREE,interior) {
    cable.name='fitted-battery-dc-'+terminal;leads.add(cable);
   }
  }
- const boardWall=data.walls.find(w=>w.id==='kitchen-back').a[1];
+ const boardWall=data.walls.find(w=>w.id==='garage-back').a[1];
  const eastWall=data.walls.find(w=>w.id==='garage-hall').a[0];
  const inv=port(inverter,'ac'),feed=port(board,'inverter'),z=data.levels.groundCeiling-.25;
  pipe(group,'inverter-ac-to-board',[inv,[inv[0],inv[1],inv[2]-.055],[eastWall,inv[1],inv[2]-.055],
@@ -648,16 +665,16 @@ function servicePower(group,data,pipe,THREE,interior) {
  pipe(group,'distribution-board-to-wallbox',[ev,[ev[0],ev[1],ev[2]-.095],[ev[0],evWallY,ev[2]-.095],
   [ev[0],evWallY,head],[evWallX,evWallY,head],[evWallX,garageWall,head],[sideWall,garageWall,head],
   [sideWall,end[1],head],[sideWall,end[1],end[2]-.070],[end[0],end[1],end[2]-.070],end],ac,.022,{circuit:'garage-ev',phases:charger.phases});
- const kitchen=port(board,'dishwasher'),lane=boardWall-.048;
+ const kitchen=port(board,'dishwasher'),lane=data.walls.find(w=>w.id==='kitchen-back').a[1]-.048;
  pipe(group,'distribution-board-to-dishwasher-socket',[kitchen,[kitchen[0],kitchen[1],kitchen[2]-.13],
-  [kitchen[0],lane,kitchen[2]-.13],[kitchen[0],lane,.55],[plug[0],lane,.55],plug],ac,.016,{circuit:'dishwasher-ac'});
+  [kitchen[0],boardWall,kitchen[2]-.13],[kitchen[0],boardWall,-.17],[kitchen[0],lane,-.17],[kitchen[0],lane,.55],[plug[0],lane,.55],plug],ac,.016,{circuit:'dishwasher-ac'});
 }
 
 function serviceExteriorPower(THREE,group,data,pipe,interior,site) {
  const equipment=interior?.sitePower;
  if(!equipment)return;
  const board=data.furniture.find(f=>f.id==='utility-distribution-board');
- const color='#ffce68',wall=data.walls.find(w=>w.id==='kitchen-back').a[1];
+ const color='#ffce68',wall=data.walls.find(w=>w.id==='garage-back').a[1];
  const draw=(id,route,source,device)=>pipe(group,id,route,color,.022,{circuit:source,device});
  function boardFeed(id,source,device,via,end,depth=-.54){
   const pin=serviceElectricalPort(board,source),back=[pin[0],wall,pin[2]-.08];
@@ -795,7 +812,7 @@ function serviceIntercom(groups,interior,data,pipe) {
 
 function serviceEthernet(THREE,levels,data,pipe) {
  const rack=data.furniture.find(f=>f.id==='utility-network-rack'),[west,,,front]=rack.box;
- const roof=soilVentRoofPosition193(data.levels);
+ const roof=soilVentRoofPositions193(data.levels).find(vent=>vent.poeY!=null);
  const runs=[...iconLanOutlets,{id:'dach-poe',port:7,face:[roof.x,roof.poeY,roof.z+.14]}];
  for(const level of ['ground','upper'])servicePlanOutline(THREE,levels[level],data,level);
  const rackY=front-.048;
@@ -854,6 +871,93 @@ export function createIndoorServices(THREE,interior,data,site={}) {
  serviceDishwasher(groups,data,pipe,THREE,interior);
  serviceRobotCabinet(groups,data,pipe,THREE,interior);
  servicePower(groups.power.ground,data,pipe,THREE,interior);
+ serviceElectricalPlan193(THREE,groups.power,data,pipe,interior);
  serviceExteriorPower(THREE,groups.power.ground,data,pipe,interior,site);
  return root;
+}
+
+function serviceElectricalPlan193(THREE,levels,data,pipe,interior){
+ const model=interior?.group;
+ if(!model||!data.electrical)return;
+ const {ground,upper}=levels,light='#fff479',socket='#ffce68',control='#74dbff';
+ const face=new THREE.CylinderGeometry(.085,.085,.022,16).rotateX(Math.PI/2);
+ const palette=new Map([light,socket,control].map(color=>[color,new THREE.MeshBasicMaterial({
+  color,transparent:true,opacity:.98,depthTest:false,depthWrite:false,toneMapped:false
+ })]));
+ const mark=(level,name,point,circuit,color,room)=>{
+  const marker=new THREE.Mesh(face,palette.get(color));
+  marker.name='e-'+name;marker.position.set(...point);marker.renderOrder=236;
+  marker.userData={circuit,room};marker.raycast=()=>{};level.add(marker);
+ };
+ const circuits={'0.1':226,'0.2':211,'0.3':210,'0.4':205,'0.5':209,'0.6':208,'0.7':219,'0.8':207,
+  '0.9':206,'1.1':214,'1.2':223,'1.3':213,'1.4':215,'1.5':222,'1.6':220,'1.7':217,'1.8':216};
+ for(const [i,{room,type}] of data.electrical.points.entries()){
+  const mount=model.userData.loftMounts?.[i];
+  if(!mount)continue;
+  const attic=room.startsWith('1.'),switching=type==='switch';
+  const circuit=switching?(attic?102:room==='0.1'?103:101):circuits[room];
+  mark(attic?upper:ground,'loft-'+i,mount,circuit,switching?light:socket,room);
+ }
+ for(const [i,[room,x,y]] of (data.electrical.shadeSwitches??[]).entries()){
+  const attic=room.startsWith('1.');
+  mark(attic?upper:ground,'shade-'+i,[x,y,(attic?data.levels.upper:0)+1.08],218,control,room);
+ }
+ for(const item of model.children){
+  const {circuit,zone,room}=item.userData;
+  if(item.isPointLight&&zone)mark(circuit===102?upper:ground,item.name,item.position.toArray(),circuit,light,zone);
+  if(/^(outdoor|floor)-outlet-[0-9.]+$/.test(item.name))
+   mark(ground,item.name,item.position.toArray(),circuit,socket,room);
+  if(item.name.startsWith('garage-linear-'))mark(ground,item.name,item.position.toArray(),103,light,'0.1');
+  if(/^(?:dining-lantern-\d-washi|(?:lounge|island)-\d-bulb|kitchen-linear-light)$/.test(item.name))
+   mark(ground,item.name,item.position.toArray(),101,light,'0.4');
+ }
+ const motor=model.getObjectByName('garage-door-moto-head');
+ serviceDedicatedLoads193(levels,data,pipe,motor);
+ if(model.userData.lightning)serviceLightning193(levels,model.userData.lightning,pipe);
+}
+
+function serviceDedicatedLoads193({ground,upper},data,pipe,motor){
+ const get=id=>data.furniture.find(item=>item.id===id);
+ const board=get('utility-distribution-board'),[x,y]=board.box;
+ const connection=(id,z)=>{
+  const [a,b,c,d]=get(id).box;
+  return [(a+c)/2,(b+d)/2,z];
+ };
+ const island=get('kitchen-island'),{moduleWidthsM,ovenColumn}=island.cabinetry;
+ const center=connection('kitchen-island',.40);
+ const sum=widths=>widths.reduce((a,b)=>a+b,0);
+ center[0]+=sum(moduleWidthsM.slice(0,ovenColumn))+moduleWidthsM[ovenColumn]/2-sum(moduleWidthsM)/2;
+ const appliance=get('utility-hrv'),[left,back,right]=get('kitchen-tall').box;
+ const coldStorage=fraction=>[left+(right-left)*fraction,back+.02,.30];
+ const loads=[
+  [201,coldStorage(.25)],[212,coldStorage(.75)],[204,center],[301,connection('hob',.86)],
+  [225,connection(appliance.id,appliance.elevation+.18)],
+  [227,motor?.userData.feedPort],
+  [221,connection('laundry-stack',data.levels.upper+.40)]
+ ];
+ for(const [i,[circuit,end]] of loads.entries()){
+  if(!end)continue;
+  const [tx,ty]=end,attic=circuit===221,high=attic||circuit===227||circuit===225;
+  const start=[x+.04+i*.025,y+.03,board.elevation],z=(high?data.levels.groundCeiling+.04:-.12)+i*.009;
+  const behind=[start[0],y-.04,start[2]],entry=[start[0],y-.04,z],lane=[start[0],ty,z];
+  const path=[start,behind,entry],meta={circuit,schematic:true};
+  if(attic)pipe(ground,'e-riser-'+circuit,path,'#ffce68',.013,meta);
+  pipe(attic?upper:ground,'e-feed-'+circuit,[...(attic?[entry]:path),lane,[tx,ty,z],end],'#ffce68',.013,meta);
+ }
+}
+
+function serviceLightning193({ground,upper},{lines,ends,drops},pipe){
+ const color='#f76ccd',meta={sheet:'E-03',schematic:true};
+ for(const [i,line] of lines.entries())pipe(upper,'lps-roof-'+i,line,color,.017,meta);
+ for(const [i,[x,y,z]] of ends.entries())pipe(upper,'lps-rod-'+i,[[x,y,z],[x,y,z+.5]],color,.026,meta);
+ const ring=[[.19,.18],[6.71,.18],[6.71,4.40],[14.46,4.40],[14.46,12.52],[8.31,12.52],
+  [8.31,16.9],[.19,16.9],[.19,.18]].map(([x,y])=>[x,y,-.55]);
+ pipe(ground,'lps-foundation',ring,color,.019,{...meta,sheet:'E-01'});
+ for(const [i,[x,y,z]] of drops.entries()){
+  const [tx,ty,bottom]=ring[[0,1,3,4,6,7][i]],station=[tx,ty,.35],id=i+1;
+  const joint=[tx,ty,3.2];
+  pipe(upper,'lps-upper-'+id,[[x,y,z],[x,y,3.35],[tx,ty,3.35],joint],color,.017,meta);
+  pipe(ground,'lps-down-'+id,[joint,station,[tx,ty,bottom]],color,.017,meta);
+  pipe(ground,'lps-zk-'+id,[station,[tx,ty,.48]],color,.085,{...meta,sheet:'E-01',station:id});
+ }
 }

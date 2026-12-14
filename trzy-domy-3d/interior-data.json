@@ -187,7 +187,7 @@
         8.9,
         16.63
       ],
-      "area": 61.31,
+      "area": 61.04,
       "finish": "oak",
       "outline": [
         [
@@ -676,7 +676,7 @@
       "doorLeaves": [
         {
           "id": "garage-entry",
-          "hinge": "start",
+          "hinge": "end",
           "opensTo": "right",
           "flushFace": "right",
           "leftFinish": "garage",
@@ -1105,7 +1105,7 @@
     "rises": 18,
     "landingDepth": 0.9,
     "floorHeight": 3.2,
-    "sourceRise": 0.1768
+    "sourceRise": 0.1778
   },
   "void": {
     "box": [
@@ -1137,13 +1137,13 @@
       "work/icon3d/interior-research/section1-mirror.jpg"
     ],
     "assumptions": [
-      "Room dimensions are registered to the finished wall faces on sheets 4 and 5 of the Stodoła Icon base product card. Scheduled usable areas are transcribed from the publisher; furniture and owner adaptations are modelled separately.",
-      "Source stair label18×17.68cm sums to3.1824m; visual model uses section+3.20m and uniform18rises.",
+      "Room areas follow the A03 and A04 schedules for Stodoła Icon 26S10. The product card is retained for comparison, furniture and owner adaptations are modelled separately.",
+      "18 uniform rises of 17.78 cm rounded to the +3.20 m floor level. Steel stair adaptation retained.",
       "Published room usable areas on sloped upper floor differ from rectangular floor footprints.",
-      "The finished 45° slopes follow the 0.78 m knee height and the 1.40/2.20 m contours. Sheet 6 shows plasterboard 2.66 m above the upper floor from the rear wall of room 1.1 to the living void. The model applies the +5.86 m cap in rooms 1.2, 1.3, 1.5, 1.6 and 1.7. The supplied mezzanine visualization also shows a ceiling over the narrow approach in hall 1.4. Its modeled extent follows the adjacent wall faces and its level (+5.82 m) meets the lowest corner of the adjoining slope. The gallery beside the balustrade is open to the roof.",
+      "The finished 45° slopes follow the 0.78 m knee height and the 1.40/2.20 m contours. Sheet 6 shows plasterboard 2.66 m above the upper floor from the rear wall of room 1.1 to the living void. The model applies the +5.86 m cap in rooms 1.2, 1.5, 1.6 and 1.7. The supplied mezzanine visualization also shows a ceiling over the narrow approach in hall 1.4. Its modeled extent follows the adjacent wall faces and its level (+5.82 m) meets the lowest corner of the adjoining slope. The gallery beside the balustrade is open to the roof.",
       "The 0.90 m private-bathroom door runs from x=9.94 to 10.84 m. The dimension chain on page 5 gives 1.03 / 0.90 / 0.71 m.",
-      "Eight roof windows open through both the exterior and the dimensioned interior roof lining. Their dimensions and framing are schematic.",
-      "The plant room door and the garage-side pantry door swing into the garage. The concealed kitchen-side pantry door swings into the kitchen. Other door handing and the two opposing pocket doors in the main suite follow the catalogue floor plans. Values describe the original plan before the site mirror. The main entry, vestibule glass door, concealed pantry front and terrace slider open on approach. Individual paint colours, hardware and pocket tracks are visual design assumptions.",
+      "Eight roof windows open through both the exterior and the dimensioned interior roof lining. O13 and O14 are 78 × 160 cm per A09. Their centres are estimated from A05.",
+      "The plant room door and the garage-side pantry door swing into the garage. The garage entrance swings into the vestibule on the jamb farther from the front door. The concealed kitchen-side pantry door swings into the kitchen. Other door handing and the two opposing pocket doors in the main suite follow the catalogue floor plans. Values describe the original plan before the site mirror. The main entry, vestibule glass door, concealed pantry front and terrace slider open on approach. Individual paint colours, hardware and pocket tracks are visual design assumptions.",
       "Furniture inventory records approximate source footprints and front direction; beds face from head to foot. Dimensions are visual traces, typically uncertain by15–30cm, not product or execution dimensions.",
       "Room2 upper partition beside the void is solid; the hall alone has a guardrail. Laundry entry is through the side hall; its rear partition is solid as drawn.",
       "Private bathroom front sanitary fixture symbols overlap a rooflight in the public plan. Shower and WC remain explicit approximations; two wall basins follow the visible source.",
@@ -1363,19 +1363,37 @@
       "elevation": 0.4
     },
     {
-      "id": "utility-hrv",
-      "type": "ventilation-unit",
+      "id": "utility-heating-buffer",
+      "type": "heating-buffer",
       "room": "0.3",
       "box": [
-        5.7,
-        7.985,
-        6.43,
+        5.205,
+        7.74,
+        5.795,
         8.33
       ],
       "facing": "-y",
       "source": "user-plant",
+      "sheet": "S01",
+      "capacityL": 200,
+      "height": 1.51
+    },
+    {
+      "id": "utility-hrv",
+      "type": "ventilation-unit",
+      "room": "0.3",
+      "box": [
+        3.77,
+        6.73,
+        4.5,
+        7.075
+      ],
+      "facing": "+y",
+      "source": "user-plant",
       "height": 1.48,
-      "elevation": 1.32
+      "elevation": 1.32,
+      "sheet": "S03",
+      "nominalAirflowM3h": 365
     },
     {
       "id": "utility-softener",
@@ -1394,17 +1412,18 @@
     {
       "id": "utility-water-meter",
       "type": "meter-assembly",
-      "room": "0.3",
+      "room": "0.1",
       "box": [
-        3.75,
-        7.27,
-        3.95,
-        7.66
+        0.5,
+        5.51,
+        0.7,
+        5.9
       ],
       "facing": "+x",
       "source": "user-plant",
       "height": 0.48,
-      "elevation": 0.61
+      "elevation": 0.61,
+      "sheet": "S01"
     },
     {
       "id": "utility-network-rack",
@@ -1419,7 +1438,7 @@
       "facing": "+y",
       "source": "user-plant",
       "height": 0.405,
-      "elevation": 1.36
+      "elevation": 1.88
     },
     {
       "id": "utility-pv-inverter",
@@ -1490,12 +1509,12 @@
       "type": "distribution-board",
       "room": "0.3",
       "box": [
-        5.245,
-        8.185,
-        5.685,
-        8.33
+        5.92,
+        6.73,
+        6.36,
+        6.875
       ],
-      "facing": "-y",
+      "facing": "+y",
       "source": "user-electrical",
       "height": 0.65,
       "elevation": 1.12,
@@ -1545,7 +1564,8 @@
           0.104,
           0.012
         ]
-      }
+      },
+      "sheet": "E-01"
     },
     {
       "id": "garage-wallbox",
@@ -1668,7 +1688,10 @@
           0.6
         ],
         "ovenColumn": 1,
-        "seating": {"firstColumn": 4, "kneeDepthM": 0.38},
+        "seating": {
+          "firstColumn": 4,
+          "kneeDepthM": 0.38
+        },
         "extractorColumns": [
           2,
           3
@@ -1690,7 +1713,12 @@
       "id": "island-stool-1",
       "type": "stool",
       "room": "0.4",
-      "box": [4.73, 11.18, 5.15, 11.64],
+      "box": [
+        4.73,
+        11.18,
+        5.15,
+        11.64
+      ],
       "facing": "-y",
       "source": "island-seating",
       "seatHeightM": 0.68
@@ -1699,7 +1727,12 @@
       "id": "island-stool-2",
       "type": "stool",
       "room": "0.4",
-      "box": [5.37, 11.18, 5.79, 11.64],
+      "box": [
+        5.37,
+        11.18,
+        5.79,
+        11.64
+      ],
       "facing": "-y",
       "source": "island-seating",
       "seatHeightM": 0.68
@@ -1728,17 +1761,27 @@
       "id": "pug-feeding-station",
       "type": "pet-bowls",
       "room": "0.4",
-      "box": [0.52, 10.72, 0.78, 11.26],
+      "box": [
+        0.52,
+        10.72,
+        0.78,
+        11.26
+      ],
       "facing": "+x",
       "source": "user-pug-bowls",
-      "bowlDiameterM": 0.20,
+      "bowlDiameterM": 0.2,
       "bowlHeightM": 0.048
     },
     {
       "id": "stair-sideboard",
       "type": "sideboard",
       "room": "0.4",
-      "box": [8.0, 9.76, 8.9, 12.208],
+      "box": [
+        8.0,
+        9.76,
+        8.9,
+        12.208
+      ],
       "facing": "-x",
       "height": 0.523,
       "source": "user-stair-sideboard"
@@ -1747,7 +1790,12 @@
       "id": "projector-bookcase",
       "type": "bookcase",
       "room": "0.4",
-      "box": [7.688, 12.25, 7.998, 13.85],
+      "box": [
+        7.688,
+        12.25,
+        7.998,
+        13.85
+      ],
       "height": 2.22,
       "facing": "-x",
       "source": "user-projector-bookcase"
@@ -1825,9 +1873,9 @@
       "type": "table",
       "room": "0.4",
       "box": [
-        2.10,
+        2.1,
         13.97,
-        3.10,
+        3.1,
         14.77
       ],
       "facing": "+y",
@@ -2010,9 +2058,9 @@
       "type": "sink",
       "room": "0.7",
       "box": [
-        9.65,
+        9.6,
         6.45,
-        10.25,
+        10.2,
         6.95
       ],
       "facing": "+y",
@@ -2023,12 +2071,12 @@
       "type": "toilet",
       "room": "0.7",
       "box": [
-        10.54,
-        7.02,
-        11.2,
-        7.42
+        8.63,
+        6.965,
+        9.29,
+        7.365
       ],
-      "facing": "-x",
+      "facing": "+x",
       "source": "ground-plan"
     },
     {
@@ -2036,12 +2084,12 @@
       "type": "shower",
       "room": "0.7",
       "box": [
-        8.63,
+        10.35,
         6.45,
-        9.32,
+        11.2,
         7.88
       ],
-      "facing": "+x",
+      "facing": "-x",
       "source": "ground-plan"
     },
     {
@@ -2260,6 +2308,7 @@
       "id": "upper-shower",
       "type": "shower",
       "room": "1.2",
+      "sprayHeightAboveTrayM": 2.12,
       "box": [
         3.87,
         3.74,
@@ -2314,12 +2363,13 @@
       "room": "1.3",
       "box": [
         0.96,
-        9.58,
+        9.73,
         4.17,
         10.18
       ],
       "facing": "-y",
-      "source": "upper-plan",
+      "source": "user-attic",
+      "slidingDoors": 4,
       "height": 1.2
     },
     {
@@ -2329,7 +2379,7 @@
       "box": [
         4.17,
         8.1,
-        4.77,
+        4.65,
         10.18
       ],
       "facing": "-x",
@@ -2515,6 +2565,8 @@
       "id": "private-shower",
       "type": "shower",
       "room": "1.6",
+      "sprayHeightAboveTrayM": 2.12,
+      "mixerOffsetM": 0.66,
       "box": [
         8.95,
         5.65,
@@ -2605,8 +2657,7 @@
       ],
       "facing": "+x",
       "source": "rugvista-ohara",
-      "height": 0.012,
-      "elevation": 0.015
+      "height": 0.012
     },
     {
       "id": "master-bed",
@@ -2650,7 +2701,7 @@
       "facing": "-y",
       "source": "user-attic",
       "height": 0.39,
-      "elevation": 0.027
+      "elevation": 0.012
     },
     {
       "id": "master-foot-pouf-right",
@@ -2665,7 +2716,7 @@
       "facing": "-y",
       "source": "user-attic",
       "height": 0.39,
-      "elevation": 0.027
+      "elevation": 0.012
     },
     {
       "id": "master-bedside-left",
@@ -2753,7 +2804,7 @@
       "facing": "+x",
       "source": "mirrored-ground-plan",
       "height": 1.28,
-      "heatingManifold": true,
+      "heatingManifold": false,
       "doors": 2
     },
     {
@@ -2874,11 +2925,12 @@
       ],
       "openings": [
         {
-          "start": 0.11,
-          "end": 1.11,
+          "start": 0.06,
+          "end": 1.16,
           "bottom": 0,
           "top": 2.35,
-          "glass": false
+          "glass": false,
+          "clearWidth": 1
         },
         {
           "start": 1.6,
@@ -2892,7 +2944,10 @@
           "end": 6.31,
           "bottom": 0,
           "top": 2.35,
-          "glass": true
+          "glass": true,
+          "dividers": [
+            5.31
+          ]
         }
       ],
       "thickness": 0.5
@@ -2921,7 +2976,8 @@
           "bottom": 0,
           "top": 2.35,
           "glass": true,
-          "casement": true
+          "casement": true,
+          "sashWidth": 0.8
         }
       ],
       "thickness": 0.5
@@ -2984,7 +3040,8 @@
           "bottom": 0,
           "top": 2.35,
           "glass": true,
-          "panels": 3
+          "panels": 3,
+          "panelEdges": [3.17, 5.33]
         }
       ],
       "thickness": 0.46
@@ -3005,7 +3062,10 @@
           "end": 12.21,
           "bottom": 0,
           "top": 2.35,
-          "glass": true
+          "glass": true,
+          "dividers": [
+            10.31
+          ]
         }
       ],
       "thickness": 0.5
@@ -3056,7 +3116,10 @@
     },
     "overheadStorage": {
       "wall": "garage-back",
-      "spanX": [0.75, 6.15],
+      "spanX": [
+        0.75,
+        6.15
+      ],
       "bottom": 2.19,
       "top": 2.69,
       "depth": 0.32,
@@ -3065,20 +3128,38 @@
     "gardenToolRack": {
       "wall": "garage-back",
       "railHeight": 1.39,
-      "spanX": [2.16, 4.58],
+      "spanX": [
+        2.16,
+        4.58
+      ],
       "tools": [
-        {"id": "cordless-trimmer", "x": 2.43},
-        {"id": "bow-rake", "x": 2.97},
-        {"id": "spade", "x": 3.45},
-        {"id": "scoop-shovel", "x": 3.88},
-        {"id": "leaf-rake", "x": 4.34}
+        {
+          "id": "cordless-trimmer",
+          "x": 2.43
+        },
+        {
+          "id": "bow-rake",
+          "x": 2.97
+        },
+        {
+          "id": "spade",
+          "x": 3.45
+        },
+        {
+          "id": "scoop-shovel",
+          "x": 3.88
+        },
+        {
+          "id": "leaf-rake",
+          "x": 4.34
+        }
       ]
     },
     "bikes": [
       {
         "id": "garage-tourer",
         "center": [
-          0.770,
+          0.77,
           3.65,
           0.16
         ],
@@ -3090,7 +3171,7 @@
       {
         "id": "garage-hybrid",
         "center": [
-          0.770,
+          0.77,
           3.65,
           1.4
         ],
@@ -3180,6 +3261,93 @@
     "series": "JLM Retro Loft podtynkowe",
     "source": "https://jlmretro.com/pl/content/13-loft",
     "frameDiameterM": 0.081,
+    "floorBoxes": [
+      [
+        "0.4",
+        205,
+        4.99,
+        14.66
+      ],
+      [
+        "0.9",
+        206,
+        12.16,
+        11.84
+      ]
+    ],
+    "outdoorSockets": [
+      [
+        6.9,
+        3.52,
+        1,
+        0
+      ],
+      [
+        9.18,
+        12.71,
+        0,
+        1
+      ],
+      [
+        13.66,
+        12.71,
+        0,
+        1
+      ],
+      [
+        0.83,
+        17.09,
+        0,
+        1
+      ]
+    ],
+    "shadeSwitches": [
+      [
+        "0.4",
+        0.5,
+        12.38
+      ],
+      [
+        "0.4",
+        0.5,
+        16.25
+      ],
+      [
+        "0.4",
+        8.0,
+        13.41
+      ],
+      [
+        "0.8",
+        13.28,
+        4.71
+      ],
+      [
+        "0.8",
+        14.14,
+        8.32
+      ],
+      [
+        "0.9",
+        14.14,
+        11.71
+      ],
+      [
+        "1.1",
+        4.32,
+        0.5
+      ],
+      [
+        "1.3",
+        0.5,
+        6.78
+      ],
+      [
+        "1.8",
+        14.14,
+        8.54
+      ]
+    ],
     "points": [
       {
         "room": "0.1",
@@ -3320,9 +3488,9 @@
         "room": "0.7",
         "type": "covered",
         "finish": "black",
-        "support": "bath-ground-plaster-hall-right",
-        "normal": "-y",
-        "alongM": 10.81,
+        "support": "bath-ground-plaster-vanity",
+        "normal": "+y",
+        "alongM": 9.35,
         "heightM": 1.27
       },
       {
@@ -7033,8 +7201,25 @@
     "kneeClearHeightM": 0.78,
     "eaveToFinishedWallFaceM": 0.5,
     "clearCeilingHeightM": 2.66,
-    "flatCeilingRoomIds": ["1.2", "1.5", "1.6", "1.7"],
-    "corridorCeilingBox": [4.91, 3.74, 6.16, 7.96],
+    "flatCeilingRoomIds": [
+      "1.2",
+      "1.5",
+      "1.6",
+      "1.7"
+    ],
+    "corridorCeilingBox": [
+      4.91,
+      3.74,
+      6.16,
+      7.96
+    ],
+    "livingExtraInsulationM": 0.15,
+    "playCoreLiningBox": [
+      4.65,
+      8.33,
+      4.77,
+      8.59
+    ],
     "pitchDeg": 45,
     "heightContours": [
       {

@@ -1,6 +1,6 @@
-// Coordinates follow the mirrored Icon floor plan; the installation inherits its site transform.
+// A05 uses catalogue coordinates. Offset the two rear sockets into the solid jambs of the recessed ground floor.
 const rainOutlets193 = [
-  [.075,.36], [.075,16.84], [14.19,4.285], [8.68,12.635]
+  [.075,.36], [.075,16.84], [14.27,4.285], [14.05,12.635], [8.36,4.285], [8.425,16.84]
 ];
 const rainTank193 = {center:[16.70,16.70], outside:[1.50,3.50], wall:.08, usableM3:6};
 const [rainTankX193,rainTankY193]=rainTank193.center;
@@ -30,9 +30,9 @@ const rainField193 = {unit:.80, height:.66, unitNetM3:.405,
   ]};
 
 const rainGutter193 = {outletDepth:.125, slope:.003, socketDrop:.12};
-const rainDownpipe193 = {width:.070, depth:.080};
-const rainIntake193 = [[.072,.36],[.072,16.84],[14.19,4.282],[8.68,12.638]];
-const rainInward193 = [[1,0],[1,0],[0,1],[0,-1]];
+const rainDownpipe193 = {width:.080, depth:.080};
+const rainIntake193 = [[.072,.36],[.072,17.26],[14.27,4.282],[14.05,12.638],[8.57,4.282],[8.428,17.26]];
+const rainInward193 = [[1,0],[1,0],[0,1],[0,-1],[0,1],[-1,0]];
 const rainCovers193 = [
   ['leaf-filter',...rainFilter193,.23],
   ['tank-inspection',rainTankX193+.40,rainTankY193,.30],
@@ -93,14 +93,16 @@ function rainArea193(ring) {
 
 // All pipe ordinates are axes in metres relative to the concept's design datum.
 export function rainHydraulics193() {
-  const [swFront,swRear,seFront,seRear]=rainOutlets193;
+  const [swFront,swRear,seFront,seRear,entry,terrace]=rainOutlets193;
   const west=[rainGrade193([swFront,[-.22,.36],[-.22,4.12],[-1.22,5.12],[-5.69,5.12]],-.145,.010),
     rainGrade193([swRear,[-.65,16.84],[-.65,8.92],[-1.73,7.84],[-5.72,7.84]],-.150,.008)];
   const tee=[16.20,13.40],eastRoutes=[
-    [seFront,[14.19,3.36],[15.22,3.36],[16.20,4.34],tee],
-    [seRear,[9.04,12.995],[15.795,12.995],tee]];
-  const lengths=eastRoutes.map(rainLength193),fall=Math.max(...lengths)*.012;
-  const east=eastRoutes.map((points,i)=>rainGrade193(points,-.47,fall/lengths[i]));
+    [seFront,[seFront[0],3.36],[15.22,3.36],[16.20,4.34],tee],
+    [seRear,[14.41,12.995],[15.795,12.995],tee]];
+  const east=eastRoutes.map(points=>rainGrade193([...points].reverse(),-.619,-.012).reverse());
+  const [frontJoin,rearJoin]=east.map(route=>route[1]);
+  east.push(rainGrade193([frontJoin,[9.285,3.36],entry],frontJoin[2],-.012).reverse(),
+    rainGrade193([rearJoin,[9.68,12.995],[8.95,13.725],[8.95,16.315],terrace],rearJoin[2],-.012).reverse());
   const [a,b]=east[1].slice(1,3),joinX=15.37;
   const joinZ=a[2]+(b[2]-a[2])*(joinX-a[0])/(b[0]-a[0]);
   const pergola=rainGrade193([[joinX,a[1]],[14.605,a[1]+joinX-14.605],[14.605,16.645]],joinZ,-.018).reverse();
@@ -212,13 +214,17 @@ function rainDrawing(THREE,group) {
   return {box,mesh,pipe,route,chamber};
 }
 
-// Paths start at the four outlets. The sign selects the roof-facing side of the metal profile.
+// Each pair starts at the same A05 throat. Both runs rise to the midpoint shared with the next outlet.
 function rainGutterRuns193() {
-  const [gf,gr,wf,wr]=rainIntake193;
+  const [gf,gr,wf,wr,entry,terrace]=rainIntake193;
+  const west=[.072,(gf[1]+gr[1])/2],front=[(wf[0]+entry[0])/2,wf[1]];
+  const rear=[8.428+(wr[0]-8.428-(terrace[1]-wr[1]))/2,wr[1]];
   return [
-    [1,[gf,[.072,0]]],[-1,[gf,[.072,8.60]]],[1,[gr,[.072,8.60]]],[-1,[gr,[.072,18.13]]],
-    [-1,[wf,[8.428,4.282],[8.428,0]]],[1,[wf,[14.64,4.282]]],
-    [1,[wr,[8.428,12.638],[8.428,18.13]]],[-1,[wr,[14.64,12.638]]]
+    [1,[gf,[.072,0]]],[-1,[gf,west]],[1,[gr,west]],[-1,[gr,[.072,18.13]]],
+    [-1,[wf,front]],[1,[wf,[14.64,4.282]]],
+    [1,[wr,rear]],[-1,[wr,[14.64,12.638]]],
+    [-1,[entry,[8.428,4.282],[8.428,0]]],[1,[entry,front]],
+    [-1,[terrace,[8.428,12.638],rear]],[1,[terrace,[8.428,18.13]]]
   ];
 }
 
@@ -236,11 +242,11 @@ function rainRoof193(draw,eave,ridge,layout) {
   for(const [index,[x,y]] of rainOutlets193.entries()){
     draw.pipe('outlet-offset-'+index,[...rainIntake193[index],z],[x,y,z-rainGutter193.socketDrop],.044);
     const top=z-rainGutter193.socketDrop;
-    const foot=index<2?layout.west[index][0][2]:-.47;
+    const foot=(index<2?layout.west[index]:layout.east[index-2])[0][2];
     draw.box('downpipe-'+index,[rainDownpipe193.width,rainDownpipe193.depth,top-foot],[x,y,(top+foot)/2],'pipe');
     draw.box('cleanout-'+index,[.12,.13,.18],[x,y,.20],'lip',1,4);
   }
-  for(const [i,points] of [runs[4][1],runs[6][1]].entries()){
+  for(const [i,points] of [runs[8][1],runs[10][1]].entries()){
     const [outlet,corner]=points;
     const cornerZ=z+rainGutter193.slope*Math.hypot(outlet[0]-corner[0],outlet[1]-corner[1]);
     const drip=[8.37,i?12.58:4.34,eave+.13*(ridge-eave)/4.25];
@@ -375,9 +381,9 @@ export function recessRainWallHeads193(THREE,group,eave) {
   const openings=new Map(['upper-main-side','upper-garage-side','upper-terrace-side','upper-front-wing',
     'upper-rear-wing','front-gable','garden-gable','wing-gable'].map(id=>[id,eaves]));
   for(const [i,[x,y]] of rainOutlets193.entries()){
-    const id=['facade-main-side','facade-main-side','facade-front-wing','facade-wing-rear'][i];
+    const id=['facade-main-side','facade-main-side','facade-front-wing','facade-wing-rear','facade-front-wing','facade-terrace'][i];
     if(!openings.has(id))openings.set(id,[]);
-    const slot=i<2?[-.01,y-.073,.16,y+.073]:[x-.073,y-.13,x+.073,y+.13];
+    const slot=rainInward193[i][0]?[x-.10,y-.073,x+.10,y+.073]:[x-.073,y-.13,x+.073,y+.13];
     const hatch=.20;
     openings.get(id).push([...slot,hatch-.094,hatch+.094]);
   }
@@ -435,8 +441,8 @@ function rainChannelGeometry(THREE,points,side,eave) {
       positions.push(...a[j-1],...b[j-1],...b[j],...a[j-1],...b[j],...a[j]);
     }
   }
-  // Gable ends have stop ends. The two west runs meet at a shared high point.
-  if(!(points.at(-1)[0]===.072&&points.at(-1)[1]===8.60)){
+  const [endX,endY]=points.at(-1);
+  if(endY===0||endY===18.13||endX===14.64){
     const [bottom,hem,,,,back,fold]=rings.at(-1);
     const inside=[fold[0],fold[1],bottom[2]];
     positions.push(...bottom,...hem,...back,...bottom,...back,...fold,...bottom,...fold,...inside);
@@ -638,7 +644,7 @@ function rainFacadeCleanouts(THREE,group) {
   const seal=new THREE.MeshStandardMaterial({color:0x1d2422,roughness:.86});
   const panel=new THREE.MeshStandardMaterial({color:0x343b35,roughness:.81});
   for(const [i,[x,y]] of rainOutlets193.entries()){
-    const [nx,ny]=rainInward193[i],wall=nx?[0,y]:[x,ny>0?4.21:12.71];
+    const [nx,ny]=rainInward193[i],wall=nx?[nx>0?0:8.5,y]:[x,ny>0?4.21:12.71];
     const part=(id,w,d,h,offset,z,material,along=0)=>{
       const item=new THREE.Mesh(new THREE.BoxGeometry(w,d,h),material);
       item.name='rain-service-hatch-'+id+'-'+i;

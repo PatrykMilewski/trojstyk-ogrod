@@ -1,3 +1,38 @@
+const iconServiceLegend={
+  all:'Koralowy – podłogówka · fioletowy – pompa · niebieski, czerwony i malinowy – woda · ochra – ścieki · turkus – deszczówka · zielony – Ethernet · złoty – obwody elektryczne AC · turkus i zieleń – wentylacja',
+  ventilation:'Turkus – nawiew · zieleń – wywiew · oliwkowy – rezerwa okapu. Kanały wg S03–S05, przebieg orientacyjny. Suma punktów 365/370 m³/h, opis centrali 365/365 m³/h.',
+  underfloor:'Każdy kolor oznacza jedną pętlę od zasilania do powrotu. Spiżarnia ma własną pętlę. Belki rozdzielaczy: koralowa – zasilanie, bursztynowa – powrót.',
+  'heat-pump':'Fiolet – zasilanie i powrót · grafit – przewód elektryczny',
+  water:'Niebieski – zimna woda · czerwony – ciepła woda · malinowy – powrót cyrkulacji CWU',
+  sewer:'Ochra – odpływy do oczyszczalni · turkus przy zbiorniku – odpływ po oczyszczeniu',
+  ethernet:'Zielony – gniazda RJ45 w sześciu pokojach i garażu · żółty – rezerwa PoE na dachu · porty PoE 9 i 10 zasilają stację przy furtce i monitor w wiatrołapie · wszystkie przewody wracają do szafy w kotłowni',
+  power:'Złoty – zasilanie AC · żółty – światło · błękitny – sterowanie osłonami · różowy – odgromówka i uziom · koralowy i szaroniebieski – magazyn DC. Punkty według E-01–05 z adaptacją wnętrz, PV i wallboxem. Trasy poglądowe.',
+  rain:'Sześć spustów 8 × 8 cm wg A05. Dwa po stronie SW zasilają ogród deszczowy przy garażu. Cztery pozostałe i spust pergoli zasilają zbiornik 6 m³ z przelewem do dwóch pól pod trawnikiem.'
+};
+
+function visibleIconServiceLayers({indoor,wastewater,rain,floor},active,choice) {
+  const level=floor.value,all=choice==='all';
+  const exterior=level==='both'||level==='ground';
+  const groundSystem=choice==='heat-pump';
+  floor.parentElement.hidden=choice==='rain'||groundSystem;
+  indoor.visible=active && choice!=='rain';
+  const layers=[];
+  for(const category of indoor.children){
+    category.visible=active && (all||category.name===choice);
+    for(const storey of category.children){
+      storey.visible=groundSystem?storey.userData.level==='ground':level==='both'||storey.userData.level===level;
+      const backdrop=storey.getObjectByName('service-floor-backdrop-'+storey.userData.level);
+      if(backdrop)backdrop.visible=category.visible&&choice==='ethernet'&&level!=='both'&&storey.visible;
+      if(category.visible&&storey.visible)layers.push(storey);
+    }
+  }
+  wastewater.visible=active && (all||choice==='sewer') && exterior;
+  rain.visible=active && (choice==='rain'||(all&&level==='both'));
+  if(wastewater.visible)layers.push(wastewater);
+  if(rain.visible)layers.push(rain);
+  return layers;
+}
+
 // The floor selector isolates buried networks which would overlap in a roof plan.
 export function bindIconServiceView({THREE,interior,indoor,rain,wastewater,camera,controls,walk,refresh}) {
   const button=document.getElementById('installations');
@@ -5,16 +40,7 @@ export function bindIconServiceView({THREE,interior,indoor,rain,wastewater,camer
   const system=document.getElementById('service-system');
   const floor=document.getElementById('service-floor');
   const key=document.getElementById('service-key');
-  const legend={
-    all:'Koralowy – podłogówka · fioletowy – pompa · niebieski, czerwony i malinowy – woda · ochra – ścieki · turkus – deszczówka · zielony – Ethernet · złoty – obwody elektryczne AC',
-    underfloor:'Każdy kolor oznacza jedną pętlę od zasilania do powrotu. Spiżarnia ma własną pętlę. Belki rozdzielaczy: koralowa – zasilanie, bursztynowa – powrót.',
-    'heat-pump':'Fiolet – zasilanie i powrót · grafit – przewód elektryczny',
-    water:'Niebieski – zimna woda · czerwony – ciepła woda · malinowy – powrót cyrkulacji CWU',
-    sewer:'Ochra – odpływy do oczyszczalni · turkus przy zbiorniku – odpływ po oczyszczeniu',
-    ethernet:'Zielony – gniazda RJ45 w sześciu pokojach i garażu · żółty – rezerwa PoE na dachu · porty PoE 9 i 10 zasilają stację przy furtce i monitor w wiatrołapie · wszystkie przewody wracają do szafy w kotłowni',
-    power:'Złoty – zasilanie AC z rozdzielnicy: falownik, wallbox przy rowerach, zmywarka, brama, sterownik i napęd BioDisc, pompa ciepła, pompa ogrodowa, oprawy przy elewacji i lampy wiszące na tarasie · koralowy i szaroniebieski – magazyn DC · grafit – przewód zmywarki i zasilanie switcha PoE',
-    rain:'Dwa spusty SW zasilają zagłębiony ogród deszczowy przy garażu. Osobny układ od strony /190 zbiera wodę do zbiornika z pompą. Jego przelew zasila dwa pola pod trawnikiem.'
-  };
+  const networks={indoor,wastewater,rain,floor};
   const floors=createHeatingInspectionFloors(THREE,interior,indoor);
   const updateHeatingPipes=heatingInspectionPipes(THREE,indoor,floors);
   let active=false,pendingFrame=false;
@@ -33,28 +59,11 @@ export function bindIconServiceView({THREE,interior,indoor,rain,wastewater,camer
     walk.look(0,view.pitch);
   }
   function update(frame) {
-    const choice=system.value,level=floor.value,all=choice==='all';
+    const choice=system.value,level=floor.value;
     const walking=walk.getState().active,heating=active&&choice==='underfloor';
     updateHeatingPipes(heating,walking);
-    const exterior=level==='both'||level==='ground';
-    const groundSystem=choice==='heat-pump'||choice==='power';
-    floor.parentElement.hidden=choice==='rain'||groundSystem;
-    indoor.visible=active && choice!=='rain';
-    const layers=[];
-    for(const category of indoor.children){
-      category.visible=active && (all||category.name===choice);
-      for(const storey of category.children){
-        storey.visible=groundSystem?storey.userData.level==='ground':level==='both'||storey.userData.level===level;
-        const backdrop=storey.getObjectByName('service-floor-backdrop-'+storey.userData.level);
-        if(backdrop)backdrop.visible=category.visible&&choice==='ethernet'&&level!=='both'&&storey.visible;
-        if(category.visible&&storey.visible)layers.push(storey);
-      }
-    }
-    wastewater.visible=active && (all||choice==='sewer') && exterior;
-    rain.visible=active && (choice==='rain'||(all&&level==='both'));
-    if(wastewater.visible)layers.push(wastewater);
-    if(rain.visible)layers.push(rain);
-    key.textContent=legend[choice];
+    const layers=visibleIconServiceLayers(networks,active,choice);
+    key.textContent=iconServiceLegend[choice];
     for(const [id,{plan}] of Object.entries(floors))plan.visible=active&&!walking&&choice==='underfloor'&&id===level;
     if(active&&frame&&layers.length){
       pendingFrame=walking;
@@ -125,7 +134,7 @@ function createHeatingInspectionFloors(THREE,interior,indoor){
     const hallway=interior.rooms.find(room=>room.id===hall);
     const [w,s,e,n]=hallway.box;
     const x=(w+(level==='upper'?hallway.outline[1][0]:e))/2,y=(s+n)/2;
-    const z=level==='ground'?0:source.position.z;
+    const z=indoor.getObjectByName('service-floor-backdrop-'+level).position.z;
     const position=interior.localToWorld([x,y,z]);
     const target=interior.localToWorld([e-w>n-s?e:x,e-w>n-s?y:n,z]);
     floors[level]={source,plan,view:{position,target,pitch:-.67}};
@@ -157,7 +166,7 @@ function frameIconServices(THREE,layers,camera,controls,choice) {
   }
   if(bounds.isEmpty())return;
   const center=bounds.getCenter(new THREE.Vector3()),span=bounds.getSize(new THREE.Vector3());
-  const plan=['underfloor','water','sewer','ethernet','power'].includes(choice);
+  const plan=['underfloor','water','sewer','ethernet','power','ventilation'].includes(choice);
   controls.target.copy(center);
   camera.position.copy(center).add(new THREE.Vector3(0,plan?-.8:-28,plan?65:52));
   const height=plan?span.y:span.y*.89+span.z*.48;

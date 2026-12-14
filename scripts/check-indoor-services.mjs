@@ -151,7 +151,7 @@ test('radiant loops and leads stay on their storey, connect to a port and includ
   for(const bar of group.children.filter(o=>o.userData.ports)){
    const matching=circuits.filter(o=>o.userData.bank===bar.userData.bank);
    assert.equal(bar.userData.ports,matching.length);
-   assert(bar.userData.ports>=4&&bar.userData.ports<=10);
+   assert.equal(bar.userData.ports,level==='ground'?15:12);
   }
  }
  assert.deepEqual([...served].sort(),data.rooms.map(r=>r.id).sort());
@@ -159,7 +159,7 @@ test('radiant loops and leads stay on their storey, connect to a port and includ
 
 test('each zoned manifold has both primary connections and the pantry has a dedicated pair of ports',()=>{
  const network=endpointNetwork(at('underfloor'),name=>/^(manifold-|heating-primary-|upper-heating-)/.test(name));
- for(const [level,ports] of [['ground',[9,6]],['upper',[7,5]]]){
+ for(const [level,ports] of [['ground',[15]],['upper',[12]]]){
   const group=at('underfloor-'+level);
   for(const [bank,count] of ports.entries()){
    for(const [barZ,otherZ] of [[.55,.38],[.38,.55]]){
@@ -181,15 +181,17 @@ test('each zoned manifold has both primary connections and the pantry has a dedi
  }
 });
 
-test('older furniture records locate the office manifold by the wardrobe ID',()=>{
- const furniture=data.furniture.map(({heatingManifold,...item})=>item);
- const legacy=createIndoorServices(THREE,null,{...data,furniture});
- const rail='manifold-1-0.55';
- assert.deepEqual(legacy.getObjectByName('underfloor-ground').getObjectByName(rail).userData,
-  at('underfloor-ground').getObjectByName(rail).userData);
+test('S01 and S02 design fields remain distinct from adapted heating loops',()=>{
+ for(const [level,sheet,fields] of [['ground','S01',10],['upper','S02',11]]){
+  const {cabinets,designFields}=at('underfloor-'+level).userData;
+  assert.equal(cabinets.length,1);
+  assert.equal(cabinets[0].sheet,sheet);
+  assert.equal(designFields.length,fields);
+  for(const field of designFields)assert(field.watts>0&&field.areaM2>0);
+ }
 });
 
-test('all three dedicated service panels open in the furnished house with installations hidden',async()=>{
+test('both dedicated service panels open in the furnished house with installations hidden',async()=>{
  const {createHeatingCabinets}=await load(await read('../src/model/heating-cabinets.js'));
  const source=await read('../src/model/interior.js');
  const {addIconInterior,iconVisiblePick}=await load(source+'\nexport {iconVisiblePick};');
@@ -200,7 +202,7 @@ test('all three dedicated service panels open in the furnished house with instal
  interior.group.add(cabinets.group);scene.updateMatrixWorld(true);
  assert.equal(model.visible,false);
  const camera=new THREE.PerspectiveCamera(50,1.3,.02,100);camera.up.set(0,0,1);
- for(const [level,bank,n] of [['ground',0,9],['upper',0,7],['upper',1,5]]){
+ for(const [level,bank,n] of [['ground',0,15],['upper',0,12]]){
   const root=cabinets.group.getObjectByName('heating-cabinet-'+level+'-'+bank);
   const panel=root.getObjectByName('painted-access-panel'),hardware=root.getObjectByName('manifold-hardware');
   const tails=cabinets.group.getObjectByName(root.name+'-connections');
@@ -226,69 +228,18 @@ test('all three dedicated service panels open in the furnished house with instal
  }
 });
 
-test('office wardrobe doors provide access to the six-port manifold and its connections behind a continuous hall wall',async()=>{
- const {addIconInterior,iconVisiblePick}=await load(await read('../src/model/interior.js')+'\nexport {iconVisiblePick};');
- const {createHeatingCabinets}=await load(await read('../src/model/heating-cabinets.js'));
- const marker='const [source,garden,house,neighbors]=',start=html.indexOf(marker)+marker.length;
- const [,,house]=JSON.parse(html.slice(start,html.indexOf(';\nconst landscaping=',start)));
- const scene=new THREE.Scene(),interior=addIconInterior({THREE,scene,house,data});
- const cabinets=createHeatingCabinets(THREE,model,roots=>iconVisiblePick({THREE,scene},roots));
- interior.group.add(cabinets.group);scene.updateMatrixWorld(true);
- const wall=data.walls.find(w=>w.id==='guest-office'),wardrobe=data.furniture.find(f=>f.heatingManifold);
- const [rear,south,front,north]=wardrobe.box,body=cabinets.group.getObjectByName('heating-cabinet-ground-1');
- const rack=body.getObjectByName('manifold-hardware'),tails=cabinets.group.getObjectByName(body.name+'-connections');
- assert.equal(body.getObjectByName('heating-access-door'),undefined);
- assert.equal(tails.children.length,14);
- assert.equal(rack.children.filter(o=>o.name.startsWith('flowmeter-')).length,6);
- assert.equal(rack.children.filter(o=>/^return-valve-\d+$/.test(o.name)).length,6);
- for(const mesh of [...rack.children,...tails.children]){
-  mesh.geometry.computeBoundingBox();
-  const bounds=mesh.geometry.boundingBox.clone().applyMatrix4(interior.group.matrixWorld.clone().invert().multiply(mesh.matrixWorld));
-  assert(bounds.min.x>rear+.018&&bounds.max.x<front-.045,mesh.name+' behind veneer');
-  assert(bounds.min.y>south+.018&&bounds.max.y<north-.018,mesh.name+' between gables');
-  assert(bounds.min.z>=-.00001&&bounds.max.z<.88,mesh.name+' below shelf');
+test('S01 and S02 meter, garden taps and wet-room drains are on the correct side of the walls',()=>{
+ const meter=data.furniture.find(f=>f.id==='utility-water-meter');
+ assert.equal(meter.room,'0.1');
+ assert(inside(...at('meter-to-softener').userData.from.slice(0,2),meter.box));
+ for(const [name,x] of [['garage',0],['wing',14.64]]){
+  assert.equal(at('zpw-'+name).userData.to[0],x);
+  assert.deepEqual(at('zpw-'+name).userData.from,at('water-service-entry').userData.to);
  }
- for(const tail of tails.children){
-  const route=at('underfloor-ground').getObjectByName(tail.userData.route);
-  const terminal=route.userData.rail.startsWith('primary')?route.userData.to:route.userData.from;
-  assert(new THREE.Vector3(...terminal).distanceTo(new THREE.Vector3(...tail.userData.terminal))<.00001);
- }
- const rayHit=(x,y,z,dx,dy)=>{
-  const origin=new THREE.Vector3(...interior.localToWorld([x,y,z]));
-  const direction=new THREE.Vector3(dx,dy,0).transformDirection(interior.group.matrixWorld);
-  const hits=new THREE.Raycaster(origin,direction,0,1.25).intersectObject(interior.group,true);
-  return hits.find(hit=>{
-   for(let node=hit.object;node;node=node.parent)if(!node.visible)return false;
-   return true;
-  });
- };
- const hallFace=wall.a[1]-wall.thickness/2;
- for(const x of [9.18,9.40,9.62])for(const z of [.12,.38,.55,.7]){
-  const hit=rayHit(x,hallFace-.5,z,0,1);
-  assert.equal(hit.object.name,wall.id);assert(Math.abs(hit.distance-.5)<1e-5);
- }
- const leafAt=y=>y>(south+north)/2?0:1;
- const leafName=i=>wardrobe.id+'-door-'+i,seen=(y,z)=>rayHit(front+.56,y,z,-1,0).object.name;
- const camera=new THREE.PerspectiveCamera(50,1,.01,100);camera.up.set(0,0,1);
- for(const y of [body.position.y+.051,body.position.y+.255])assert.equal(seen(y,.55),leafName(leafAt(y)));
- for(const i of [0,1]){
-  const y=south+(north-south)*(i===0?.75:.25);
-  camera.position.set(...interior.localToWorld([front+.9,y,.66]));
-  camera.lookAt(new THREE.Vector3(...interior.localToWorld([front,y,.58])));
-  camera.updateMatrixWorld(true);
-  assert(interior.appliances.toggleAt(new THREE.Vector2(),camera),leafName(i));
-  interior.appliances.update(performance.now()+500);scene.updateMatrixWorld(true);
- }
- for(const y of [body.position.y+.051,body.position.y+.255]){
-  assert.equal(seen(y,.55),'supply-header');
-  assert.equal(seen(y,.38),'return-header');
- }
- for(const tail of tails.children){
-  const route=at('underfloor-ground').getObjectByName(tail.userData.route),path=pipeCenterline(route);
-  const z=.18,index=path.findIndex((p,i)=>i&&(p.z-z)*(path[i-1].z-z)<=0);
-  assert(index>0,tail.name);
-  const a=path[index-1],b=path[index],drop=a.clone().lerp(b,(z-a.z)/(b.z-a.z));
-  assert.equal(seen(drop.y,z),tail.name);
+ for(const [name,room] of [['garage','0.1'],['laundry','1.5']]){
+  const {from,to}=at(name+'-floor-drain').userData;
+  assert(inside(...from.slice(0,2),data.rooms.find(r=>r.id===room).box));
+  assert(from[2]>to[2]);
  }
 });
 
@@ -438,7 +389,7 @@ test('all sanitary fixtures connect to gravity drainage and the appropriate wate
  const front=data.facades.find(f=>f.id==='facade-front-wing');
  assert(header.to[0]>front.a[0]&&header.to[0]<front.b[0]&&Math.abs(header.to[1]-front.a[1])<.002);
  assert(header.to[2]<data.levels.ground);
- assert(Math.abs((header.from[2]-header.to[2])/(header.from[1]-header.to[1])-.022)<1e-6);
+ assert(Math.abs((header.from[2]-header.to[2])/(header.from[1]-header.to[1])-.015)<1e-6);
 });
 
 function endpointNetwork(layer,include){
@@ -513,10 +464,14 @@ test('washer and dryer condensate have separate appliance outlets, a common drai
  assert(at('laundry-stack-cold')&&!at('laundry-stack-hot'));
 });
 
-test('all foul-water stacks vent through a common open outlet above the actual roof triangle',()=>{
+test('three independent K1–K3 stacks reach the roof and the kitchen uses its own air admittance valve',()=>{
  const vents=endpointNetwork(at('sewer'),n=>n.includes('soil-vent')||n.includes('-stack-'));
- const top=at('soil-vent-to-roof').userData.to;
- for(const drain of ['kitchen-sink','ground-bath','bath-tub','laundry-appliances','private-sink-two']){
+ const valve=at('kitchen-air-admittance-valve').userData;
+ assert.deepEqual(valve.from,at('kitchen-sink-drain').userData.to);
+ assert(valve.to[2]>0);
+ for(const [suffix,drains] of [['',['bath-tub']],['-k2',['ground-bath','laundry-appliances']],['-k3',['private-sink-two']]]){
+ const top=at('soil-vent-to-roof'+suffix).userData.to;
+ for(const drain of drains){
   assert(vents(at(drain+'-drain').userData.to,top),drain);
  }
  const marker='const [source,garden,house,neighbors]=',start=html.indexOf(marker)+marker.length;
@@ -532,7 +487,8 @@ test('all foul-water stacks vent through a common open outlet above the actual r
  assert(hits.length);
  const clearance=top[2]-Math.max(...hits);
  assert(clearance>.55&&clearance<.70,'roof clearance '+clearance);
- assert.deepEqual(at('soil-vent-open-outlet').userData.to,top);
+ assert.deepEqual(at('soil-vent-open-outlet'+suffix).userData.to,top);
+ }
 });
 
 
@@ -601,7 +557,7 @@ test('battery DC and dedicated AC circuits reach the physical terminals and dish
  const inverter=equipment('utility-pv-inverter'),charger=equipment('garage-wallbox');
  const pin=(item,id)=>{
   const [u,v,h]=item.ports[id],[,,e,n]=item.box;
-  return [...(item.facing==='-x'?[e-v,item.box[1]+u]:item.facing==='+x'?[item.box[0]+v,n-u]:[e-u,n-v]),(item.elevation||0)+h];
+  return [...(item.facing==='-x'?[e-v,item.box[1]+u]:item.facing==='+x'?[item.box[0]+v,n-u]:item.facing==='+y'?[item.box[0]+u,item.box[1]+v]:[e-u,n-v]),(item.elevation||0)+h];
  };
  const cord=at('dishwasher-power-cord');
  for(const [id,from,to] of [

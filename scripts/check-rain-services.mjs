@@ -43,7 +43,7 @@ test('catchment uses the projected roof triangles and covers a 30 mm event with 
   assert(info.fieldVentedM3>=se.stormM3&&info.fieldVentedM3<info.fieldNetM3);
   assert.equal(named('crate-').filter(m=>m.name!=='rain-crate-rib').length,16);
   assert(close(info.fieldNetM3,6.48));
-  assert.equal(named('downpipe-').length,4);
+  assert.equal(named('downpipe-').length,6);
 });
 
 function pipeEnds(mesh) {
@@ -54,11 +54,11 @@ function pipeEnds(mesh) {
 const {iconPlanPoint,cutRoofGeometry,roofWindowOpenings,clipRoofSeam}=await load(await read('../src/model/roof-windows.js'));
 const {addIconInterior}=await load(await read('../src/model/interior.js'));
 const {joinIconStorySurfaces}=await load(await read('../src/model/story-joints.js'));
-const {createSoilVentSurface,soilVentRoofCut193,createIndoorServices}=await load(await read('../src/model/indoor-services.js'));
-const cuts=[...roofWindowOpenings(house,neighbors).filter(o=>o.parcel==='193'),...rainRoofCuts193(house.metadata,iconPlanPoint),
-  soilVentRoofCut193(house.metadata,iconPlanPoint)];
+const {createSoilVentSurface,soilVentRoofCuts193,createIndoorServices}=await load(await read('../src/model/indoor-services.js'));
+const liningCuts=[...roofWindowOpenings(house,neighbors).filter(o=>o.parcel==='193'),...rainRoofCuts193(house.metadata,iconPlanPoint)];
+const cuts=[...liningCuts,...soilVentRoofCuts193(house.metadata,iconPlanPoint)];
 const interior=addIconInterior({THREE,scene:new THREE.Scene(),house,data,joinStory:joinIconStorySurfaces,
-  cutRoof:(geometry,matrix)=>cutRoofGeometry(THREE,geometry,cuts,matrix)});
+  cutRoof:(geometry,matrix)=>cutRoofGeometry(THREE,geometry,liningCuts,matrix)});
 recessRainWallHeads193(THREE,interior.group,house.metadata.dimensions.eave);
 interior.group.updateMatrixWorld(true);
 const shell=interior.group.children.filter(m=>/^(interior-roof-lining-|upper-|facade-)|-gable$/.test(m.name)&&m.isMesh);
@@ -76,12 +76,12 @@ function ray(objects,point,direction,far=25){
 }
 
 test('the visible trough, flashing and edge of the actual cut roofing sit inside all five facade planes',()=>{
-  assert.equal(gutters.length,8);
+  assert.equal(gutters.length,12);
   const {eave}=house.metadata.dimensions,all=[...roofs,...shell,...gutters];
   const edges=[[[0,0],[0,18.13],[1,0]],[[8.5,0],[8.5,4.21],[-1,0]],
     [[8.5,4.21],[14.64,4.21],[0,1]],[[8.5,12.71],[14.64,12.71],[0,-1]],
     [[8.5,12.71],[8.5,18.13],[-1,0]]];
-  for(const [a,b,n] of edges)for(const t of [.07,.23,.49,.76,.90]){
+  for(const [a,b,n] of edges)for(const t of [.07,.23,.49,.76,.88]){
     const [x,y]=a.map((p,k)=>p+(b[k]-p)*t);
     const fromTop=inset=>ray(all,[x+n[0]*inset,y+n[1]*inset,12],[0,0,-1]);
     const sole=fromTop(.06),hem=fromTop(.004),sheet=fromTop(.17);
@@ -107,8 +107,8 @@ test('the visible trough, flashing and edge of the actual cut roofing sit inside
 
 test('each removable plinth hatch reveals the drain inspection plug through the real cladding',()=>{
   for(const [i,cleanout] of named('cleanout-').entries()){
-    const nx=i<2?1:0,ny=i===2?1:i===3?-1:0;
-    const x=nx?0:cleanout.position.x,y=nx?cleanout.position.y:ny>0?4.21:12.71;
+    const [nx,ny]=[[1,0],[1,0],[0,1],[0,-1],[0,1],[-1,0]][i];
+    const x=nx?(nx>0?0:8.5):cleanout.position.x,y=nx?cleanout.position.y:ny>0?4.21:12.71;
     const door=surface.getObjectByName('rain-service-hatch-door-'+i),plug=surface.getObjectByName('rain-service-hatch-plug-'+i);
     const from=[x-nx*.25,y-ny*.25,cleanout.position.z],inward=[nx,ny,0];
     assert.equal(ray([...shell,door,plug],from,inward,.5).object,door);
@@ -117,7 +117,17 @@ test('each removable plinth hatch reveals the drain inspection plug through the 
   }
 });
 
-test('one roof and lining cut serves the open DN110 vent and a separately sealed PoE gland',()=>{
+test('the oak ceiling of bedroom 1.8 stays continuous beneath the K3 vent',()=>{
+  const {x,y}=vents.getObjectByName('soil-vent-open-pipe-k3').position;
+  const oak=shell.filter(mesh=>mesh.name.endsWith('-bedroom'));
+  for(const dx of [-.08,-.06,0,.06,.08])for(const dy of [-.08,-.06,0,.06,.08]){
+    const hit=ray(oak,[x+dx,y+dy,data.levels.upper+1.70],[0,0,1]);
+    assert(hit,'missing ceiling at '+[x+dx,y+dy]);
+    assert(close(hit.point.z,interior.navigation.ceilingHeight([hit.point.x,hit.point.y]),.0001));
+  }
+});
+
+test('three WS roof cuts with one shared PoE boot above the family bath',()=>{
   const indoor=createIndoorServices(THREE,interior,data),[x,y,top]=indoor.getObjectByName('soil-vent-to-roof').userData.to;
   const down=[0,0,-1],all=[...roofs,...shell,...vents.children];
   const boot=vents.getObjectByName('soil-vent-weathering-boot'),pipe=vents.getObjectByName('soil-vent-open-pipe');
@@ -134,14 +144,20 @@ test('one roof and lining cut serves the open DN110 vent and a separately sealed
   const layers=[...roofs,...shell];
   for(const dy of [0,offset/2,offset]){
     assert(!ray(layers,[x,y+dy,z+.28],down,.50),'one continuous hole through roof and lining');
-    assert(!ray(layers,[x,y+dy,data.levels.upperCeiling-.12],[0,0,1],.25),
-      'room 1.3 remains open below the roof penetration');
+    assert(ray(layers,[x,y+dy,data.levels.upperCeiling-.12],[0,0,1],.25),
+      'the bathroom ceiling below the K1 roof opening remains closed');
   }
   assert.equal(ray(all,[x,y+offset/2,z-.12],[0,0,1],.25).object.name,boot.name,'shared plate closes gap between penetrations');
   for(const dx of [-.058,.058])assert.equal(ray([boot],[x+dx,y+offset,z+.28],down,.50)?.object.name,boot.name);
   assert.equal(ray(all,[x,y+offset,z+.28],down,.50).object.name,box.name,'upper cable end is enclosed');
-  assert.equal(ray(all,[x+.09,y+offset,z+.07],[-1,0,0],.12).object.name,gland.name,'the sleeve joins the enclosure above the metal');
+  assert.equal(ray(all,[x-.09,y+offset,z+.07],[1,0,0],.12).object.name,gland.name,'the sleeve joins the enclosure above the metal');
   assert(ray(layers,[x,y+offset+.06,z+.28],down,.50),'continuous roof outside the common cut');
+  for(const id of ['k2','k3']){
+    const stack=vents.getObjectByName('soil-vent-open-pipe-'+id),{x,y}=stack.position;
+    const cap=vents.getObjectByName('soil-vent-weathering-boot-'+id);
+    assert.equal(ray(all,[x+.13,y,12],down).object,cap);
+    assert(!ray(roofs,[x,y,12],down,12-6.1),'vent bore through the exterior roofing');
+  }
 });
 
 test('the two ends of every socket match the gutter throat and concealed rectangular downpipe',()=>{
@@ -153,6 +169,7 @@ test('the two ends of every socket match the gutter throat and concealed rectang
     const socket=surface.getObjectByName(pipe.name.replace('downpipe','outlet-socket'));
     const vertices=socket.geometry.getAttribute('position');
     const {width,height,depth}=pipe.geometry.parameters;
+    assert.equal(width,.08);assert.equal(height,.08);
     const corners=Array.from({length:vertices.count},(_,i)=>new THREE.Vector3().fromBufferAttribute(vertices,i));
     const high=corners.filter(p=>p.z>pipe.position.z+depth/2+.1);
     assert(high.length&&high.every(p=>gutterVertices.some(q=>p.distanceTo(q)<.000002)),socket.name+' throat');
@@ -207,7 +224,10 @@ test('two independent gravity lines end at the natural garden, and only east dow
       const p=branch.at(-1)[1],soil=surface.getObjectByName('rain-garden-planted-slopes');
       const hit=ray([soil],p.toArray(),[0,0,-1],.50);
       assert(hit&&hit.point.z<p.z-.065&&p.z+.065<hydraulic.garden.designLevel,'mouth above dry floor');
-    }else assert(branch.at(-1)[1].distanceTo(pipeEnds(named('ground-east-trunk-1')[0])[0])<1e-6);
+    }else{
+      const downstream=i<4?'ground-east-trunk-1':'ground-outlet-'+(i-2)+'-2';
+      assert(branch.at(-1)[1].distanceTo(pipeEnds(named(downstream)[0])[0])<1e-6);
+    }
   }
   const [filterIn,filterOut]=pipeEnds(named('filter-drop-leaf-filter')[0]);
   assert(pipeEnds(named('ground-east-trunk-').at(-1))[1].distanceTo(filterIn)<1e-6);

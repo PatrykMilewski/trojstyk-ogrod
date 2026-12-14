@@ -2,16 +2,16 @@ const roofWindowEpsilon = 1e-8;
 const roofWindowCross = (a, b, p) => (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]);
 const roofWindowMix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 
-// Centres in unmirrored catalogue metres, digitised from the mirrored attic plan.
+// A05 centres before mirroring. Keep the low reveals just inside the 50 cm finished wall.
 const iconRoofWindowSchedule = [
-  ['1.1', 'right', 7.15, 1.78],
-  ['1.2', 'left', 1.04, 4.72],
-  ['1.3', 'left', 1.04, 7.10],
-  ['1.3', 'left', 1.04, 8.02],
-  ['1.3', 'left', 1.04, 8.94],
-  ['1.5', 'cross', 8.25, 5.66],
-  ['1.6', 'cross', 10.47, 5.66],
-  ['1.7', 'cross', 12.89, 5.66],
+  ['1.1', 'right', 7.22, 1.71],
+  ['1.2', 'left', 1.07, 4.69],
+  ['1.3', 'left', 1.07, 7.10],
+  ['1.3', 'left', 1.07, 8.00],
+  ['1.3', 'left', 1.07, 8.90],
+  ['1.5', 'cross', 8.27, 5.48],
+  ['1.6', 'cross', 10.43, 5.48],
+  ['1.7', 'cross', 12.91, 5.48],
 ];
 
 export function iconPlanPoint({matrix, translation, dimensions}, x, y, z) {
@@ -27,7 +27,7 @@ function iconRoofWindows(metadata) {
   const [[ux, vx], [uy, vy]] = metadata.matrix;
   const reverseFace = ux * vy - uy * vx > 0;
   const slope = (8.3 - 4.07) / 4.25;
-  const widthM = .72, heightM = 1.48;
+  const widthM = .78, heightM = 1.60;
   const halfRun = heightM / Math.hypot(1, slope) / 2;
   return iconRoofWindowSchedule.map(([roomId, face, x, y], i) => {
     const vertices = [[-1,-1],[1,-1],[1,1],[-1,1]].map(([along, across]) => {
@@ -147,7 +147,25 @@ export function createRoofWindowGlazing(THREE, opening) {
   return mesh;
 }
 
-function roofBlindAssembly(THREE, opening, aluminium, textile, unitBox) {
+function roofScreenFabric193(THREE) {
+  const size = 8, pixels = new Uint8Array(size*size*4);
+  for (let y=0; y<size; y++) for (let x=0; x<size; x++) {
+    const coverage = x<4 && y<4 ? 0 : (x%4===0 || y%4===0 ? 205 : 255);
+    const i = 4*(x+y*size);
+    pixels.fill(coverage,i,i+4);
+  }
+  const weave = new THREE.DataTexture(pixels,size,size);
+  weave.wrapS = weave.wrapT = THREE.RepeatWrapping;
+  weave.magFilter = THREE.LinearFilter;
+  weave.minFilter = THREE.LinearMipmapLinearFilter;
+  weave.generateMipmaps = weave.needsUpdate = true;
+  return new THREE.MeshStandardMaterial({
+    name:'Exterior solar mesh',color:'#343a3e',roughness:.89,alphaMap:weave,alphaTest:.1,
+    transparent:true,depthWrite:false,side:THREE.DoubleSide,forceSinglePass:true
+  });
+}
+
+function roofBlindFrame193(THREE, opening, exterior) {
   const corners = opening.vertices.map(p => new THREE.Vector3(...p)).sort((a, b) => b.z - a.z);
   const head = corners[0].clone().lerp(corners[1], .5);
   const foot = corners[2].clone().lerp(corners[3], .5);
@@ -156,54 +174,79 @@ function roofBlindAssembly(THREE, opening, aluminium, textile, unitBox) {
   const across = downhill.clone().cross(new THREE.Vector3(0, 0, 1)).normalize();
   const normal = across.clone().cross(downhill);
   const group = new THREE.Group();
-  group.name = opening.id + '-blind';
-  group.userData = {kind: 'blackout-blind', openingId: opening.id, roomId: opening.roomId, extension: 0};
+  group.name = opening.id + (exterior ? '-screen' : '-blind');
+  const kind = exterior ? 'exterior-screen' : 'blackout-blind';
+  group.userData = {kind, openingId: opening.id, roomId: opening.roomId, extension: 0};
   group.position.copy(head);
-  group.position.z -= .073;
+  if (exterior) group.position.addScaledVector(normal,.045);
+  else group.position.z -= .073;
   group.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(across, downhill, normal));
+  return {group,width,length};
+}
 
+function roofBlindAssembly(THREE, opening, unitBox, {aluminium,textile,exterior}) {
+  const {group,width,length} = roofBlindFrame193(THREE,opening,exterior);
   function part(name, x, y, z, w, h, depth, material = aluminium) {
-    const mesh = new THREE.Mesh(unitBox, material);
+    const mesh = new THREE.Mesh(depth ? unitBox : new THREE.PlaneGeometry(1,1),material);
     mesh.name = group.name + '-' + name;
     mesh.position.set(x, y, z);
-    mesh.scale.set(w, h, depth);
+    mesh.scale.set(w, h, depth || 1);
     mesh.castShadow = mesh.receiveShadow = true;
     group.add(mesh);
     return mesh;
   }
 
-  part('cassette', 0, .031, 0, width, .074, .054);
+  part('cassette', 0, .031, exterior ? .012 : 0, width, .074, .054);
   for (const sign of [-1, 1]) {
     part(sign < 0 ? 'left-track' : 'right-track', sign * (width / 2 - .010), length / 2, 0, .020, length, .027);
   }
-  const sheet = part('fabric', 0, 0, .002, width - .019, 1, .0014, textile);
-  const bar = part('bottom-bar', 0, 0, -.006, width - .018, .027, .023);
-  const grip = part('grip', 0, 0, -.022, .115, .018, .013);
+  const sheet = part('fabric', 0, 0, .002, width - .019, 1, exterior ? 0 : .0014, textile);
+  const bar = part('bottom-bar', 0, 0, exterior ? 0 : -.006, width - .018, .027, .023);
+  const grip = exterior ? null : part('grip', 0, 0, -.022, .115, .018, .013);
   function position(extension) {
     group.userData.extension = extension;
     const exposed = (length - .059) * extension;
     sheet.visible = exposed > 0;
     sheet.scale.y = exposed;
     sheet.position.y = .054 + exposed / 2;
-    grip.position.y = bar.position.y = .058 + exposed;
+    bar.position.y = .058 + exposed;
+    if (grip) grip.position.y = bar.position.y;
+    if (exterior) {
+      const uv = sheet.geometry.attributes.uv, pitch = .0016;
+      for (let i=0; i<uv.count; i++) uv.setXY(i, (i%2)*sheet.scale.x/pitch, i<2 ? 0 : exposed/pitch);
+      uv.needsUpdate = true;
+    }
   }
   position(0);
   return {group, position};
 }
 
-export function createRoofBlinds193(THREE, scene, openings, makePicker) {
-  const aluminium = new THREE.MeshStandardMaterial({name: 'Satin aluminium blind profiles', color: '#b3ada3', metalness: .48, roughness: .43});
-  const textile = new THREE.MeshStandardMaterial({name: 'Opaque linen-coloured blackout fabric', color: '#c4b8a4', roughness: .98});
+function roofShadeTargets193(THREE, scene, openings) {
+  const inner = {
+    aluminium:new THREE.MeshStandardMaterial({name:'Satin aluminium blind profiles',color:'#b3ada3',metalness:.48,roughness:.43}),
+    textile:new THREE.MeshStandardMaterial({name:'Opaque linen-coloured blackout fabric',color:'#c4b8a4',roughness:.98})
+  };
+  const outer = {
+    aluminium:new THREE.MeshStandardMaterial({color:'#262b30',metalness:.38,roughness:.48}),
+    textile:roofScreenFabric193(THREE),exterior:true
+  };
   const unitBox = new THREE.BoxGeometry(1, 1, 1);
   const handles = new Map(), reveals = [];
   for (const opening of openings.filter(o => o.parcel === '193')) {
     const glass = scene.getObjectByName(opening.id);
-    const blind = roofBlindAssembly(THREE, opening, aluminium, textile, unitBox);
-    glass.add(blind.group);
-    handles.set(glass, blind);
+    const blind = roofBlindAssembly(THREE,opening,unitBox,inner);
+    const screen = roofBlindAssembly(THREE,opening,unitBox,outer);
+    glass.add(blind.group,screen.group);
+    handles.set(glass, screen);
+    handles.set(screen.group, screen);
     handles.set(blind.group, blind);
     reveals.push(glass.getObjectByName(opening.id + '-reveal'));
   }
+  return {handles,reveals};
+}
+
+export function createRoofBlinds193(THREE, scene, openings, makePicker) {
+  const {handles,reveals} = roofShadeTargets193(THREE,scene,openings);
   const pick = makePicker([...handles.keys(), ...reveals]);
   const moving = new Map();
   function update(now) {

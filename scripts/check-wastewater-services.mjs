@@ -45,11 +45,23 @@ function gradedPipes(meshes,slope){
 test('the garage-side domestic collector connects to the real wall penetration and discharges by gravity into the BioDisc',async()=>{
   const data=JSON.parse(await read('../trzy-domy-3d/interior-data.json'));
   const {createIndoorServices}=await load(await read('../src/model/indoor-services.js'));
-  const collector=createIndoorServices(THREE,null,data).getObjectByName('collector-to-exterior');
+  const indoor=createIndoorServices(THREE,null,data);
+  const collector=indoor.getObjectByName('collector-to-exterior');
   const exit=new THREE.Vector3(...collector.userData.to).applyMatrix4(planToSite);
   const raw=system.children.filter(m=>m.name.startsWith('building-inlet-'));
   assert(raw.length>0);
   assert(exit.distanceTo(axisEnds(raw[0])[0])<1e-6,'indoor and outdoor ends meet in world coordinates');
+  const garage=indoor.getObjectByName('family-collector');
+  const trunk=new THREE.Line3(...[collector.userData.from,collector.userData.to].map(p=>new THREE.Vector3(...p)));
+  const joint=new THREE.Vector3(...garage.userData.to);
+  assert(trunk.closestPointToPoint(joint,true,new THREE.Vector3()).distanceTo(joint)<1e-6,'garage branch joins the indoor collector');
+  const outside=new THREE.Line3(...axisEnds(raw[0]).map(p=>p.applyMatrix4(siteToPlan)));
+  const vertices=garage.geometry.attributes.position,nearest=new THREE.Vector3();
+  for(let i=0;i<vertices.count;i++){
+    const vertex=new THREE.Vector3().fromBufferAttribute(vertices,i);
+    outside.closestPointToPoint(vertex,true,nearest);
+    assert(vertex.distanceTo(nearest)>raw[0].geometry.parameters.radiusTop,'garage branch overlaps the outside inlet');
+  }
   const inlet=gradedPipes(raw,.02);
   const expected=system.localToWorld(new THREE.Vector3(0,-.98,wastewater193.inletInvert+.055));
   assert(inlet.distanceTo(expected)<1e-6);

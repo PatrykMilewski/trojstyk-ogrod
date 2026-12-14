@@ -9,7 +9,11 @@ export function addIconInterior(options) {
  iconInteriorOfficeBacking(context);
  iconInteriorFurnishings(context);
  const robotCabinet=iconKitchenRobotControl(context);
- iconPlantOutdoorUnit(context);
+ const finishes=iconPlantPalette(context);
+ iconPlantSilencers(context,finishes);
+ iconPlantWaterFixtures(context,finishes);
+ iconPlantRadiators(context,finishes);
+ iconPlantOutdoorUnit(context,finishes);
  iconSeatedLounge(context);
  options.fitGarage?.(context);
  const projector=iconLivingProjector(context);
@@ -25,7 +29,11 @@ export function addIconInterior(options) {
  iconFramedArt(context);
  iconChildBedroomFinishes(context);
  iconStairPhotoGallery(context);
- if(context.data.electrical)iconLoftElectrical(context);
+ if(context.data.electrical){
+  iconLoftElectrical(context);
+  iconElectricalAccessories(context);
+  iconLightningProtection(context);
+ }
  options.joinStory?.(options.THREE,context.group);
  const exteriorLights=iconExteriorLighting(context);
  const driveGate=iconSlidingDriveGate(context,options.siteGate);
@@ -40,46 +48,65 @@ const iconInteriorContains = (p,r)=>{let yes=false;for(let i=0,j=r.length-1;i<r.
 
 const iconGroundFacadeDepth=facade=>facade?.thickness??.48;
 
-function iconVentilationTerminals({THREE,data,mesh,material,ceilingAt}) {
+function iconVentilationTerminals({THREE,data,mesh,material,ceilingAt,box}) {
  const enamel=material('#ece8de',{roughness:.58}),recess=material('#555651');
  const layers=[
   ['bezel',new THREE.CylinderGeometry(.097,.097,.012,32),.004,enamel],
   ['annulus',new THREE.CylinderGeometry(.078,.078,.012,32),.013,recess],
   ['valve',new THREE.CylinderGeometry(.062,.065,.016,32),.023,enamel]
  ];
- const down=[0,0,-1],north=[0,1,0],south=[0,-1,0];
- const slabEdge=data.void.box[1];
- const wallFace=(id,side)=>{
-  const wall=data.walls.find(w=>w.id===id);
-  return wall.a[1]+side*wall.thickness/2;
- };
  const terminals=[
-  ['salon','0.4','supply',1.76,slabEdge,2.99,north],
-  ['jadalnia','0.4','supply',7.06,slabEdge,2.99,north],
-  ['bawialnia','0.8','supply',13.12,5.64],
-  ['gabinet','0.9','supply',12.78,10.73],
-  ['pokoj-1','1.1','supply',4.19,wallFace('u-room1',-1),5.55,south],
-  ['pokoj-2','1.3','supply',4.26,wallFace('u-bath-room2',1),6.55,north],
-  ['sypialnia','1.8','supply',11.27,wallFace('u-suite-front',1),5.55,north],
-  ['spizarnia','0.2','extract',1.40,7.61],
-  ['techniczne','0.3','extract',4.64,7.16],
-  ['kuchnia','0.4','extract',3.50,9.65],
-  ['wiatrolap','0.6','extract',9.42,5.62],
-  ['lazienka-dol','0.7','extract',10.53,7.07],
-  ['lazienka-gora','1.2','extract',3.46,4.52],
-  ['pralnia','1.5','extract',7.08,6.99],
-  ['lazienka-prywatna','1.6','extract',10.37,7.24],
-  ['garderoba','1.7','extract',12.57,7.16]
+  ['techniczne-nawiew','0.3','supply',15,6.00,7.24],
+  ['bawialnia','0.8','supply',40,12.48,4.95],
+  ['gabinet','0.9','supply',40,13.87,10.48],
+  ['spizarnia','0.2','extract',25,2.17,7.55],
+  ['techniczne','0.3','extract',15,4.85,7.60],
+  ['kuchnia','0.4','extract',40,2.54,9.78],
+  ['kuchnia-2','0.4','extract',40,4.56,9.78],
+  ['wiatrolap','0.6','extract',20,7.44,5.22],
+  ['lazienka-dol','0.7','extract',50,10.29,7.40],
+  ['salon','0.4','supply',60,.97,15.25],
+  ['jadalnia','0.4','supply',60,7.39,15.25],
+  ['salon-gora','0.4','extract',40,3.96,10.47],
+  ['pokoj-1','1.1','supply',45,2.52,.62],
+  ['pokoj-2','1.3','supply',45,3.63,9.44],
+  ['sypialnia','1.8','supply',60,13.58,9.85],
+  ['lazienka-gora','1.2','extract',50,3.06,4.69],
+  ['pralnia','1.5','extract',20,7.18,6.72],
+  ['lazienka-prywatna','1.6','extract',50,10.05,6.72],
+  ['garderoba','1.7','extract',20,12.43,6.72]
  ];
  const axis=new THREE.Vector3(0,1,0);
- for(const [id,room,side,x,y,wallZ,normal=down] of terminals){
-  const z=wallZ??(room.startsWith('0.')?data.levels.groundCeiling:ceilingAt(x,y));
-  const direction=new THREE.Vector3(...normal);
+ for(const [id,room,side,flowM3h,x,y] of terminals){
+  const roof=room.startsWith('1.')||(y>data.void.box[1]&&x<data.stairs.box[0]);
+  const z=roof?ceilingAt(x,y):data.levels.groundCeiling;
+  const direction=roof?new THREE.Vector3(ceilingAt(x+.01,y)-ceilingAt(x-.01,y),
+   ceilingAt(x,y+.01)-ceilingAt(x,y-.01),-.02).normalize():new THREE.Vector3(0,0,-1);
   for(const [name,geometry,offset,finish] of layers){
    const part=mesh(geometry,finish,'hrv-'+id+'-'+name);
    part.position.set(x,y,z).addScaledVector(direction,offset);
    part.quaternion.setFromUnitVectors(axis,direction);
-   if(name==='valve')part.userData={kind:'finished-air-terminal',room,side};
+   if(name==='valve')part.userData={kind:'finished-air-terminal',id,room,side,flowM3h,port:[x,y,z]};
+  }
+ }
+ iconVentilationGrilles({THREE,mesh,box,material});
+}
+
+function iconVentilationGrilles({THREE,mesh,box,material}) {
+ const graphite=material('#41464b',{roughness:.48,metalness:.6}),dark=material('#24292b');
+ for(const [id,y,z,w,h] of [['intake',7.87,2.57,.30,.20],['exhaust',5.73,2.57,.30,.20],['hood',6.24,.34,.20,.16]]){
+  const face=box('air-grille-'+id,[-.025,y-w/2,-.001,y+w/2],z-h/2,h,dark);
+  face.userData={kind:'air-grille',port:[0,y,z]};
+  for(let i=0;i<6;i++)box('air-louvre-'+id+'-'+i,[-.039,y-w/2,-.023,y+w/2],z-h/2+i*h/6,.014,graphite);
+ }
+ for(const [i,y,z] of [[1,1.25,2.42],[2,4.17,.36]]){
+  for(const [side,x] of [['outside',-.013],['inside',.513]]){
+   const cap=mesh(new THREE.CylinderGeometry(.08,.08,.028,24),graphite,'air-grille-g160-'+i+'-'+side);
+   cap.rotation.z=Math.PI/2;cap.position.set(x,y,z);
+   for(let j=-2;j<=2;j++){
+    const w=Math.sqrt(.071**2-(j*.024)**2),face=x+Math.sign(x)*.015;
+    box(cap.name+'-slot-'+j,[face-.002,y-w,face+.002,y+w],z+j*.024-.006,.012,dark);
+   }
   }
  }
 }
@@ -88,8 +115,10 @@ function iconAtticSection(data) {
  const {kneeClearHeightM=.78,eaveToFinishedWallFaceM=.50,pitchDeg=45}=data.atticSection??{};
  const pitch=Math.tan(pitchDeg*Math.PI/180),span=4.25;
  const ridge=data.levels.upper+kneeClearHeightM+(span-eaveToFinishedWallFaceM)*pitch;
- const roof=(x,y)=>ridge-pitch*Math.min(x<=8.500001?Math.abs(x-span):Infinity,
+ const baseRoof=(x,y)=>ridge-pitch*Math.min(x<=8.500001?Math.abs(x-span):Infinity,
   x>=span-.000001&&y>=4.209999&&y<=12.710001?Math.abs(y-8.46):Infinity);
+ const livingDrop=(data.atticSection?.livingExtraInsulationM??0)*Math.hypot(1,pitch);
+ const roof=(x,y)=>baseRoof(x,y)-(x<data.stairs.box[0]&&y>=data.void.box[1]?livingDrop:0);
  const closedRooms=data.atticSection?.flatCeilingRoomIds??['1.2','1.5','1.6','1.7'];
  const closed=data.rooms.filter(room=>closedRooms.includes(room.id)).flatMap(room=>{
   if(!room.outline)return [room.box];
@@ -112,7 +141,7 @@ function iconAtticSection(data) {
   const panel=closed.find(([x0,y0,x1,y1])=>x>=x0&&x<=x1&&y>=y0&&y<=y1);
   return panel?Math.min(panel[4],roof(x,y)):roof(x,y);
  };
- return {roof,ceiling,closed,ridge,pitch,wallDepth:eaveToFinishedWallFaceM};
+ return {roof,baseRoof,livingDrop,ceiling,closed,ridge,pitch,wallDepth:eaveToFinishedWallFaceM};
 }
 
 function iconInteriorSetup({THREE,scene,house,data,cutRoof=geometry=>geometry}) {
@@ -151,7 +180,16 @@ function iconInteriorSetup({THREE,scene,house,data,cutRoof=geometry=>geometry}) 
  const slab = (id,outline,holes,z,depth,mat) => {const shape=new THREE.Shape(outline.map(p=>new THREE.Vector2(...p)));shape.holes=holes.map(path);const m=mesh(new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:false}),mat,id);m.position.z=z;return m;};
  const beamInstances=new Map();
  const beam = (id,a,b,r=.025,mat=mats.metal) => {const key=[a.map(n=>n.toFixed(6)).join(','),b.map(n=>n.toFixed(6)).join(',')].sort().join('|')+'|'+r+'|'+mat.uuid;if(beamInstances.has(key))return beamInstances.get(key);const av=new THREE.Vector3(...a),bv=new THREE.Vector3(...b),d=bv.clone().sub(av);const m=mesh(new THREE.CylinderGeometry(r,r,d.length(),8),mat,id);m.position.copy(av.add(bv).multiplyScalar(.5));m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());beamInstances.set(key,m);return m;};
- const rail = (id,a,b,z,frame,endPost=true) => {
+ const rail=iconInteriorRailing({beam,box,mats,obstacle});
+ const section=iconAtticSection(data),ceilingAt=section.ceiling;
+ const wall=iconInteriorWallBuilder({THREE,data,material,mats,mesh,obstacle,beam,section});
+ const opening = (start,end,bottom=0,top=2.35,glass=true) => ({start,end,bottom,top,glass});
+ const contains = iconInteriorContains;
+ return {THREE, scene, house, data, group, world, ring, navigation, mats, material, mesh, box, obstacle, floor, slab, beam, rail, wall, opening, contains, ceilingAt, section, cutRoof};
+}
+
+function iconInteriorRailing({beam,box,mats,obstacle}) {
+ return (id,a,b,z,frame,endPost=true) => {
   beam(id+'-top',[...a,z+1.05],[...b,z+1.05],.025,frame);
   const length=Math.hypot(b[0]-a[0],b[1]-a[1]),count=Math.max(1,Math.ceil(length/1.15));
   const point=i=>a.map((v,k)=>v+(b[k]-v)*i/count);
@@ -170,8 +208,11 @@ function iconInteriorSetup({THREE,scene,house,data,cutRoof=geometry=>geometry}) 
   const max=a.map((v,k)=>Math.max(v+pad(a,k),b[k]+pad(b,k)));
   obstacle(id,[...min,...max],z,z+1.075);
  };
- const section=iconAtticSection(data),ceilingAt=section.ceiling;
- const wall = (id,a,b,z0,z1,thickness,openings=[],profile=null,hallFace=null) => {
+}
+
+function iconInteriorWallBuilder(context) {
+ const {THREE,data,material,mats,mesh,obstacle,section}=context;
+ return (id,a,b,z0,z1,thickness,openings=[],profile=null,hallFace=null) => {
   const external=id.startsWith('facade-')||id.startsWith('upper-')||id.endsWith('-gable');
   const corners=external?[a,b].map(p=>{
    const turn=iconInteriorCorner(p,z0===0?data.exterior.ground:data.exterior.upper);
@@ -198,8 +239,9 @@ function iconInteriorSetup({THREE,scene,house,data,cutRoof=geometry=>geometry}) 
   const plinth=external&&z0===0?finishes.push(mats.plinth)-1:undefined;
   const windowReturns=external&&!gardenWindow?openings.flatMap((o,i)=>{
    const terraceSlider=id==='facade-terrace'&&!o.glass,garageDoor=id==='facade-garage';
-   if(!o.glass&&!terraceSlider&&!garageDoor)return [];
-   return [{polygon:holes[i],plane:garageDoor?-thickness/2:terraceSlider?-.055:0}];
+   if(!o.glass&&!o.opaquePanel&&!terraceSlider&&!garageDoor)return [];
+   return [{polygon:holes[i],plane:garageDoor?-thickness/2:terraceSlider?-iconSideTrackOffset:0,
+    floorSill:o.bottom===data.levels.upper?o.bottom:undefined}];
   }):[];
   const returnFinish=windowReturns.length?finishes.push(mats.gardenFrame)-1:undefined;
   const geometry=iconInteriorWallGeometry(THREE,{plinth,windowReturns,returnFinish,gardenReveal:id==='garden-gable'?'boards':id==='facade-garden'?'black':null,a,ux,uy,L,z0,z1,thickness,outer,holes,ceilingAt:section.roof,sloped:id.startsWith('u-'),external,nx,ny,corners,paintedFrom,hallFace,paintZones,flushDoors:openings.filter(o=>o.flush&&hallFace&&o.start>=hallFace.from&&o.end<=hallFace.to)});
@@ -209,39 +251,49 @@ function iconInteriorSetup({THREE,scene,house,data,cutRoof=geometry=>geometry}) 
   for(let i=1;i<cuts.length;i++){const start=cuts[i-1],end=cuts[i];if(end-start<.001)continue;const opening=openings.find(o=>(start+end)/2>o.start&&(start+end)/2<o.end);const ax=a[0]+ux*start,ay=a[1]+uy*start,bx=a[0]+ux*end,by=a[1]+uy*end,bounds=[Math.min(ax,bx)-Math.abs(uy)*thickness/2,Math.min(ay,by)-Math.abs(ux)*thickness/2,Math.max(ax,bx)+Math.abs(uy)*thickness/2,Math.max(ay,by)+Math.abs(ux)*thickness/2];
    if(!opening)obstacle(id+'-'+i,bounds,z0,z1);else{if(opening.bottom>z0+.01)obstacle(id+'-sill-'+i,bounds,z0,opening.bottom);if(opening.top<z1-.01)obstacle(id+'-header-'+i,bounds,opening.top,z1);}
   }
-  for(const [i,o] of openings.entries()){
-   const points=o.poly||[[o.start,o.bottom],[o.end,o.bottom],[o.end,o.top],[o.start,o.top]],recess=o.recess||0,to3=p=>[a[0]+ux*p[0]-nx*recess,a[1]+uy*p[0]-ny*recess,p[1]];
-   if(recess>thickness/2)iconInteriorWindowReveal({THREE,mesh,material:id==='garden-gable'?mats.charredBoards:mats.wall,id:id+'-reveal-'+i,points:o.wallPoly||points,to3,normal:[nx,ny],depth:recess-thickness/2});
-   if(o.casement)continue;
-   if(!o.flush&&id!=='facade-garage')for(let j=0;j<points.length;j++){
-    const p=points[j],q=points[(j+1)%points.length];
-    beam(id+'-opening-'+i+'-frame-'+j,to3(p),to3(q),.025,glazingFrame);
-   }
-   if(o.glass){
-    const panes=o.panels??1;
-    for(let pane=0;pane<panes;pane++){
-     const left=o.start+(o.end-o.start)*pane/panes,right=o.start+(o.end-o.start)*(pane+1)/panes;
-     if(pane>0)beam(id+'-mullion-'+i+'-'+pane,to3([left,o.bottom]),to3([left,o.top]),.025,glazingFrame);
-     if(pane===o.slidingPanel)continue;
-     const outline=panes===1?points:[[left,o.bottom],[right,o.bottom],[right,o.top],[left,o.top]];
-     const glass=iconGlassGeometry(THREE,outline,to3);
-     mesh(glass,mats.glass,id+'-glass-'+i+(panes===1?'':'-pane-'+pane)).castShadow=false;
-     const [x0,y0]=to3([left,0]),[x1,y1]=to3([right,0]);
-     obstacle(id+'-glass-barrier-'+i+(panes===1?'':'-pane-'+pane),
-      [Math.min(x0,x1)-.035,Math.min(y0,y1)-.035,Math.max(x0,x1)+.035,Math.max(y0,y1)+.035],o.bottom,o.top);
-    }
-    const dividers=o.dividers??(panes===1&&o.end-o.start>2?[(o.start+o.end)/2]:[]);
-    for(const u of dividers){
-     const height=iconGlassHeadAt(points,u);
-     const name=o.dividers?'garden-upper-triangle-mullion-'+u:id+'-mullion-'+i;
-     beam(name,to3([u,o.bottom]),to3([u,height]),.025,glazingFrame);
-    }
+  iconWallOpenings(context,{id,a,ux,uy,nx,ny,thickness,openings,glazingFrame});
+ };
+}
+
+function iconWallOpenings({THREE,mesh,mats,beam,obstacle},{id,a,ux,uy,nx,ny,thickness,openings,glazingFrame}) {
+ for(const [i,o] of openings.entries()){
+  const points=o.poly||[[o.start,o.bottom],[o.end,o.bottom],[o.end,o.top],[o.start,o.top]],recess=o.recess||0,to3=p=>[a[0]+ux*p[0]-nx*recess,a[1]+uy*p[0]-ny*recess,p[1]];
+  if(recess>thickness/2)iconInteriorWindowReveal({THREE,mesh,material:id==='garden-gable'?mats.charredBoards:mats.wall,id:id+'-reveal-'+i,points:o.wallPoly||points,to3,normal:[nx,ny],depth:recess-thickness/2});
+  if(o.casement||o.opaquePanel)continue;
+  if(!o.flush&&id!=='facade-garage')for(let j=0;j<points.length;j++){
+   const p=points[j],q=points[(j+1)%points.length];
+   const entry=id==='facade-front-wing'&&!o.glass;
+   const frame=id+'-opening-'+i+'-frame-'+j;
+   if(j===0&&o.slidingPanel!==undefined){
+    const [l,r]=iconGardenDivisions(o);
+    beam(frame,to3(p),to3([l,o.bottom]),.025,glazingFrame);
+    beam(frame+'-right',to3([r,o.bottom]),to3(q),.025,glazingFrame);
+   }else if(j!==0||!(entry||id==='facade-terrace'&&!o.glass)){
+    beam(frame,to3(p),to3(q),entry?.004:.025,glazingFrame);
    }
   }
- };
- const opening = (start,end,bottom=0,top=2.35,glass=true) => ({start,end,bottom,top,glass});
- const contains = iconInteriorContains;
- return {THREE, scene, house, data, group, world, ring, navigation, mats, material, mesh, box, obstacle, floor, slab, beam, rail, wall, opening, contains, ceilingAt, section, cutRoof};
+  if(o.glass){
+   const panes=o.panels??1,edges=o.panelEdges?[o.start,...o.panelEdges,o.end]:null;
+   for(let pane=0;pane<panes;pane++){
+    const left=edges?.[pane]??o.start+(o.end-o.start)*pane/panes,right=edges?.[pane+1]??o.start+(o.end-o.start)*(pane+1)/panes;
+    if(pane>0)beam(id+'-mullion-'+i+'-'+pane,to3([left,o.bottom]),to3([left,o.top]),.025,glazingFrame);
+    if(pane===o.slidingPanel)continue;
+    const outline=panes===1?points:[[left,o.bottom],[right,o.bottom],[right,o.top],[left,o.top]];
+    const glass=iconGlassGeometry(THREE,outline,to3);
+    mesh(glass,mats.glass,id+'-glass-'+i+(panes===1?'':'-pane-'+pane)).castShadow=false;
+    const [x0,y0]=to3([left,0]),[x1,y1]=to3([right,0]);
+    obstacle(id+'-glass-barrier-'+i+(panes===1?'':'-pane-'+pane),
+     [Math.min(x0,x1)-.035,Math.min(y0,y1)-.035,Math.max(x0,x1)+.035,Math.max(y0,y1)+.035],o.bottom,o.top);
+   }
+   for(const [u,v,z] of o.rails??[])beam(id+'-rail-'+u+'-'+z,to3([u,z]),to3([v,z]),.025,glazingFrame);
+   const dividers=o.dividers??(panes===1&&o.end-o.start>2?[(o.start+o.end)/2]:[]);
+   for(const u of dividers){
+    const height=iconGlassHeadAt(points,u);
+    const name=id==='garden-gable'?'garden-upper-triangle-mullion-'+u:id+'-mullion-'+i;
+    beam(name,to3([u,o.bottom]),to3([u,height]),.025,glazingFrame);
+   }
+  }
+ }
 }
 
 function iconGlassHeadAt(outline,u) {
@@ -357,7 +409,7 @@ function iconInteriorWallGeometry(THREE,options) {
   if(window){
    const out=Math.sign(-uy*nx+ux*ny),plane=window.plane*out,front=out*thickness/2,back=-front;
    quad(...face(Math.min(plane,front),Math.max(plane,front)),options.returnFinish);
-   if(plane!==back)quad(...face(Math.min(back,plane),Math.max(back,plane)),zones.find(zone=>zone.side===-out)?.index??base);
+   if(plane!==back&&z!==window.floorSill)quad(...face(Math.min(back,plane),Math.max(back,plane)),zones.find(zone=>zone.side===-out)?.index??base);
    return;
   }
   if(!zones.length){quad(...face(-thickness/2,thickness/2),flush?1:base);return;}
@@ -417,15 +469,41 @@ function iconInteriorInsetSlab(outline,exterior,distance) {
  });
 }
 
-function iconGroundFloorAndThreshold({data,slab,mats}) {
- const garage=data.facades.find(facade=>facade.id==='facade-garage');
- const door=garage.openings[0],outerY=garage.a[1],innerY=outerY+garage.thickness;
- const left=garage.a[0]+door.start,right=garage.a[0]+door.end;
- const threshold=[[left,outerY],[left,innerY],[right,innerY],[right,outerY]];
- const outline=data.exterior.ground.flatMap(p=>p[0]===garage.a[0]&&p[1]===outerY?[p,...threshold]:[p]);
- slab('ground-floor',outline,[],-.12,.12,mats.oak);
- slab('garage-threshold',threshold,[],-.12,.128,mats.tile);
+function iconGardenDivisions({start,end,panelEdges}) {
+ const span=(end-start)/3;
+ return panelEdges??[start+span,end-span];
 }
+
+const iconSideTrackOffset=.055,iconGardenTrackOffset=.065;
+
+function iconGroundFloorAndThreshold({data,slab,mats}) {
+ const outline=data.exterior.ground.flatMap((p,i,ring)=>{
+  const q=ring[(i+1)%ring.length],same=(a,b)=>a[0]===b[0]&&a[1]===b[1];
+  const wall=data.facades.find(({a,b})=>same(a,p)&&same(b,q)||same(b,p)&&same(a,q));
+  if(!wall?.openings.length)return [p];
+  const dx=Math.sign(q[0]-p[0]),dy=Math.sign(q[1]-p[1]),depth=iconGroundFacadeDepth(wall);
+  const point=(u,d)=>[wall.a[0]+Math.abs(dx)*u-dy*d,wall.a[1]+Math.abs(dy)*u+dx*d];
+  const {id,openings}=wall,glass=depth/2;
+  const spans=id==='facade-wing-end'?[{...openings[0],end:openings.at(-1).end}]:openings;
+  const edge=[];
+  for(const [index,o] of spans.entries()){
+   const {start,end}=o,sideSlider=id==='facade-terrace'&&!o.glass;
+   const inset=sideSlider?glass+iconSideTrackOffset:o.glass?glass:depth;
+   const cut=[point(start,0),point(start,inset),point(end,inset),point(end,0)];
+   if(id==='facade-garage')slab('garage-threshold',cut,[],-.12,.128,mats.tile);
+   if(id==='facade-garden'){
+    const [l,r]=iconGardenDivisions(o),track=glass+iconGardenTrackOffset;
+    cut.splice(2,0,point(l,glass),point(l,track),point(r,track),point(r,glass));
+   }else if(o.glass)slab(id+'-sill-'+index,cut,[],-.12,.12,mats.gardenFrame);
+   if(index&&spans[index-1].end===start){edge.pop();cut.shift();}
+   edge.push(...cut);
+  }
+  return [p,...(same(p,wall.a)?edge:edge.reverse())];
+ });
+ slab('ground-floor',outline,[],-.12,.12,mats.oak);
+}
+
+const iconTileRise=.0005;
 
 function iconInteriorFloorsAndPartitions(context) {
  const {data, navigation, ring, world, floor, slab, mats, obstacle, wall, opening, contains} = context;
@@ -453,19 +531,45 @@ function iconInteriorFloorsAndPartitions(context) {
  const [sx,sy,ex,ey]=data.stairs.box;
  const upperOutline=[[0,0],[8.5,0],[8.5,4.21],[14.64,4.21],[14.64,12.71],[8.5,12.71],[8.5,ey],[ex,ey],[ex,sy],[sx,sy],[sx,voidStart],[0,voidStart]];
  const structureOutline=iconInteriorInsetSlab(upperOutline,data.exterior.upper,.18);
- slab('upper-structure',structureOutline,[],2.8,.4,mats.ceiling);
- slab('upper-oak-finish',structureOutline,[],3.2,.015,mats.oak);
+ slab('upper-structure',structureOutline,[],2.8,.385,mats.ceiling);
+ const oakOutline=iconInteriorInsetSlab(upperOutline,data.exterior.upper,context.section.wallDepth/2);
+ slab('upper-oak-finish',oakOutline,[],3.185,.015,mats.oak);
  const xs=[...new Set([0,.5,sx,8.5,ex,14.64])].sort((a,b)=>a-b),ys=[0,4.21,sy,voidStart,ey,12.71,17.63,18.13];
  for(let i=1;i<xs.length;i++)for(let j=1;j<ys.length;j++){const b=[xs[i-1],ys[j-1],xs[i],ys[j]],p=[(b[0]+b[2])/2,(b[1]+b[3])/2];if(contains(p,data.exterior.upper)&&!contains(p,stairHole)&&!contains(p,livingHole)){floor('upper-'+i+'-'+j,b,3.2);obstacle('upper-slab-'+i+'-'+j,b,2.8,3.2);navigation.obstacles[navigation.obstacles.length-1].kind='slab';}}
- for(const room of data.rooms){const z=room.id.startsWith('1.')?3.215:0;if(room.finish==='tile')slab('finish-'+room.id,room.outline||ring(room.box),[],z,.008,mats.tile);}
+ for(const room of data.rooms){
+  if(room.finish!=='tile')continue;
+  const z=room.id.startsWith('1.')?data.levels.upper:data.levels.ground;
+  // A sub-millimetre reveal separates tile and continuous oak in the depth buffer.
+  slab('finish-'+room.id,room.outline||ring(room.box),[],room.id==='0.1'?z:z+iconTileRise-.008,.008,mats.tile);
+ }
  for(const w of data.walls){
   if(w.finish==='clear-glass'||w.finish==='reeded-glass'){iconVestibuleScreen(context,w);continue;}
   const z=w.level?3.2:0,top=w.level?8.3:data.levels.groundCeiling;
   const hallFace=iconHallWallFinish(data,w);
   const doors=w.doors.map(([start,end],i)=>({...opening(start,end,z,z+2.1,false),flush:Boolean(w.doorLeaves?.[i])}));
   wall(w.id,w.a,w.b,z,top,w.thickness,doors,null,hallFace);
-  w.doorLeaves?.forEach((spec,i)=>iconFlushDoor(context,w,doors[i],spec));
+  w.doorLeaves?.forEach((spec,i)=>iconLinedDoor(context,w,doors[i],spec,z));
  }
+}
+
+function iconLinedDoor(context,w,door,spec,z){
+ const dx=w.b[0]-w.a[0],dy=w.b[1]-w.a[1],length=Math.hypot(dx,dy),u=dx/length,v=dy/length;
+ const hall=spec.leftFinish==='coral'||spec.rightFinish==='coral';
+ const lining=hall?Array(6).fill(context.mats.hall):context.mats.wall;
+ if(hall){
+  // The left side of a directed wall faces (-v, u). Wrap the reveal in hall paint.
+  const left=u?(u>0?2:3):(v>0?1:0);
+  lining[left]=iconDoorPaint(context,spec.leftFinish);
+  lining[left^1]=iconDoorPaint(context,spec.rightFinish);
+ }
+ const jamb=(id,start,end,base,height)=>{
+  const x=w.a[0]+u*start,y=w.a[1]+v*start,d=w.thickness/2;
+  context.box('lining-'+spec.id+'-'+id,[x-Math.abs(v)*d,y-Math.abs(u)*d,x+u*(end-start)+Math.abs(v)*d,y+v*(end-start)+Math.abs(u)*d],base,height,lining);
+ };
+ jamb('start',door.start,door.start+.05,z,2);
+ jamb('end',door.end-.05,door.end,z,2);
+ jamb('head',door.start,door.end,z+2,.10);
+ iconFlushDoor(context,w,{...door,start:door.start+.05,end:door.end-.05,top:z+2},spec);
 }
 
 function iconClipFloorPlan(outline,axis,limit) {
@@ -597,7 +701,7 @@ function iconBespokeWalkDoors(context) {
  iconMovingAssembly(context,'vestibule-glass-door',screenParts,screen.a[0]+left,screen.a[1],0,right-left,1);
  const front=data.facades.find(f=>f.id==='facade-front-wing'),entry=front.openings[0];
  const entryParts=group.children.filter(o=>o.name==='entry-main-door-leaf'||o.name.startsWith('entry-main-pull-'));
- iconMovingAssembly(context,'front-entry-door',entryParts,front.a[0]+entry.start+.006,front.a[1]+iconGroundFacadeDepth(front)/2-.027,0,entry.end-entry.start-.012,-1);
+ iconMovingAssembly(context,'front-entry-door',entryParts,front.a[0]+entry.start+(entry.end-entry.start-entry.clearWidth)/2+.006,front.a[1]+iconGroundFacadeDepth(front)/2-.027,0,entry.clearWidth-.012,-1);
  const pantry=group.getObjectByName('kitchen-pantry-closed-leaf'),pull=group.getObjectByName('kitchen-pantry-leaf-pull');
  if(pantry){
   const {width,height:thickness}=pantry.geometry.parameters;
@@ -682,7 +786,9 @@ function iconEntryReturn(context) {
  for(const [start,count,finish] of [[0,6,1],[6,6,2],[12,12,0],[24,6,1],[30,6,0]])geometry.addGroup(start,count,finish);
  mesh(geometry,[mats.vestibule,mats.garage,mats.wall],'entry-garage-jamb-return');
  obstacle('entry-garage-jamb-return',[innerX,cornerY,cornerX,backY],0,top);
- const x0=cornerX+door.start,x1=cornerX+door.end,y=cornerY+wallDepth/2;
+ const jamb=(door.end-door.start-door.clearWidth)/2;
+ const x0=cornerX+door.start+jamb,x1=x0+door.clearWidth,y=cornerY+wallDepth/2;
+ for(const x of [x0-jamb,x1])box('entry-jamb-'+x,[x,y-.041,x+jamb,y+.041],0,door.top,mats.dark);
  box('entry-main-door-leaf',[x0+.006,y-.027,x1-.006,y+.027],.008,door.top-.014,mats.indigoSteel);
  for(const sign of [-1,1]){
   const face=y+sign*.085,pull=x1-.14;
@@ -710,24 +816,12 @@ function iconGlazedSlider(context,name,prefix,x,y,yaw,width,opening) {
 function iconTerraceSlider(context) {
  const wall=context.data.facades.find(f=>f.id==='facade-terrace');
  const opening=wall.openings.find(o=>!o.glass),width=opening.end-opening.start;
- const x=wall.a[0]-iconGroundFacadeDepth(wall)/2-.055;
+ const x=wall.a[0]-iconGroundFacadeDepth(wall)/2-iconSideTrackOffset;
  iconGlazedSlider(context,'garden-terrace-slider','terrace-slider',x,wall.a[1]+opening.end,-Math.PI/2,width,opening);
 }
 
-function iconOfficeCasement({THREE,group,mesh,beam,box,mats,obstacle,navigation,world},facade,index,opening) {
- const x=facade.a[0]-iconGroundFacadeDepth(facade)/2;
- const start=facade.a[1]+opening.start,end=facade.a[1]+opening.end,mid=(start+end)/2;
- const {bottom,top}=opening,r=.025,gap=.0015;
- const fixedPane=iconGlassGeometry(THREE,[[start,bottom],[mid,bottom],[mid,top],[start,top]],([u,z])=>[x,u,z]);
- mesh(fixedPane,mats.glass,facade.id+'-glass-'+index).castShadow=false;
- obstacle(facade.id+'-glass-barrier-'+index,[x-.025,start,x+.025,mid],bottom,top);
- for(const [id,a,b] of [['south',[start,bottom],[start,top]],['lower',[start,bottom],[mid,bottom]],['upper',[start,top],[mid,top]]])
-  beam('office-window-fixed-'+id,[x,...a],[x,...b],r,mats.dark);
- const sash=new THREE.Group();sash.name='office-window-sash';sash.position.set(x-r,mid,bottom);group.add(sash);
- const width=end-mid,height=top-bottom;
- const pane=mesh(new THREE.PlaneGeometry(width-2*r,height-2*r),mats.glass,'office-window-sash-glass');
- pane.geometry.rotateX(Math.PI/2);pane.geometry.rotateZ(Math.PI/2);
- pane.position.set(r,width/2,height/2);pane.castShadow=false;sash.add(pane);
+function iconOfficeProfiles({THREE,mesh,box,mats,sash,x,start,bottom,width,height,r}) {
+ const gap=.0015;
  // Split the original octagonal profiles at the joint so the closed window retains its 50 mm sightlines.
  const profile=(id,vertical,u,z,length,sign,moving)=>{
   const section=new THREE.Shape(),shoulder=r*Math.SQRT1_2;
@@ -738,7 +832,7 @@ function iconOfficeCasement({THREE,group,mesh,beam,box,mats,obstacle,navigation,
   if(!vertical)geometry.rotateX(-Math.PI/2);
   const part=mesh(geometry,mats.dark,(moving?'office-window-sash-':'office-window-frame-')+id);
   if(moving){part.position.set(r,u,z);sash.add(part);}
-  else part.position.set(x,mid+u,bottom+z);
+  else part.position.set(x,start+u,bottom+z);
  };
  for(const [id,vertical,u,z,length,inside] of [
   ['hinge',true,0,0,height,1],['latch',true,width,0,height,-1],
@@ -747,10 +841,28 @@ function iconOfficeCasement({THREE,group,mesh,beam,box,mats,obstacle,navigation,
   profile(id,vertical,u,z,length,-inside,false);
   const inset=vertical?gap:r;
   profile(id,vertical,u+(vertical?0:inset),z+(vertical?inset:0),length-2*inset,inside,true);
-  const y=mid+u,base=bottom+z;
+  const y=start+u,base=bottom+z;
   box('office-window-gasket-'+id,[x+r+.0005,y-(vertical?.003:0),x+r+.002,y+(vertical?.003:length)],
    base-(vertical?0:.003),vertical?length:.006,mats.dark);
  }
+}
+
+function iconOfficeCasement({THREE,group,mesh,beam,box,mats,obstacle,navigation,world},facade,index,opening) {
+ const x=facade.a[0]-iconGroundFacadeDepth(facade)/2;
+ // Keep the fixed light beside the dog bed and swing the 80 cm leaf away from the desk.
+ const jamb=facade.a[1]+opening.start,end=facade.a[1]+opening.end,start=end-opening.sashWidth;
+ const {bottom,top}=opening,r=.025;
+ const fixedPane=iconGlassGeometry(THREE,[[jamb,bottom],[start,bottom],[start,top],[jamb,top]],([u,z])=>[x,u,z]);
+ mesh(fixedPane,mats.glass,facade.id+'-glass-'+index).castShadow=false;
+ obstacle(facade.id+'-glass-barrier-'+index,[x-r,jamb,x+r,start],bottom,top);
+ for(const [id,a,b] of [['jamb',[jamb,bottom],[jamb,top]],['lower',[jamb,bottom],[start,bottom]],['upper',[jamb,top],[start,top]]])
+  beam('office-window-fixed-'+id,[x,...a],[x,...b],r,mats.dark);
+ const sash=new THREE.Group();sash.name='office-window-sash';sash.position.set(x-r,start,bottom);group.add(sash);
+ const width=opening.sashWidth,height=top-bottom;
+ const pane=mesh(new THREE.PlaneGeometry(width-2*r,height-2*r),mats.glass,'office-window-sash-glass');
+ pane.geometry.rotateX(Math.PI/2);pane.geometry.rotateZ(Math.PI/2);
+ pane.position.set(r,width/2,height/2);pane.castShadow=false;sash.add(pane);
+ iconOfficeProfiles({THREE,mesh,box,mats,sash,x,start,bottom,width,height,r});
  const handleY=width-.015;
  for(const [id,d,w,base,h,depth] of [
   ['plate',.009,.018,1.030,.084,-.030],['neck',.035,.012,1.088,.013,-.050],['lever',.013,.014,1.002,.100,-.071]
@@ -758,13 +870,13 @@ function iconOfficeCasement({THREE,group,mesh,beam,box,mats,obstacle,navigation,
   const hardware=mesh(new THREE.BoxGeometry(d,w,h),mats.metal,'office-window-sash-handle-'+id);
   hardware.position.set(r+depth,handleY,base+h/2);sash.add(hardware);
  }
- obstacle('office-window-moving-barrier',[x-r,mid,x+r,end],bottom,top);
+ obstacle('office-window-moving-barrier',[x-r,start,x+r,end],bottom,top);
  const barrier=navigation.obstacles.at(-1);
  const corners=[[0,0],[2*r,0],[2*r,width],[0,width]];
  return angle=>{
   const cos=Math.cos(angle),sin=Math.sin(angle);
   for(const [i,[v,u]] of corners.entries()){
-   const point=world([x-r+v*cos-u*sin,mid+v*sin+u*cos,0]);
+   const point=world([x-r+v*cos-u*sin,start+v*sin+u*cos,0]);
    barrier.ring[i][0]=point[0];barrier.ring[i][1]=point[1];
   }
  };
@@ -782,7 +894,7 @@ function iconOfficeWindowControl(context) {
  function toggleAt(ndc,camera){
   if(!pick(ndc,camera))return false;
   const now=performance.now();update(now);
-  from=sash.rotation.z;isOpen=!isOpen;to=isOpen?Math.PI*84/180:0;
+  from=sash.rotation.z;isOpen=!isOpen;to=isOpen?Math.PI/2:0;
   start=now;moving=true;return true;
  }
  return {toggleAt,update,get isOpen(){return isOpen;}};
@@ -886,6 +998,7 @@ function iconGarageMoto({THREE,box,mesh,mats,data},opening,frontY,steel){
  shape.closePath();
  const head=mesh(new THREE.ExtrudeGeometry(shape,{depth:.087,bevelSize:.012,bevelThickness:.012,bevelSegments:3,curveSegments:5}),hardware,'garage-door-moto-head');
  head.position.set(x,caseY,caseZ);
+ head.userData.feedPort=[x,caseY,caseZ+head.geometry.parameters.options.depth];
  box('garage-door-moto-light',[x-.073,caseY-.108,x+.073,caseY-.084],caseZ-.014,.004,mats.white);
  for(const dx of [-.085,.085]){
   box('garage-door-moto-hanger',[x+dx-.008,caseY-.018,x+dx+.008,caseY+.018],caseZ+.085,data.levels.groundCeiling-caseZ-.085,steel);
@@ -1002,17 +1115,31 @@ function iconSectionalGarageDoor(context){
  return {model:'WIŚNIOWSKI UniTherm',guide:'Sj',operator:'MOTO io',source:'https://www.wisniowski.pl/api/download/2173#page=9',toggleAt,update,get openFraction(){return distance/travel;}};
 }
 
+function iconO3Panel({box,material,mats,obstacle},facade) {
+ const [playroom,office]=facade.openings;
+ const {bottom,top}=playroom,start=playroom.end,end=office.start;
+ const depth=iconGroundFacadeDepth(facade),[x,y]=facade.a;
+ const bounds=[x-depth,y+start,x-depth/2,y+end];
+ const flashing=material('#383e42',{name:'O3 · RAL 7016',metalness:.32,roughness:.54});
+ box('o3-opaque-panel',bounds,bottom,top-bottom,[flashing,mats.wall,mats.office,mats.playroom,mats.wall,mats.wall]);
+ box('o3-blind-cover',[bounds[2],y+start,bounds[2]+.126,y+end],top-.10,.10,flashing);
+ obstacle('o3-opaque-panel',bounds,bottom,top);
+ return {start,end,bottom,top,opaquePanel:true};
+}
+
 function iconInteriorFacades(context) {
  const {data, wall, box, obstacle, mats, beam, opening, section} = context;
  for(const facade of data.facades){
   let openings=facade.id==='facade-garage'?[{...iconGarageFinishedOpening(facade),bottom:0}]:facade.openings;
+  if(facade.id==='facade-wing-end')openings=[...openings,iconO3Panel(context,facade)];
   const o=facade.id==='facade-garden'&&openings.find(o=>o.glass&&o.panels===3);
   if(o){
-   const slidingPanel=1,width=(o.end-o.start)/o.panels,jambGap=.003;
+   const slidingPanel=1,jambGap=.003;
+   const [left,right]=iconGardenDivisions(o);
    const gardenOpening={...o,slidingPanel,wallPoly:[[o.start,0],[o.end,0],[o.end,o.top],[7.76,o.top],[7.76,2.8],[.74,2.8],[.74,o.top],[o.start,o.top]]};
    openings=openings.map(original=>original===o?gardenOpening:original);
    const fixedPlane=facade.a[1]-iconGroundFacadeDepth(facade)/2;
-   iconGlazedSlider(context,'living-garden-slider','living-slider',facade.a[0]+o.start+slidingPanel*width+jambGap,fixedPlane-.065,0,width-2*jambGap,o);
+   iconGlazedSlider(context,'living-garden-slider','living-slider',facade.a[0]+left+jambGap,fixedPlane-iconGardenTrackOffset,0,right-left-2*jambGap,o);
   }
   wall(facade.id,facade.a,facade.b,0,2.8,iconGroundFacadeDepth(facade),openings);
   for(const [i,aperture] of openings.entries())if(aperture.casement)context.updateOfficeBarrier=iconOfficeCasement(context,facade,i,aperture);
@@ -1023,13 +1150,16 @@ function iconInteriorFacades(context) {
  iconEntryReturn(context);
  iconTerraceSlider(context);
  // These three walls include the upper gable and its asymmetrical glazing.
- wall('front-gable',[0,0],[8.5,0],2.8,8.3,section.wallDepth,[{...opening(.9,4.25,3.2,7.25),poly:[[.9,3.2],[4.25,3.2],[4.25,7.25],[.9,3.9]]}],[[0,2.8],[8.5,2.8],[8.5,4.07],[4.25,8.3],[0,4.07]]);
+ wall('front-gable',[0,0],[8.5,0],2.8,8.3,section.wallDepth,[{...opening(1.02,4.25,3.2,7.16),dividers:[2.95],rails:[[1.02,2.95,3.93],[2.95,4.25,4.25],[2.95,4.25,5.81]],poly:[[1.02,3.2],[4.25,3.2],[4.25,7.16],[1.02,3.93]]}],[[0,2.8],[8.5,2.8],[8.5,4.07],[4.25,8.3],[0,4.07]]);
  const gardenFacade=data.facades.find(f=>f.id==='facade-garden');
  const gardenGlassY=gardenFacade.a[1]-iconGroundFacadeDepth(gardenFacade)/2;
- wall('garden-gable',[0,18.13],[8.5,18.13],2.8,8.3,section.wallDepth,[{...opening(.9,7.6,3.2,7.35),dividers:[3.1,5.4],recess:18.13-section.wallDepth/2-gardenGlassY,wallPoly:[[.74,2.8],[7.76,2.8],[7.76,3.2],[7.6,3.2],[7.6,3.95],[4.25,7.35],[.9,3.95],[.9,3.2],[.74,3.2]],poly:[[.9,3.2],[7.6,3.2],[7.6,3.95],[4.25,7.35],[.9,3.95]]}],[[0,2.8],[8.5,2.8],[8.5,4.07],[4.25,8.3],[0,4.07]]);
+ const gardenGable={...opening(1,7.5,3.2,7.16),dividers:[3.17,5.33],recess:18.13-section.wallDepth/2-gardenGlassY,
+  wallPoly:[[.74,2.8],[7.76,2.8],[7.76,3.95],[4.25,7.46],[.74,3.95]],
+  poly:[[1,3.2],[7.5,3.2],[7.5,3.91],[4.25,7.16],[1,3.91]]};
+ wall('garden-gable',[0,18.13],[8.5,18.13],2.8,8.3,section.wallDepth,[gardenGable],[[0,2.8],[8.5,2.8],[8.5,4.07],[4.25,8.3],[0,4.07]]);
  const transom=box('garden-window-transom',[.74,gardenGlassY-.12,7.76,gardenGlassY],2.35,.85,[mats.wall,mats.gardenFrame]);
  for(const [face,group] of transom.geometry.groups.entries())group.materialIndex=face===3?0:1;
- wall('wing-gable',[14.64,4.21],[14.64,12.71],2.8,8.3,section.wallDepth,[{...opening(4.25,7.39,3.2,7.3),poly:[[4.25,3.2],[7.39,3.2],[7.39,4.15],[4.25,7.3]]}],[[0,2.8],[8.5,2.8],[8.5,4.07],[4.25,8.3],[0,4.07]]);
+ wall('wing-gable',[14.64,4.21],[14.64,12.71],2.8,8.3,section.wallDepth,[{...opening(4.25,7.35,3.2,7.16),dividers:[5.55],rails:[[5.55,7.35,4.06],[4.25,5.55,4.25],[4.25,5.55,5.81]],poly:[[4.25,3.2],[7.35,3.2],[7.35,4.06],[4.25,7.16]]}],[[0,2.8],[8.5,2.8],[8.5,4.07],[4.25,8.3],[0,4.07]]);
  for(const [id,a,b] of [['upper-main-side',[0,0],[0,18.13]],['upper-front-wing',[8.5,4.21],[14.64,4.21]],['upper-rear-wing',[8.5,12.71],[14.64,12.71]],['upper-garage-side',[8.5,0],[8.5,4.21]],['upper-terrace-side',[8.5,12.71],[8.5,18.13]]])wall(id,a,b,2.8,4.07,section.wallDepth);
 }
 
@@ -1253,7 +1383,7 @@ function iconMatchedVeneerUV(face,width,height) {
 function iconOfficeFittedCabinet(context,frame) {
  const {item,part,width,depth,line,point}=frame,h=item.height,veneer=iconOfficeVeneer(context);
  const {graphite,silver,laminate}=iconBedroomOfficePalette(context),leaf=width/item.doors;
- const service=item.id===(context.data.furniture.find(cabinet=>cabinet.heatingManifold)?.id??'office-under-stair-4');
+ const service=item.heatingManifold??(item.id==='office-under-stair-4');
  const t=.018,front=depth-.046,base=.072,backBase=service ? .88 : base;
  part('side-left',[0,0,t,front],0,h,laminate);
  part('side-right',[width-t,0,width,front],0,h,laminate);
@@ -3678,11 +3808,25 @@ function iconUpperChair(frame,s,p) {
 }
 
 function iconUpperWardrobe(frame,p) {
- const {width:w,depth:d,item,part}=frame,h=item.height,n=Math.round(w/.58),span=w/n;
+ const {width:w,depth:d,item,part}=frame,h=item.height;
  part('body',[.028,0,w-.028,.035],.075,h-.109,p.laminate);
- part('plinth',[.036,.022,w-.036,d-.085],0,.075,p.taupe);
- part('top',[0,0,w,d-.018],h-.034,.034,p.lacquer);
+ part('plinth',[.036,.022,w-.036,d-(item.slidingDoors?.035:.085)],0,.075,p.taupe);
+ part('top',[0,0,w,item.slidingDoors?d:d-.018],h-.034,.034,p.lacquer);
  for(const [i,u] of [0,w-.028].entries())part('side-'+i,[u,0,u+.028,d-.018],.075,h-.109,p.lacquer);
+ if(item.slidingDoors){
+  const edge=.032,span=(w-2*edge)/item.slidingDoors;
+  const track=[.028,d-.068,w-.028,d];
+  part('bottom-track',track,.075,.005,p.silver);
+  part('top-track',track,h-.043,.009,p.silver);
+  for(let i=0;i<item.slidingDoors;i++){
+   const a=edge+i*span-(i?.015:0),b=edge+(i+1)*span+(i<item.slidingDoors-1?.015:0);
+   const face=d-.002-(i%2)*.032,pull=i%2?b-.055:a+.055;
+   part('door-'+i,[a,face-.024,b,face],.08,h-.123,p.lacquer);
+   part('handle-'+i,[pull-.012,face,pull+.012,face+.002],h*.51,.18,p.silver);
+  }
+  return;
+ }
+ const n=Math.round(w/.58),span=w/n;
  for(let i=0;i<n;i++){
   const a=i*span+.008,b=(i+1)*span-.008,u=i%2?a+.062:b-.062;
   part('door-'+i,[a,d-.045,b,d-.021],.08,h-.123,p.lacquer);
@@ -3849,23 +3993,24 @@ function iconUpperSanitary(context,frame,s,p) {
   s.disc('bridge-soap-dish',w*.325,d*.54,.604,.064,.047,.014,finish.cream);
   s.tube('filler',[[w*.20,.10,.025],[w*.2,.10,.65],[w*.23,.12,.70],[w*.26,d*.28,.70],[w*.26,d*.29,.66]],.017,metal);
  }else{
-  s.cushion('tray',w/2,d/2,.036,w,d,.06,.025,p.stone);
-  part('linear-drain',[w*.18,.075,w*.78,.099],.066,.006,p.black);
+  const trayTop=.066,spray=trayTop+item.sprayHeightAboveTrayM,arm=spray+.043;
+  s.cushion('tray',w/2,d/2,trayTop-.03,w,d,.06,.025,p.stone);
+  part('linear-drain',[w*.18,.075,w*.78,.099],trayTop,.006,p.black);
   const maxHeight=Math.min(2.03,...[.025,d-.025].map(v=>{const [x,y,z]=point(w-.028,v);return ceilingAt(x,y)-z-.035;}));
-  part('screen',[w-.035,.024,w-.023,d-.019],.066,maxHeight-.066,family?mats.glass:finish.sageGlass).castShadow=false;
+  part('screen',[w-.035,.024,w-.023,d-.019],trayTop,maxHeight-trayTop,family?mats.glass:finish.sageGlass).castShadow=false;
   for(const v of [.025,d-.025])line('glazing-stile-'+v,[w-.029,v,.065],[w-.029,v,maxHeight],family?.011:.017,family?p.black:finish.sage);
   if(!family)for(const z of [.072,maxHeight-.01])part('screen-channel-'+z,[w-.045,.019,w-.012,d-.018],z-.009,.018,finish.sage);
-  const u=family?w*.56:.075,v=family?.065:d*.51;
+  const u=family?w*.56:.075,v=family?.065:item.mixerOffsetM;
   const [mx,my]=family?[.15,0]:[0,.15],headU=family?u:w*.39,headV=family?d*.46:v;
   line('mixer',[u-mx,v-my,1.04],[u+mx,v+my,1.04],.023,metal);
   for(const side of [-1,1]){
    const end=[u+side*mx*.64,v+side*my*.64,1.04];
    line('wall-feed-'+side,family?[end[0],0,1.04]:[0,end[1],1.04],end,.015,metal);
   }
-  line('column',[u,v,1.04],[u,v,1.98],.014,metal);
-  line('arm',[u,v,1.98],[headU,headV,1.98],.014,metal);
-  s.disc('head',headU,headV,1.94,.093,.093,.033,metal);
-  s.disc('perforated-face',headU,headV,1.937,.086,.086,.003,finish.spray);
+  line('column',[u,v,1.04],[u,v,arm],.014,metal);
+  line('arm',[u,v,arm],[headU,headV,arm],.014,metal);
+  s.disc('head',headU,headV,spray+.003,.093,.093,.033,metal);
+  s.disc('perforated-face',headU,headV,spray,.086,.086,.003,finish.spray);
  }
 }
 
@@ -4108,7 +4253,7 @@ function iconIndoorPlants(context) {
  const placements=[
   ['parlour-palm',1.26,11.85,0,.219,.45,'#b47c60'],
   ['cast-iron-plant',13.87,12.00,0,.143,.27,'#bba988'],
-  ['prayer-plant',3.77,.97,3.215,.156,.255,'#aa785f']
+  ['prayer-plant',3.77,.97,3.2,.156,.255,'#aa785f']
  ];
  for(const [id,support,u,v,r,h,finish] of [
   ['african-violet','play-cubbies',.68,.55,.057,.084,'#b88e6c'],
@@ -4529,8 +4674,8 @@ function iconPlayNetWeave({THREE,group},name,width,depth,point,radius,material) 
  ropes.name=name;ropes.castShadow=true;ropes.receiveShadow=true;group.add(ropes);
 }
 
-const iconCollarSection={height:.18,depth:.11};
-const iconPlayCollarStations=[6.55,8.05,9.55];
+const iconCollarSection={height:.20,depth:.08};
+const iconPlayCollarStations=[6.74,7.48,9.27,10.14];
 
 function iconPlayWallBars(context,{front,openingLeft,openingRight,deck,timber,metal}) {
  const {box,beam,data,world,navigation}=context;
@@ -4560,6 +4705,7 @@ function iconPlayNetBay(context,id,bounds,deck,flax,selvedge) {
  floor('play-net-bed-'+id,bounds,deck);
  for(const [edge,a,b] of [['left',[left,front],[left,back]],['right',[right,front],[right,back]],
   ['front',[left,front],[right,front]],['back',[left,back],[right,back]]]){
+  if(edge==='left'&&id.startsWith('core-'))continue;
   beam('play-net-bound-'+id+'-'+edge,[...a,deck],[...b,deck],.014,selvedge);
  }
 }
@@ -4582,8 +4728,11 @@ function iconPlayTieLashings({floor,beam},{left,right,deck,selvedge}){
 
 function iconBedroomPlayNet(context){
  const {data,box,material,navigation,contains,ring,world,section}=context;
- const [roomLeft,front,right,back]=data.rooms.find(room=>room.id==='1.3').box;
- const {height,depth}=iconCollarSection,[first,middle,last]=iconPlayCollarStations;
+ const [roomLeft,front,right]=data.rooms.find(room=>room.id==='1.3').box;
+ const {height,depth}=iconCollarSection,[first,second,third,last]=iconPlayCollarStations;
+ const core=data.atticSection.playCoreLiningBox,[face,near,,far]=core;
+ box('bedroom-core-rz7',core,data.levels.upper,7.16-data.levels.upper,context.mats.wall);
+ context.obstacle('bedroom-core-rz7',core,data.levels.upper,7.16);
  const deck=data.levels.upperCeiling+height,half=depth/2;
  const left=roomLeft+(deck-section.roof(roomLeft,front))/section.pitch;
  const openingLeft=3.40,openingRight=4.24,openingEnd=first-half;
@@ -4595,8 +4744,9 @@ function iconBedroomPlayNet(context){
  const floorStart=navigation.floors.length;
  for(const [id,bounds] of [
   ['entry-left',[left,front,openingLeft,openingEnd]],['entry-right',[openingRight,front,right,openingEnd]],
-  ['middle',[left,first+half,right,middle-half]],['back',[left,middle+half,right,last-half]],
-  ['end',[left,last+half,right,back]]
+  ['middle',[left,first+half,right,second-half]],['back',[left,second+half,face,third-half]],
+  ['core-front',[face,second+half,right,near]],['core-rear',[face,far,right,third-half]],
+  ['end',[left,third+half,right,last-half]]
  ])iconPlayNetBay(context,id,bounds,deck,flax,selvedge);
  iconPlayTieLashings(context,{left,right,deck,selvedge});
  const beds=navigation.floors.slice(floorStart),ceiling=navigation.ceilingHeight;
@@ -4612,16 +4762,29 @@ function iconBedroomPlayNet(context){
  };
  for(const [id,bounds] of [
   ['front-left',[left,front,openingLeft-.05,front+.043]],['front-right',[openingRight+.05,front,right-.043,front+.043]],
-  ['hall',[right-.043,front,right,back]],['rear',[left,back-.043,right-.043,back]],
-  ['slope',[left,front+.043,left+.043,back-.043]]
+  ['hall',[right-.043,front,right,near]],['hall-rear',[right-.043,far,right,last-half]],
+  ['core',[face-.043,near,face,far]],
+  ['slope',[left,front+.043,left+.043,last-half]]
  ])box('play-net-wall-ledger-'+id,bounds,deck-.085,.076,timber);
  for(const [id,x] of [['left',openingLeft-.05],['right',openingRight]])
   box('play-net-opening-trimmer-'+id,[x,front,x+.05,openingEnd],deck-.12,.115,timber);
 }
 
+function iconLivingRoofLining(face,section,start,edge,add,neutral,white) {
+ const [other,rear]=iconSplitRoofPolygon(face,'y',start);
+ const [living,stair]=iconSplitRoofPolygon(rear,'x',edge);
+ add(other,neutral);add(stair,neutral);
+ const lower=living.map(p=>{const q=p.clone();q.z-=section.livingDrop;return q;});
+ add(lower,white);
+ for(let i=0;i<living.length;i++){
+  const j=(i+1)%living.length,a=living[i],b=living[j];
+  if([a,b].every(p=>Math.abs(p.y-start)<1e-6)||[a,b].every(p=>Math.abs(p.x-edge)<1e-6))add([a,b,lower[j],lower[i]],white);
+ }
+}
+
 function iconRoofLining(context,part,inverse,neutral,white,bedroom) {
  const {THREE,group,mesh,data,cutRoof,section}=context,{left,front,right,back,oak}=bedroom;
- const points=part.vertices.map(v=>{const p=new THREE.Vector3(...v).applyMatrix4(inverse);p.z=section.roof(p.x,p.y);return p;});
+ const points=part.vertices.map(v=>{const p=new THREE.Vector3(...v).applyMatrix4(inverse);p.z=section.baseRoof(p.x,p.y);return p;});
  const [,start,endX]=data.void.box,main=points.every(p=>p.x<=endX+1e-5);
  const finishes=new Map([[neutral,''],[white,'-living'],[oak,'-bedroom']]);
  const positions=new Map([...finishes.keys()].map(mat=>[mat,[]]));
@@ -4639,8 +4802,7 @@ function iconRoofLining(context,part,inverse,neutral,white,bedroom) {
    if(panel.length>=3)add(panel.map(p=>new THREE.Vector3(p.x,p.y,height)),neutral);
   }
   if(main){
-   const [other,living]=iconSplitRoofPolygon(face,'y',start);
-   add(other,neutral);add(living,white);continue;
+   iconLivingRoofLining(face,section,start,data.stairs.box[0],add,neutral,white);continue;
   }
   for(const [axis,limit,keep] of [['x',left,1],['y',front,1],['x',right,0],['y',back,0]]){
    if(face.length<3)break;
@@ -4706,12 +4868,43 @@ function iconLivingLighting(context) {
  box('kitchen-linear-light',[.8,10.09,4.68,10.115],2.787,.012,mats.lamp);
 }
 
+function iconGardenRoofReturn({THREE,group,section,mesh,mats},white) {
+ const glass=group.getObjectByName('garden-gable-glass-0').geometry;
+ glass.computeBoundingBox();
+ const {min,max}=glass.boundingBox,y=min.y,ridge=(min.x+max.x)/2;
+ const left=section.wallDepth,right=2*ridge-left,eave=section.roof(left,y);
+ const shoulder=max.z-(ridge-min.x)*section.pitch;
+ const outline=[[left,min.z],[min.x,min.z],[min.x,shoulder],[ridge,max.z],[max.x,shoulder],[max.x,min.z],
+  [right,min.z],[right,eave],[ridge,section.roof(ridge,y)],[left,eave]];
+ const geometry=iconGlassGeometry(THREE,outline,([x,z])=>[x,y,z]);
+ const plaster=white.clone(),exterior=mats.gardenFrame.clone();
+ plaster.side=THREE.FrontSide;exterior.side=THREE.BackSide;
+ mesh(geometry,plaster,'living-gable-plaster-return');
+ mesh(geometry,exterior,'garden-gable-exterior-return');
+}
+
+function iconLivingRoofFrame({THREE,mesh,box},timber) {
+ const station=12.64,halfDepth=.11;
+ // K15: the 4.163 m HEB180 header is boxed in timber (A07 C-C). The legs run behind D02.
+ const profile=[[.26,3.8],[.26,4.16],[2.1685,6.06],[6.3315,6.06],[8.24,4.16],[8.24,3.8],
+  [8.02,3.8],[8.02,4.07],[6.25,5.84],[2.25,5.84],[.48,4.07],[.48,3.8]];
+ const shape=new THREE.Shape(profile.map(([x,z])=>new THREE.Vector2(x,z)));
+ const frame=mesh(new THREE.ExtrudeGeometry(shape,{depth:2*halfDepth,bevelEnabled:false}),timber,'living-frame-heb180');
+ frame.rotation.x=Math.PI/2;
+ frame.position.y=station+halfDepth;
+ for(const [i,x] of [2.695,5.805].entries()){
+  box('living-purlin-pl3-'+i,[x-.07,11.76,x+.07,16.75],6.06,.28,timber);
+ }
+}
+
 function iconAtticCollarTies(context,roofTimber) {
  const {THREE,mesh,data,section}=context,z=data.levels.upperCeiling;
- const {height,depth}=iconCollarSection,half=(section.ridge-z)/section.pitch,bevel=height/section.pitch;
+ const {height,depth}=iconCollarSection,bevel=height/section.pitch;
  const suite=data.rooms.find(room=>room.id==='1.8').box;
  const crossRidge=8.46,mainRidge=4.25,wallFace=suite[1]-crossRidge;
- function tie(id,station,wing=false,end=half){
+ function tie(id,station,wing=false,limit){
+  const half=((wing?section.ridge:section.roof(mainRidge,station))-z)/section.pitch;
+  const end=limit??(wing&&station<data.stairs.box[0]?Math.min(half,data.void.box[1]-crossRidge):half);
   const start=wing?wallFace:-half;
   const shape=new THREE.Shape([ [start,0],[end,0],[Math.min(end,half-bevel),height],[Math.max(start,-half+bevel),height] ]
    .map(([u,v])=>new THREE.Vector2(u,v)));
@@ -4726,13 +4919,13 @@ function iconAtticCollarTies(context,roofTimber) {
   if(wing)member.position.set(station-depth/2,crossRidge,z);
   else member.position.set(mainRidge,station+depth/2,z);
  }
- for(const y of [11.45,12.95,14.45,15.95])tie('living-collar-tie-'+y,y);
- for(const [i,x] of [6.43,7.55,8.87].entries())tie('gallery-truss-collar-'+i,x,true);
+ iconLivingRoofFrame(context,roofTimber);
+ for(const y of [10.99,11.85,13.65,14.55,15.45,16.35])tie('living-collar-tie-'+y,y);
+ for(const [i,x] of [7.05,7.76,8.66,9.56].entries())tie('gallery-truss-collar-'+i,x,true);
  const playWall=data.rooms.find(room=>room.id==='1.3').box[2];
  for(const [i,y] of iconPlayCollarStations.entries())tie('bedroom-collar-tie-1.3-'+i,y,false,playWall-mainRidge);
- const child=data.rooms.find(room=>room.id==='1.1').box;
- for(const [i,offset] of [-.75,.75].entries())tie('bedroom-collar-tie-1.1-'+i,(child[1]+child[3])/2+offset);
- for(const [i,offset] of [-1.5,0,1.5].entries())tie('bedroom-collar-tie-1.8-'+i,(suite[0]+suite[2])/2+offset,true);
+ for(const [i,y] of [1.18,2.08,2.98].entries())tie('bedroom-collar-tie-1.1-'+i,y);
+ for(const [i,x] of [10.46,11.41,12.36,13.26,14.01].entries())tie('bedroom-collar-tie-1.8-'+i,x,true);
 }
 
 function iconRoomShade(THREE, profile, radius, pleats=0) {
@@ -4751,24 +4944,38 @@ function iconRoomShade(THREE, profile, radius, pleats=0) {
  return geometry;
 }
 
+// E-01/02 groups share a switch. Positions clear the built-in wardrobes, roof windows and play net.
+const iconCeilingGroups=[
+ ['pantry',2.53,'opal',.13,[[1.65,7.58],[2.75,7.58]]],
+ ['plant-room',2.55,'opal',.14,[[5.13,7.44]]],
+ ['hall',2.52,'opal',.14,[[8.30,8.55],[9.90,8.55],[7.28,9.73]]],
+ ['guest',2.44,'pleated',.24,[[12.72,6.20],[12.72,7.72]]],
+ ['office',2.49,'disc',.25,[[11.06,10.78],[12.46,10.78]]],
+ ['entry',2.54,'opal',.12,[[7.45,5.75],[7.45,6.82],[9.63,5.16]]],
+ ['bath',2.52,'opal',.13,[[9.92,7.38]]],
+ ['upper-hall',5.68,'opal',.13,[[5.55,6.48],[5.55,4.42],[5.55,8.53],[7.25,8.53],[9.09,8.53]]],
+ ['upper-stair',5.57,'opal',.13,[[8.44,10.18],[9.36,10.18]]],
+ ['upper-one',5.64,'pleated',.26,[[3.48,2],[4.92,2]]],
+ ['upper-two',5.54,'pleated',.26,[[2.46,8.57],[2.46,7.12]]],
+ ['upper-master',5.63,'pleated',.28,[[11.32,8.88],[12.71,8.88]]],
+ ['upper-bath',5.56,'opal',.12,[[2.56,4.78],[3.82,4.78]]],
+ ['upper-laundry',5.56,'opal',.13,[[7.52,7.04]]],
+ ['upper-private',5.56,'opal',.13,[[10.23,6.95]]],
+ ['upper-dressing',5.56,'opal',.13,[[12.89,6.96]]]
+];
+
 function iconRoomCeilingLights(context) {
  const {THREE,group,mesh,mats,beam,ceilingAt,data}=context;
  const palette=iconLivingPalette(context);
  const linenShade=palette.linen.clone();
  linenShade.side=THREE.DoubleSide;
- const fittings=[
-  ['pantry',2.12,7.58,2.53,'opal',.14],['plant-room',5.13,7.44,2.55,'opal',.14],
-  ['hall',8.3,8.4,2.52,'opal',.16],['guest',12.6,7,2.44,'pleated',.29],
-  ['office',12,10.9,2.49,'disc',.32],['upper-hall',5.6,7.5,5.70,'opal',.19],
-  ['upper-one',4.52,2,5.64,'pleated',.26],['upper-two',2.46,8.57,5.54,'pleated',.26],
-  ['upper-master',11.7,10,5.63,'pleated',.32]
- ];
  const profiles={
   opal:[[.001,.005],[.62,.017],[.91,.055],[1,.11],[.95,.155],[.68,.19],[.24,.202]],
   pleated:[[.85,.019],[1,.018],[.99,.029],[.66,.180],[.62,.192],[.19,.192]],
   disc:[[.85,.019],[.93,.018],[1,.026],[1,.05],[.96,.07],[.53,.127],[.18,.135]]
  };
- for(const [id,x,y,z,style,r] of fittings){
+ for(const [zone,z,style,r,points] of iconCeilingGroups)for(const [index,[x,y]] of points.entries()){
+  const id=index?zone+'-'+(index+1):zone;
   const upstairs=id.startsWith('upper-'),ceiling=upstairs?ceilingAt(x,y):data.levels.groundCeiling;
   const name='light-fixture-'+id+'-',shape=profiles[style],shadeTop=shape.at(-1)[1];
   const fixtureZ=Math.min(z,ceiling-shadeTop-.065);
@@ -4791,7 +4998,9 @@ function iconRoomCeilingLights(context) {
   mounting.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),up);
   mounting.position.addScaledVector(up,-.0125);
   beam(name+'drop',[x,y,fixtureZ+shadeTop+.020],[x,y,ceiling-.010],.0055,mats.dark);
-  const lamp=new THREE.PointLight('#ffe4c2',8,5,2);
+  const lamp=new THREE.PointLight('#ffe4c2',8/Math.sqrt(points.length),5,2);
+  lamp.name=name+'source';
+  lamp.userData={circuit:upstairs?102:101,zone};
   lamp.position.set(x,y,fixtureZ-.018);group.add(lamp);
  }
  // General room lighting for the two existing groups of decorative pendants.
@@ -4887,6 +5096,7 @@ function iconInteriorLightingAndRoof(context) {
  const {THREE,group,navigation,contains,data,house,ceilingAt}=context;
  const neutral=new THREE.MeshStandardMaterial({color:'#ede8df',roughness:.84,side:THREE.DoubleSide});
  const white=new THREE.MeshStandardMaterial({name:'Smooth white living room plaster',color:'#f7f6f1',roughness:.94,side:THREE.DoubleSide});
+ iconGardenRoofReturn(context,white);
  iconRoomCeilingLights(context);
  const inverse=group.matrix.clone().invert();
  navigation.ceilingHeight = worldXY => {
@@ -5398,23 +5608,23 @@ function iconGroundWc(context,{width:w,depth:d,part,mats},s,p) {
 
 function iconGroundShower(context,frame,s,p) {
  const {width:w,depth:d,part,line,point,mats}=frame;
- const entry=.70,edge=d-.024,top=2.08;
+ const screen=w-.70,edge=d-.024,top=2.08;
  s.cushion('tray',w/2,d/2,.029,w,d,.05,.012,p.stone);
- part('drain-slot',[w*.60,.078,w-.092,.098],.054,.002,p.espresso);
+ part('drain-slot',[ .092,.078,w*.40,.098],.054,.002,p.espresso);
  part('tile-backing',[.004,0,w-.004,.015],.054,2.114,p.stone);
- part('glass',[entry,edge-.006,w-.018,edge+.006],.074,top-.074,mats.glass).castShadow=false;
- part('glazing-channel',[entry,edge-.013,w-.012,edge+.013],.054,.020,p.brass);
- line('glass-brace',[w-.078,.018,top-.04],[w-.078,edge,top-.04],.010,p.brass);
- for(const z of [1.036,1.856])line('rail-bracket-'+z,[w-.33,.012,z],[w-.33,.078,z],.014,p.brass);
- line('column',[w-.33,.077,1.036],[w-.33,.077,2.01],.013,p.brass);
- s.tube('arm',[[w-.33,.077,1.965],[w-.33,.077,2.019],[w-.33,.108,2.045],[w-.33,.317,2.045],[w-.33,.344,2.016]],.012,p.brass);
- s.disc('rain-head',w-.33,.343,1.991,.109,.109,.021,p.brass);
- s.disc('spray-face',w-.33,.343,1.988,.103,.103,.004,p.ivory);
- line('thermostat',[w-.454,.077,1.033],[w-.208,.077,1.033],.022,p.brass);
- s.tube('handset-hose',[[w-.243,.077,1.033],[w-.224,.122,.742],[w-.396,.126,.650],[w-.491,.101,.92],[w-.491,.101,1.265]],.006,p.brass);
- line('handset-bracket',[w-.491,.012,1.29],[w-.491,.104,1.29],.015,p.brass);
- line('handset',[w-.491,.101,1.255],[w-.491,.130,1.445],.020,p.brass);
- const a=point(entry,edge-.013),b=point(w-.012,edge+.013);
+ part('glass',[.018,edge-.006,screen,edge+.006],.074,top-.074,mats.glass).castShadow=false;
+ part('glazing-channel',[.018,edge-.013,screen,edge+.013],.054,.020,p.brass);
+ line('glass-brace',[.078,.018,top-.04],[.078,edge,top-.04],.010,p.brass);
+ for(const z of [1.036,1.856])line('rail-bracket-'+z,[.33,.012,z],[.33,.078,z],.014,p.brass);
+ line('column',[.33,.077,1.036],[.33,.077,2.01],.013,p.brass);
+ s.tube('arm',[[.33,.077,1.965],[.33,.077,2.019],[.33,.108,2.045],[.33,.317,2.045],[.33,.344,2.016]],.012,p.brass);
+ s.disc('rain-head',.33,.343,1.991,.109,.109,.021,p.brass);
+ s.disc('spray-face',.33,.343,1.988,.103,.103,.004,p.ivory);
+ line('thermostat',[.454,.077,1.033],[.208,.077,1.033],.022,p.brass);
+ s.tube('handset-hose',[[.243,.077,1.033],[.224,.122,.742],[.396,.126,.650],[.491,.101,.92],[.491,.101,1.265]],.006,p.brass);
+ line('handset-bracket',[.491,.012,1.29],[.491,.104,1.29],.015,p.brass);
+ line('handset',[.491,.101,1.255],[.491,.130,1.445],.020,p.brass);
+ const a=point(.018,edge-.013),b=point(screen,edge+.013);
  frame.walkBox=[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])];
 }
 
@@ -5690,6 +5900,19 @@ function iconPlantCylinder(context,{width:w,depth:d,line},s,p) {
  }
 }
 
+function iconPlantHeatingBuffer(context,{width:w,depth:d,line,item},s,p) {
+ const u=w/2,v=d/2,floor=iconTileRise,base=floor+.076,top=item.height-.042;
+ s.disc('foot',u,v,floor,.255,.255,base-floor,p.graphite);
+ s.disc('insulated-shell',u,v,base,.285,.285,top-base,p.enamel);
+ for(const z of [base+.001,top-.024])s.disc('rim-'+z,u,v,z,.288,.288,.023,p.silver);
+ s.disc('vent',u,v,top,.022,.022,item.height-top,p.brass);
+ iconPlantMark(context,s,'BUFOR CO 200 L',u,v+.286,1.02,.198,.043);
+ for(const [i,z] of [1.32,.25].entries()){
+  line('connection-'+i,[u,v,z],[w,v,z],.024,p.brass);
+  line('connection-cap-'+i,[w-.045,v,z],[w-.03,v,z],.030,i?p.blue:p.red);
+ }
+}
+
 function iconPlantHydrobox(context,{width:w,depth:d,line,part},s,p) {
  const c=w*.49;
  part('wall-hanger',[.104,0,w-.108,.026],1.29,.087,p.silver);
@@ -5725,8 +5948,9 @@ function iconPlantHrv(context,{width:w,depth:d,line,part},s,p) {
  for(const [i,fraction] of [.14,.38,.62,.86].entries()){
   const u=w*fraction,v=i%2?.124:.223,endV=i%2?.109:.251;
   s.disc('duct-socket-'+i,u,v,.921,.088,.088,.069,p.graphite);
-  s.tube('air-duct-'+i,[[u,v,.977],[u,v,1.067],[u,endV,1.185],[u,endV,1.48]],.072,p.silver);
-  for(const [j,z] of [1.025,1.31,1.454].entries())s.disc('duct-band-'+i+'-'+j,u,j?endV:v,z,.074,.074,.012,p.graphite);
+  const outlet=i<2?[u,endV,1.48]:[u,i===2?.135:.26,1.23];
+  s.tube('air-duct-'+i,[[u,v,.977],[u,v,1.067],...(i<2?[[u,endV,1.185]]:[]),outlet],.072,p.silver);
+  for(const [j,z] of (i<2?[1.025,1.31,1.454]:[1.025]).entries())s.disc('duct-band-'+i+'-'+j,u,j?endV:v,z,.074,.074,.012,p.graphite);
  }
  line('condensate-outlet',[.08,.09,.174],[.08,.09,.045],.015,p.silver);
  line('condensate-return',[.08,.09,.045],[.08,0,.045],.015,p.silver);
@@ -5923,12 +6147,72 @@ function iconThermatecBadge(context,s) {
 
 const iconPumpMainsPin=[1.08,.555,.74];
 
-function iconPlantOutdoorUnit(context) {
+function iconPlantSilencers(context,p) {
+ const {beam,box}=context;
+ for(const [id,x,y,offset] of [['supply',4.2226,6.865,0],['extract',4.3978,7.15,-.16]]){
+  const prefix='silencer-'+id+'-';
+  const pipe=(name,a,b,r,m=p.silver)=>beam(prefix+name,a,b,r,m);
+  const a=[x,y+offset,2.55],b=[4.57,y,2.55];
+  pipe('bend',a,b,.072);
+  pipe('outlet',b,[5.45,y,2.55],.072);
+  pipe('casing',[4.625,y,2.55],[5.385,y,2.55],.103,p.enamel);
+  for(const u of [4.63,4.76,5.25,5.38]){
+   pipe('band-'+u,[u-.01,y,2.55],[u+.01,y,2.55],.106);
+   if(u===4.76||u===5.25)box(prefix+'hanger-'+u,[u-.008,y-.008,u+.008,y+.008],2.65,.15,p.silver);
+  }
+ }
+}
+
+function iconPlantWaterFixtures({beam,box,data,mats},p) {
+ for(const [id,x,y,z] of [['garage',3.56,3.67,0],['laundry',7.77,6.91,data.levels.upper]]){
+  const name=id+'-drain-grate';
+  box(name,[x-.081,y-.081,x+.081,y+.081],z+.0006,.002,p.silver);
+  for(let i=-4;i<=4;i++)box(name+'-'+i,[x-.065,y+i*.015-.004,x+.065,y+i*.015+.004],z+.0026,.0006,p.black);
+ }
+ for(const [id,x,y,d] of [['garage',0,6.50,-1],['wing',14.64,7.59,1]]){
+  const name='zpw-'+id+'-',u=x+d*.093;
+  const finish=mats.gardenFrame;
+  beam(name+'escutcheon',[x,y,.63],[x+d*.015,y,.63],.047,finish);
+  beam(name+'bib',[x,y,.63],[u,y,.63],.017,finish);
+  beam(name+'nipple',[u,y,.64],[u,y,.57],.016,finish);
+  beam(name+'stem',[x+d*.057,y,.63],[x+d*.057,y,.69],.008,finish);
+  beam(name+'tap',[x+d*.057,y-.05,.69],[x+d*.057,y+.05,.69],.01,finish);
+ }
+}
+
+function iconPlantRadiators({beam,box,obstacle,data},p) {
+ const base=data.levels.upper+.19;
+ for(const x of [3.71,4.17]){
+  beam('bath-radiator-upright-'+x,[x,5.55,base],[x,5.55,base+1.45],.020,p.enamel);
+  for(const z of [.11,1.34])beam('bath-radiator-bracket-'+x+'-'+z,[x,5.55,base+z],[x,5.64,base+z],.015,p.silver);
+  beam('bath-radiator-connection-'+x,[x,5.55,base],[x,5.55,base-.19],.012,p.silver);
+ }
+ for(let i=0;i<24;i++){
+  const z=base+.05+i*.051+Math.floor(i/6)*.06;
+  beam('bath-radiator-rail-'+i,[3.71,5.55,z],[4.17,5.55,z],.013,p.enamel);
+ }
+ beam('bath-radiator-heater',[4.17,5.55,base],[4.17,5.55,base-.083],.029,p.graphite);
+ obstacle('bath-radiator',[3.69,5.52,4.19,5.64],base-.083,base+1.45);
+ // The rear garage wall is occupied by the garden tools in the adapted layout.
+ box('garage-panel-radiator',[.535,.84,.64,2.04],.14,.6,p.enamel);
+ for(let i=0;i<37;i++){
+  const y=.86+i*.032;
+  box('garage-radiator-fin-'+i,[.64,y,.646,y+.017],.15,.58,p.enamel);
+  box('garage-radiator-vent-'+i,[.55,y,.625,y+.017],.74,.001,p.graphite);
+ }
+ for(const y of [.93,1.95]){
+  beam('garage-radiator-valve-'+y,[.58,y,0],[.58,y,.14],.013,p.silver);
+  box('garage-radiator-bracket-'+y,[.50,y-.015,.535,y+.015],.22,.42,p.silver);
+ }
+ obstacle('garage-radiator',[.5,.84,.646,2.04],0,.74);
+}
+
+function iconPlantOutdoorUnit(context,p) {
  const spec=context.data.outdoorHeatPump;
  if(!spec)return;
  const {THREE,group,obstacle,material}=context,start=group.children.length;
  const frame=iconInteriorFurnitureFrame(context,{...spec,room:'outdoors'}),{part,line}=frame;
- const s=iconLivingShapes(context,frame,8),p=iconPlantPalette(context);
+ const s=iconLivingShapes(context,frame,8);
  const mat={
   shell:material('#202224',{name:'Thermatec matte black ASA housing',roughness:.64}),
   blades:material('#36383a',{name:'Black moulded discharge louvres',roughness:.57}),
@@ -5983,6 +6267,7 @@ function iconGroundRoomFurniture(context,frame) {
 const iconGroundRoomBuilders={
  'heat-pump-module':iconPlantHydrobox,
  'dhw-cylinder':iconPlantCylinder,
+ 'utility-heating-buffer':iconPlantHeatingBuffer,
  'utility-hrv':iconPlantHrv,
  'utility-softener':iconPlantSoftener,
  'utility-water-meter':iconPlantMeter,
@@ -6493,7 +6778,7 @@ function iconBathGlaze(THREE) {
 function iconBathSunburst(context,x,y,z) {
  const {THREE,mesh,mats}=context,p=iconLivingPalette(context);
  const part=(name,g,mat,offset)=>{
-  const m=mesh(g,mat,'light-fixture-bath-sunburst-'+name);m.position.set(x-offset,y,z);return m;
+  const m=mesh(g,mat,'light-fixture-bath-sunburst-'+name);m.rotation.z=Math.PI;m.position.set(x+offset,y,z);return m;
  };
  const disc=(radius,depth)=>{
   const g=new THREE.CylinderGeometry(radius,radius,depth,64);g.rotateZ(Math.PI/2);return g;
@@ -6520,9 +6805,9 @@ function iconBathSunburst(context,x,y,z) {
   return [255,179,98].map(c=>c*Math.sqrt(glow));
  });
  const halo=mesh(new THREE.PlaneGeometry(.96,.96),new THREE.MeshBasicMaterial({map:warm.map,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,opacity:.47}),'bath-ground-sunburst-reflection');
- halo.rotation.y=-Math.PI/2;halo.position.set(x-.002,y,z);halo.castShadow=false;
+ halo.rotation.y=Math.PI/2;halo.position.set(x+.002,y,z);halo.castShadow=false;
  const lamp=new THREE.PointLight('#ffd3a1',.44,3.2,2);
- lamp.name='sconce-light-ground-bath';lamp.position.set(x-.215,y,z);context.group.add(lamp);
+ lamp.name='sconce-light-ground-bath';lamp.position.set(x+.215,y,z);context.group.add(lamp);
 }
 
 function iconGroundBathFinishes(context) {
@@ -6533,20 +6818,20 @@ function iconGroundBathFinishes(context) {
  const panel=(id,a,b,z,h,material=plaster)=>iconMoodWallPanel(context,'bath-ground-'+id,a,b,z,h,material);
  const x=left+.002,end=right-.002,y=south+.002,far=north-.002;
  panel('plaster-vanity',[end,y],[x,y],.008,ceiling-.01);
- panel('plaster-shower',[x,y],[x,far],.008,ceiling-.01);
- panel('plaster-wc',[end,far],[end,y],1.226,ceiling-1.228);
+ panel('plaster-shower',[end,far],[end,y],.008,ceiling-.01);
+ panel('plaster-wc',[x,y],[x,far],1.226,ceiling-1.228);
  panel('plaster-hall-left',[x,far],[openLeft,far],.008,ceiling-.01);
  panel('plaster-hall-right',[openRight,far],[end,far],.008,ceiling-.01);
  panel('plaster-lintel',[openLeft,far],[openRight,far],2.1,ceiling-2.102);
  box('bath-ground-ceiling',[left,south,right,north],ceiling-.003,.002,new THREE.MeshStandardMaterial({color:'#362c29',roughness:.9}));
- const wc=data.furniture.find(i=>i.id==='ground-wc'),wcFace=right-(wc.box[2]-wc.box[0])*.178;
- box('bath-ground-cistern-wall',[wcFace,south,right,north],.009,1.217,new THREE.MeshStandardMaterial({color:'#713d2d',roughness:.57}));
- panel('wc-relief-glaze',[wcFace-.0006,far],[wcFace-.0006,y],.009,1.214,iconBathGlaze(THREE));
+ const wc=data.furniture.find(i=>i.id==='ground-wc'),wcFace=left+(wc.box[2]-wc.box[0])*.178;
+ box('bath-ground-cistern-wall',[left,south,wcFace,north],.009,1.217,new THREE.MeshStandardMaterial({color:'#713d2d',roughness:.57}));
+ panel('wc-relief-glaze',[wcFace+.0006,y],[wcFace+.0006,far],.009,1.214,iconBathGlaze(THREE));
  const stone=iconBathTerrazzo(THREE);
  group.getObjectByName('finish-0.7').material=stone;
  const shower=group.getObjectByName('ground-shower-tile-backing');
  shower.material=new THREE.MeshStandardMaterial({color:'#9e5d44',roughness:.45});
- iconBathSunburst(context,end,(wc.box[1]+wc.box[3])/2,1.86);
+ iconBathSunburst(context,x,(wc.box[1]+wc.box[3])/2,1.86);
 }
 
 function iconPrivateBathEtching(THREE) {
@@ -6794,7 +7079,7 @@ function iconPrivateVanityMirror(context,p) {
 }
 
 function iconUpperBathFinishes(context) {
- const {THREE,data,group,box,beam,mesh}=context,p=iconUpperBathPalette(context),floor=3.223;
+ const {THREE,data,group,box,beam,mesh}=context,p=iconUpperBathPalette(context),floor=3.2005;
  group.getObjectByName('finish-1.2').material=iconFamilyBathFloor(THREE);
  group.getObjectByName('finish-1.6').material=iconPrivateBathFloor(THREE);
  const tile=(id,a,b,top,mat)=>iconUpperBathWall(context,id,a,b,floor,top,mat);
@@ -6831,7 +7116,7 @@ function iconUpperBathFinishes(context) {
  privateWall('double-vanity',[11.548,rear],[11.548,privateRoom.box[1]],4.34);
  privateWall('shower',[8.912,privateRoom.box[1]],[8.912,shower.box[3]],4.34);
  for(const side of [-1,1]){
-  const y=shower.box[1]+.51+side*.15*.64;
+  const y=shower.box[1]+shower.mixerOffsetM+side*.15*.64;
   beam('bath-private-mixer-feed-'+side,[8.912,y,4.24],[8.95,y,4.24],.015,p.chrome);
  }
  privateWall('towel-wall',[8.912,shower.box[3]],[8.912,rear],4.31);
@@ -6867,9 +7152,59 @@ function iconMoodEntryBathFinishes(context) {
  iconUpperBathFinishes(context);
 }
 
+function iconElectricalAccessories({data,box,mats,material}){
+ const satin=material('#918b7f',{metalness:.59,roughness:.36});
+ for(const [room,circuit,x,y] of data.electrical.floorBoxes??[]){
+  const id='floor-outlet-'+room,z=data.levels.ground;
+  const lid=box(id,[x-.080,y-.080,x+.080,y+.080],z,.003,satin);
+  lid.userData={circuit,room};
+  box(id+'-inset',[x-.071,y-.071,x+.071,y+.071],z+.003,.001,mats.metal);
+  box(id+'-lid',[x-.068,y-.068,x+.068,y+.068],z+.004,.001,satin);
+  box(id+'-pull',[x-.023,y-.060,x+.023,y-.051],z+.005,.001,mats.dark);
+ }
+ for(const [i,[x,y,nx,ny]] of (data.electrical.outdoorSockets??[]).entries()){
+  const id='outdoor-outlet-'+i;
+  const part=(name,w,d,z,h,offset,along,finish)=>{
+   const mesh=box(id+name,[-w/2,-d/2,w/2,d/2],z,h,finish);
+   mesh.rotation.z=Math.atan2(-nx,ny);
+   mesh.position.x=x+nx*offset+ny*along;
+   mesh.position.y=y+ny*offset-nx*along;
+   return mesh;
+  };
+  part('',.174,.038,.39,.102,.018,0,mats.dark).userData={circuit:229,protection:'IP65'};
+  for(const side of [-1,1]){
+   part('-lid-'+side,.076,.010,.399,.078,.042,.041*side,mats.metal);
+   part('-hinge-'+side,.061,.014,.477,.008,.044,.041*side,satin);
+  }
+ }
+}
+
+function iconLightningProtection({house,group,beam,material}){
+ const {eave,ridge}=house.metadata.dimensions,steel=material('#999d9e',{metalness:.72,roughness:.46});
+ const high=ridge+.065,low=eave+.19*(ridge-eave)/4.25+.065;
+ const a=[.19,.18,low],b=[8.31,.18,low],c=[14.46,4.40,low],d=[14.46,12.52,low];
+ const e=[8.31,17.95,low],f=[.19,17.95,low],front=[8.31,4.40,low],back=[8.31,12.52,low];
+ const peak=[4.25,8.46,high],ends=[[4.25,.18,high],[14.46,8.46,high],[4.25,17.95,high]];
+ const [north,wing,south]=ends;
+ const lines=[[a,north,b,front,c,wing,d,back,e,south,f,a],[north,peak,south],[front,peak,back],[peak,wing]];
+ group.userData.lightning={lines,ends,drops:[a,b,c,d,e,f]};
+ for(const [i,line] of lines.entries())for(let j=1;j<line.length;j++){
+  const start=line[j-1],end=line[j],id='lightning-wire-'+i+'-'+j;
+  beam(id,start,end,.004,steel);
+  const count=Math.ceil(Math.hypot(...start.map((v,k)=>end[k]-v)));
+  for(let n=0;n<count;n++){
+   const [x,y,z]=start.map((v,k)=>v+(end[k]-v)*(n+.5)/count);
+   beam(id+'-clip-'+n,[x,y,z-.067],[x,y,z],.007,steel);
+  }
+ }
+ for(const [i,[x,y,z]] of ends.entries())beam('lightning-rod-'+i,[x,y,z],[x,y,z+.5],.004,steel);
+}
+
 function iconLoftElectrical({THREE,data,group,mesh}) {
  const {frameDiameterM,points}=data.electrical;
  const forms=iconLoftFixtureForms(THREE);
+ // Fixture meshes are merged before the installation overlays are built.
+ const mounts=group.userData.loftMounts=[];
  const glaze={};
  for(const [finish,color] of Object.entries({red:'#bd1118',blue:'#1644ad',white:'#eeeae2',black:'#242424'})){
   glaze[finish]=new THREE.MeshStandardMaterial({name:'JLM Loft '+finish+' gloss',color,roughness:.21,metalness:.06});
@@ -6895,9 +7230,10 @@ function iconLoftElectrical({THREE,data,group,mesh}) {
   const across=new THREE.Vector3().crossVectors(up,outward);
   const orientation=new THREE.Matrix4().makeBasis(across,up,outward);
   const id='loft-fixture-'+i;
+  mounts[i]=[axis==='x'?face:alongM,axis==='y'?face:alongM,z];
   for(const {name,geometry,material} of forms[type]){
    const part=mesh(geometry,materials[material]??glaze[finish],id+'-'+name);
-   part.position.set(axis==='x'?face:alongM,axis==='y'?face:alongM,z);
+   part.position.fromArray(mounts[i]);
    part.quaternion.setFromRotationMatrix(orientation);
    part.scale.setScalar(size);
    part.castShadow=false;
@@ -7065,26 +7401,39 @@ function iconApronOuterRing(ring,width=.655){
  return iconInteriorInsetSlab(ring,ring,area>0?-width:width);
 }
 
-function iconGardenTerraceReturn({THREE,scene,group,data,world},ring){
+function iconDoorSills({THREE,data,mesh,mats},entryZ,deckZ){
+ for(const [name,id] of [['entry','facade-front-wing'],['terrace','facade-terrace']]){
+  const wall=data.facades.find(f=>f.id===id),opening=wall.openings.find(o=>!o.glass);
+  const depth=iconGroundFacadeDepth(wall),[x,y]=wall.a;
+  const entry=name==='entry';
+  const edges=entry?[[0,entryZ],[depth*.6,entryZ],[depth,.008]]:[[0,deckZ],[depth/2+iconSideTrackOffset,0]];
+  const vertices=edges.flatMap(([offset,z])=>[opening.start,opening.end].flatMap(u=>entry?[x+u,y+offset,z]:[x-offset,y+u,z]));
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+  geometry.setIndex(entry?[0,1,2,2,1,3,2,3,4,4,3,5]:[0,1,2,2,1,3]);
+  geometry.computeVertexNormals();
+  mesh(geometry,mats.metal,'icon-'+name+'-sill');
+ }
+}
+
+function iconGardenTerraceReturn({THREE,scene,data,world},ring,deckZ){
  const wall=data.facades.find(f=>f.id==='facade-garden'),opening=wall.openings[0];
  const facade=wall.a[1],glass=facade-iconGroundFacadeDepth(wall)/2;
  const [right,front]=ring[7],[left]=ring[10];
- const x0=wall.a[0]+opening.start,x1=wall.a[0]+opening.end,panel=(x1-x0)/opening.panels;
- const leaf=group.getObjectByName('living-garden-slider');
- const shoe=leaf.children.find(part=>part.name==='living-slider-shoe');
- const slidingThreshold=leaf.position.y+shoe.position.y+shoe.geometry.parameters.height/2;
+ const x0=wall.a[0]+opening.start,x1=wall.a[0]+opening.end;
+ const inner=glass-iconGardenTrackOffset;
  const deck=[],drain=[],sill=[],zones=[];
  const quad=(vertices,a,b,c,d,near,far)=>{
   const points=[[a,b,near],[c,b,near],[c,d,far],[a,d,far]].map(world);
   for(const i of [0,2,1,0,3,2])vertices.push(...points[i]);
   if(d>b)zones.push([[a,b],[c,b],[c,d],[a,d]]);
  };
- const lip=.014,bottom=.003,slot=glass+.030,slotEnd=slot+.012,edge=.006;
- quad(deck,left,facade,right,front,.080,.080);
- // Only the 24 cm frame reveal changes level. The boards between the piers stay horizontal.
- quad(deck,x0,slotEnd+edge,x1,facade,lip,.080);
- quad(sill,x0,glass,x1,slot-edge,.018,lip);
- quad(sill,x0+panel,slidingThreshold,x1-panel,glass,.018,.018);
+ const lip=deckZ-.002,bottom=lip-.011,slot=glass+.030,slotEnd=slot+.012,edge=.006;
+ quad(deck,left,facade,right,front,deckZ,deckZ);
+ quad(deck,x0,slotEnd+edge,x1,facade,lip,deckZ);
+ quad(sill,x0,glass,x1,slot-edge,deckZ,lip);
+ const [l,r]=iconGardenDivisions(opening);
+ quad(sill,l,inner,r,glass,0,deckZ);
  quad(drain,x0,slot-edge,x1,slot,lip,lip);
  quad(drain,x0,slot,x1,slot,lip,bottom);
  quad(drain,x0,slot,x1,slotEnd,bottom,bottom);
@@ -7112,7 +7461,9 @@ function iconBasaltApron(context,paving=[]){
   point.set(x,y,0).applyMatrix4(inverse);
   return [point.x,point.y].map(v=>Math.round(v*1e5)/1e5);
  }));
- zones.push(...iconGardenTerraceReturn(context,ring));
+ const deckZ=paving.find(p=>p.id==='terrace')?.z??-.02;
+ iconDoorSills(context,paving.find(p=>p.id==='entry')?.z??.004,deckZ);
+ zones.push(...iconGardenTerraceReturn(context,ring,deckZ));
  // The apron, terrace, entry and driveway all have orthogonal edges in the house frame.
  const corners=[ring,basaltEdge,curbEdge,...zones].flat();
  const cuts=[0,1].map(k=>[...new Set(corners.map(p=>Number(p[k].toFixed(5))))].sort((a,b)=>a-b));
@@ -7340,7 +7691,7 @@ function iconSitePowerEquipment(context,gate){
  const pump=data.outdoorHeatPump;
  const heatPump=iconInteriorFurnitureFrame(context,{...pump,room:'outdoors'}).point(...iconPumpMainsPin);
  const utility=data.rooms.find(room=>room.id==='0.3');
- const x=utility.box[0]+.57,y=utility.box[1],base=1.36;
+ const x=utility.box[0]+1.99,y=utility.box[1],base=1.36;
  box('biodisc-controller',[x-.14,y,x+.14,y+.14],base,.34,mats.dark);
  box('biodisc-controller-door',[x-.13,y+.14,x+.13,y+.15],base+.01,.32,mats.garage);
  box('biodisc-controller-display',[x-.071,y+.15,x+.071,y+.153],base+.185,.057,mats.dark);

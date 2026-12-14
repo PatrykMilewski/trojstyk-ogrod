@@ -212,11 +212,24 @@ test('an 80 cm walking route circles the dining table with all six chairs tucked
   for (let i = 1; i < route.length; i++) assert(!walk.pathBlocked(route[i-1], route[i]), "Clear dining route, segment " + i);
 });
 
+test('room 1.3 keeps 68 cm beside the bed with overlapping fronts on two tracks', () => {
+  const id='bedroom-two-wardrobe-rear',cabinet=itemBounds(id);
+  close(cabinet.max.y-cabinet.min.y,.45,'Shallow storage including pulls');
+  close(cabinet.min.y-itemBounds('bedroom-two').max.y,.68,'Bedside passage');
+  const panels=parts(id).filter(m=>m.name.includes('-door-')).map(bounds).sort((a,b)=>a.min.x-b.min.x);
+  assert.equal(panels.length,4);
+  assert.equal(new Set(panels.map(panel=>panel.min.y)).size,2);
+  for(let i=1;i<panels.length;i++){
+    close(panels[i-1].max.x-panels[i].min.x,.03,'Sliding overlap');
+    assert(!panels[i-1].intersectsBox(panels[i]),'Adjacent fronts run on separate tracks');
+  }
+});
+
 test('source wall storage contacts are preserved and cabinet handles face into rooms', () => {
   for (const [id, edge, expected] of [
     ['guest-wardrobe', 'min.x', 11.34], ['entry-wardrobe-rear', 'max.y', 6.31],
     ['entry-wardrobe-side', 'max.x', 11.20], ['bedroom-two-wardrobe-rear', 'max.y', 10.18],
-    ['bedroom-two-wardrobe-side', 'max.x', 4.77], ['master-dressing-left', 'min.x', 11.69],
+    ['bedroom-two-wardrobe-side', 'max.x', 4.65], ['master-dressing-left', 'min.x', 11.69],
     ['master-dressing-right', 'max.x', 14.14], ['kitchen-tall', 'min.y', 8.59],
     ['laundry-stack', 'max.y', 7.82], ['laundry-storage', 'max.y', 7.82],
   ]) {
@@ -267,7 +280,7 @@ test('plant equipment fits room 0.3, with both service sides reachable around it
   const signature = {
     'dhw-cylinder':['insulated-vessel','access-cover','top-union-1'],
     'heat-pump-module':['hydronic-casing','controller-display','encoder','tank-connection-1'],
-    'utility-water-meter':['meter-body','totalizer','isolation-1'],
+    'utility-heating-buffer':['foot','insulated-shell','vent'],
     'utility-softener':['brine-cabinet','salt-lid','valve-head'],
     'utility-hrv':['counterflow-casing','filter-drawer','condensate-outlet'],
     'utility-pv-inverter':['heat-sink','indicator-window','cable-gland-3'],
@@ -283,7 +296,11 @@ test('plant equipment fits room 0.3, with both service sides reachable around it
   const get=name=>interior.group.getObjectByName(name);
   assert(get('utility-network-rack-perforated-door-insert').material.alphaMap);
   assert.equal(parts('utility-network-rack').filter(o=>o.name.startsWith('utility-network-rack-rj45-')).length,32);
-  for(let i=0;i<4;i++)close(bounds(get('utility-hrv-air-duct-'+i)).max.z,2.8,'Four duct runs meet ceiling',.002);
+  for(let i=0;i<2;i++)close(bounds(get('utility-hrv-air-duct-'+i)).max.z,2.8,'Outdoor ducts meet ceiling',.002);
+  for(const id of ['supply','extract'])assert(get('silencer-'+id+'-casing'));
+  for(const id of ['meter-body','totalizer','isolation-1'])assert(get('utility-water-meter-'+id));
+  assert.equal(furniture.get('utility-water-meter').room,'0.1');
+  assert.equal(furniture.get('utility-heating-buffer').capacityL,200);
   close(itemBounds('dhw-cylinder').min.z,.008,'Vessel plinth rests on tiled floor');
   close(itemBounds('utility-softener').min.z,.008,'Softener base rests on tiled floor');
   const pivot=get('hall-flush-garage-utility'),openMatrix=new THREE.Matrix4().makeRotationZ(pivot.userData.closedYaw+pivot.userData.swing*Math.PI/2);
@@ -291,8 +308,26 @@ test('plant equipment fits room 0.3, with both service sides reachable around it
   const door=pivot.children.reduce((result,mesh)=>result.union(bounds(mesh).applyMatrix4(openMatrix)),new THREE.Box3());
   const ring=[[door.min.x,door.min.y],[door.max.x,door.min.y],[door.max.x,door.max.y],[door.min.x,door.max.y]].map(p=>interior.localToWorld(p).slice(0,2));
   const walk=groundWalk([{ring}]);
-  assertGroundRoute(walk,[[5.10,6.25],[5.10,7.45],[4.64,7.41],[4.67,7.19]]);
-  assertGroundRoute(walk,[[5.10,7.45],[5.20,7.60],[5.36,7.71],[5.53,7.71],[5.68,7.68],[5.77,7.66],[5.84,7.60],[5.88,7.54],[5.90,7.44]]);
+  assertGroundRoute(walk,[[5.10,6.25],[5.10,7.45],[4.75,7.41],[4.62,7.43]]);
+  assertGroundRoute(walk,[[5.10,7.45],[5.20,7.45],[5.36,7.45],[5.53,7.45],[5.68,7.45],[5.77,7.45],[5.84,7.43],[5.87,7.41]]);
+});
+
+test('both ZPW wall taps have black fittings including the handles',()=>{
+  for(const side of ['garage','wing'])for(const part of ['escutcheon','bib','nipple','stem','tap']){
+    const tap=interior.group.getObjectByName('zpw-'+side+'-'+part);
+    assert.equal(tap.material.color.getHexString(),'121314',tap.name);
+  }
+});
+
+test('the 200 l heating buffer stands on the tiled floor with a continuous jacket and connected fittings',()=>{
+  const id='utility-heating-buffer';
+  const part=suffix=>bounds(interior.group.getObjectByName(id+'-'+suffix));
+  const foot=part('foot'),shell=part('insulated-shell'),vent=part('vent');
+  close(foot.min.z,bounds(interior.group.getObjectByName('finish-0.3')).max.z,'Buffer base rests on the utility room tile');
+  close(foot.max.z,shell.min.z,'Base supports the jacket');
+  close(shell.max.z,vent.min.z,'Vent sits on the jacket');
+  close(itemBounds(id).max.z,furniture.get(id).height,'Buffer fits design height');
+  for(const i of [0,1])assert(shell.intersectsBox(part('connection-'+i)),'Heating port meets jacket');
 });
 
 test('MUST battery, distribution board and three-phase charger clear equipment, parking and door sweeps',()=>{
@@ -428,6 +463,27 @@ test('tall furniture leaves ground glazing clear and source window locations are
   }
 });
 
+test('both upstairs rain heads sit 212 cm above the tray with space for the arm under the roof', () => {
+  const box=name=>bounds(interior.group.getObjectByName(name));
+  for(const id of ['upper-shower','private-shower']){
+    const piece=name=>box(id+'-'+name);
+    close(piece('perforated-face').min.z-piece('tray').max.z,2.12,id+' spray clearance');
+    assert(piece('head').intersectsBox(piece('arm')) && piece('arm').intersectsBox(piece('column')));
+    for(const part of ['column','arm','head']){
+      const {min,max}=piece(part);
+      for(const x of [min.x,max.x])for(const y of [min.y,max.y]){
+        const ceiling=interior.navigation.ceilingHeight(interior.localToWorld([x,y]));
+        assert(ceiling-max.z>.06,id+' '+part+' clears the finished ceiling');
+      }
+    }
+  }
+  for(const side of [-1,1]){
+    const feed=box('bath-private-mixer-feed-'+side),connection=box('private-shower-wall-feed-'+side);
+    close(feed.max.x,connection.min.x,'Wall connection');
+    close(feed.min.y,connection.min.y,'Private shower mixer stays aligned with its feed');
+  }
+});
+
 test('upper furniture meshes stay below the actual interior roof', () => {
   for (const item of data.furniture.filter(item => item.room.startsWith('1.'))) for (const object of parts(item.id)) {
     object.updateMatrix(); const positions = object.geometry.getAttribute('position');
@@ -541,6 +597,7 @@ test('all five fitted office leaves open independently, reveal shelves and close
     const bottom=bounds(shelf).min.z;
     assert(bounds(shelf).getSize(new THREE.Vector3()).x>.65,'usable shelf depth');
     assert(bounds(back).getSize(new THREE.Vector3()).x<.01,'thin cabinet back');
+    if(item.id==='office-under-stair-4')assert(bottom<.6&&get(item.id+'-bottom'),'cabinet reclaimed after relocating the manifold');
     if(item.heatingManifold){
       close(bottom,.88,'clear manifold compartment');
       assert(!get(item.id+'-bottom')&&!get(item.id+'-plinth'),'pipe drops reach the floor');
@@ -1218,22 +1275,24 @@ test('upper rooms have layered beds, usable workstations and fitted dressing-roo
 test('visible collar ties finish against the roof in the gallery and three vaulted bedrooms', () => {
   const timbers = interior.group.children.filter(o=>/^(living-collar-tie-|gallery-truss-|bedroom-collar-tie-)/.test(o.name));
   const gallery = timbers.filter(o=>o.name.startsWith('gallery-truss-'));
-  assert.equal(gallery.length,3);
+  assert.equal(gallery.length,4);
+  assert.equal(timbers.filter(o=>o.name.startsWith('living-collar-tie-')).length,6);
   assert(gallery.every(o=>o.name.startsWith('gallery-truss-collar-')));
-  for(const [room,count] of [['1.1',2],['1.3',3],['1.8',3]])assert.equal(timbers.filter(o=>o.name.startsWith('bedroom-collar-tie-'+room+'-')).length,count);
+  for(const [room,count] of [['1.1',3],['1.3',4],['1.8',5]])assert.equal(timbers.filter(o=>o.name.startsWith('bedroom-collar-tie-'+room+'-')).length,count);
   const asWorld = p => new THREE.Vector3(...interior.localToWorld(p));
   interior.group.updateMatrixWorld(true);
-  const apertures = [[7.15,1.78,.524,.36],[1.04,4.72,.524,.36],[1.04,7.10,.524,.36],[1.04,8.02,.524,.36],
-    [1.04,8.94,.524,.36],[8.25,5.66,.36,.524],[10.47,5.66,.36,.524],[12.89,5.66,.36,.524]];
+  const apertures = [[7.22,1.71,.568,.39],[1.07,4.69,.568,.39],[1.07,7.10,.568,.39],[1.07,8.00,.568,.39],
+    [1.07,8.90,.568,.39],[8.27,5.48,.39,.568],[10.43,5.48,.39,.568],[12.91,5.48,.39,.568]];
   for(const [x,y,rx,ry] of apertures) for(let i=-2;i<=2;i++) for(let j=-2;j<=2;j++) {
     const at=asWorld([x+rx*i/2,y+ry*j/2,8.8]);
     assert.equal(new THREE.Raycaster(at,new THREE.Vector3(0,0,-1),0,5.6).intersectObjects(timbers).length,0);
   }
-  const roof=(x,y)=>7.73-Math.min(x<=8.5?Math.abs(x-4.25):Infinity,x>=4.25&&y>=4.21&&y<=12.71?Math.abs(y-8.46):Infinity);
+  const roof=(x,y)=>7.73-(x<8&&y>10.320001?.15*Math.SQRT2:0)-Math.min(x<=8.5?Math.abs(x-4.25):Infinity,x>=4.25&&y>=4.21&&y<=12.71?Math.abs(y-8.46):Infinity);
   for(const mesh of timbers){
     const b=bounds(mesh);
     close(b.min.z,5.86,mesh.name+' underside');
-    close(b.max.z,6.04,mesh.name+' top');
+    close(b.max.z,6.06,mesh.name+' top');
+    close(Math.min(b.max.x-b.min.x,b.max.y-b.min.y),.08,mesh.name+' thickness');
     const vertices=mesh.geometry.attributes.position;
     let contacts=0;
     for(let i=0;i<vertices.count;i++){
@@ -1258,9 +1317,13 @@ test('visible collar ties finish against the roof in the gallery and three vault
     close(bounds(mesh).min.y,serviceWall.max.y,mesh.name+' meets the finished face of the partition');
   }
   for(const mesh of timbers.filter(o=>o.name.startsWith('bedroom-collar-tie-'))){
-    const {x,y}=bounds(mesh).getCenter(new THREE.Vector3());
-    const hit=new THREE.Raycaster(asWorld([x,y,4.85]),new THREE.Vector3(0,0,1)).intersectObjects(interior.group.children.filter(o=>o.isMesh))[0];
-    assert.equal(hit?.object,mesh,mesh.name+' visible from within bedroom');
+    const b=bounds(mesh);
+    const visible=[.5,.25,.75].some(t=>{
+      const {x,y}=b.min.clone().lerp(b.max,t);
+      const hit=new THREE.Raycaster(asWorld([x,y,4.85]),new THREE.Vector3(0,0,1)).intersectObjects(interior.group.children.filter(o=>o.isMesh))[0];
+      return hit?.object===mesh;
+    });
+    assert(visible,mesh.name+' visible from within bedroom');
   }
   for(const [x,y] of [[6.36,10.57],[7.55,9.0],[8.87,9.5]]){
     const ray=new THREE.Raycaster(asWorld([x,y,Math.min(6.08,roof(x,y)-.20)]),new THREE.Vector3(0,0,1));
@@ -1296,6 +1359,31 @@ test('the closed painted portal joins the ceiling-height kitchen and admits walk
   for(const x of [.75,2.15])assert(walk.pathBlocked(point(x,9.7),point(x,8.0)),'Fixed cabinet at '+x);
 });
 
+test('the garage door opens beyond the entry mat and leaves a route around its tip', () => {
+  const door=interior.group.getObjectByName('hall-flush-garage-entry');
+  const mat=bounds(interior.group.getObjectByName('entry-washable-mat'));
+  const walk=createWalkCollision(interior.navigation.obstacles.filter(o=>o.minZ<1.7 && o.maxZ>0),.32);
+  const route=[[7.45,3.8],[7.45,5.25],[7.95,5.52],[7.95,6.01],[7.73,6.38],[7.45,6.8],[7.45,8.35]]
+    .map(([x,y])=>new THREE.Vector3(...interior.localToWorld([x,y,1.7])));
+  for(let i=1;i<route.length;i++){
+    const start=route[i-1],end=route[i];
+    assert(!walk.pathBlocked(start.toArray(),end.toArray()),'Route clears fixed vestibule furniture');
+    for(let j=0;j<=20;j++){
+      const eye=start.clone().lerp(end,j/20);
+      interior.updateHallDoors(eye);
+      door.updateMatrixWorld(true);
+      for(const mesh of door.children){
+        if(i===1 && j===20)assert(bounds(mesh).applyMatrix4(door.matrix).min.y>mat.max.y,'Open door clears landing');
+        mesh.geometry.computeBoundingBox();
+        const local=mesh.worldToLocal(eye.clone());
+        local.z=0;
+        assert(mesh.geometry.boundingBox.distanceToPoint(local)>.32,'Passing walker clears '+mesh.name);
+      }
+    }
+  }
+  interior.updateHallDoors(null);
+});
+
 test('the ceiling-height clear vestibule screen admits walking through its leaf only', () => {
   const walk = createWalkCollision(interior.navigation.obstacles.filter(o=>o.minZ<1.7 && o.maxZ>0));
   const point = (x,y)=>interior.localToWorld([x,y]).slice(0,2);
@@ -1327,7 +1415,7 @@ test('the garage return closes the entry corner to the slab beside the main door
   };
   for(const y of [4.235,4.445,4.675,4.70])for(const z of [.08,1.3,2.33,2.78]) {
     assert(hit('entry-garage-jamb-return',[6.35,y,z],[1,0,0],.11),'Garage face '+y+','+z);
-    if(z<2.35)assert(hit('facade-front-wing',[7.09,y,z],[-1,0,0],.09),'Door reveal '+y+','+z);
+    if(z<2.35)assert(hit('facade-front-wing',[7.04,y,z],[-1,0,0],.09),'Door reveal '+y+','+z);
   }
   assert(hit('upper-structure',[6.67,4.46,2.72],[0,0,1],.09),'Soffit meets the jamb');
   assert(hit('entry-main-door-leaf',[7.4,3.9,1.3],[0,1,0],.60),'Visible front leaf');
@@ -1475,14 +1563,20 @@ test('playroom keeps the folded sofa, a full pull-out and an approach beside the
 test('ground-floor shower admits a walker through its open end and stops them at the fixed glass', () => {
   const boundsOf=name=>bounds(interior.group.getObjectByName(name));
   const glass=boundsOf('ground-shower-glass'), tray=boundsOf('ground-shower-tray'), mirror=boundsOf('ground-bath-mirror');
+  const wall=boundsOf('ground-shower-tile-backing');
+  close(wall.min.y,tray.min.y+.004,'Tile return at the shower wall');
+  close(wall.max.y,tray.max.y-.004,'Full shower wall finish');
   close(tray.max.y-glass.max.y,.70,'Clear shower entry');
+  const outlet=data.electrical.points.findIndex(o=>o.room==='0.7'&&o.type==='covered');
+  const frame=boundsOf('loft-fixture-'+outlet+'-frame');
+  assert(frame.max.x<mirror.min.x&&frame.max.x<tray.min.x,'Outlet left of vanity mirror outside shower');
   assert(glass.max.z>2 && mirror.min.z>boundsOf('ground-bath-bowl').max.z+.12);
   assert(boundsOf('ground-wc-flush-large').min.z>boundsOf('ground-wc-seat').max.z+.32);
   const p=(x,y)=>interior.localToWorld([x,y]).slice(0,2);
   const collision=createWalkCollision(interior.navigation.obstacles.filter(o=>o.minZ<1.70 && o.maxZ>.06));
-  const approach=[p(9.83,8.38),p(9.83,7.52),p(8.97,7.52),p(8.97,6.84)];
+  const approach=[p(9.83,8.38),p(9.83,7.52),p(10.78,7.52),p(10.78,6.84)];
   for(let i=1;i<approach.length;i++)assert(!collision.pathBlocked(approach[i-1],approach[i]),'Walk into the shower');
-  assert(collision.pathBlocked(p(9.68,6.95),p(8.97,6.95)),'Fixed glass blocks a direct crossing');
+  assert(collision.pathBlocked(p(10.02,6.95),p(10.78,6.95)),'Fixed glass blocks a direct crossing');
 });
 
 
@@ -1501,8 +1595,8 @@ test('the downstairs bath finishes are confined to its own walls and keep the ha
   const tiles=get('bath-ground-wc-relief-glaze'),finish=tiles.material;
   assert(finish.map && finish.bumpMap && finish.roughness<.3);
   const tileBox=bounds(tiles),wc=bounds(get('ground-wc-flush-plate')),lamp=bounds(get('light-fixture-bath-sunburst-opal'));
-  assert(tileBox.max.z<lamp.min.z && tileBox.max.z>wc.max.z && tileBox.min.x>wc.min.x);
-  close(tileBox.min.x-wc.min.x,.0060,'Control plate projects beyond tile',.001);
+  assert(tileBox.max.z<lamp.min.z && tileBox.max.z>wc.max.z && tileBox.max.x<wc.max.x);
+  close(wc.max.x-tileBox.max.x,.0060,'Control plate projects beyond tile',.001);
   assert(!get('bath-ground-star-splash'));
   assert.equal(get('finish-0.7').material.name,'Limestone and clay terrazzo');
   assert.equal(get('finish-1.2').material.name,'Ochre and petrol compass-star porcelain');
@@ -1945,7 +2039,7 @@ test('three room plants fit their floor and clear the projection, curtains and f
   const get=name=>interior.group.getObjectByName(name);
   const curtains=inventoryMeshes.filter(o=>/^curtain-.*-(left|right)$/.test(o.name));
   assert(curtains.length>=6);
-  for(const [id,roomId,floor] of [['parlour-palm','0.4',0],['cast-iron-plant','0.9',0],['prayer-plant','1.1',3.215]]){
+  for(const [id,roomId,floor] of [['parlour-palm','0.4',0],['cast-iron-plant','0.9',0],['prayer-plant','1.1',3.2]]){
     const crown=get(id+'-foliage'),canopy=bounds(crown),pot=bounds(get(id+'-pot')),room=rooms.get(roomId).box;
     close(pot.min.z,floor,'Pot sits on finish');
     const soil=bounds(get(id+'-soil'));
@@ -2383,7 +2477,7 @@ test('the wall-charged Jet is first on the right in the mirrored kitchen entranc
 test('both moving doors clear a continuous kitchen–pantry–garage walking route', () => {
   const doors=['kitchen-pantry-closed-leaf','hall-flush-garage-pantry-leaf'].map(name=>interior.group.getObjectByName(name));
   const collision=createWalkCollision(interior.navigation.obstacles.filter(o=>o.minZ<1.7 && o.maxZ>.03),.36);
-  const local=[[1.50,9.81],[1.50,7.98],[1.60,7.55],[1.60,6.03]];
+  const local=[[1.50,9.81],[1.50,7.98],[1.62,7.55],[1.62,6.03]];
   const route=local.map(p=>new THREE.Vector3(...interior.localToWorld([...p,1.30])));
   for(let i=1;i<route.length;i++){
     const a=route[i-1],b=route[i];

@@ -101,6 +101,7 @@ test('the built frame supports both guides, the outer gutter and the downpipe st
   const fixed = name => new THREE.Box3().setFromPoints(house.meshes.filter(m => m.id.startsWith('terrace-pergola-' + name + '-')).flatMap(m => m.vertices.map(local)));
   const front = fixed('frame-front'), rear = fixed('frame-rear'), side = fixed('frame-side'), post = fixed('post');
   const pipe = model.group.getObjectByName('pergola-post-downpipe');
+  near(model.group.getObjectByName('pergola-deck-pipe-collar').position.z,-.018);
   const parts = model.group.children.filter(o => o.name === 'pergola-guide-bracket');
   for (const part of parts) {
     const box = new THREE.Box3().setFromObject(part, true), beam = part.position.y < 15 ? front : rear;
@@ -275,7 +276,7 @@ test('each visible house picks its own canopy and all three animate on the same 
   const houses = [interior, interior191Stodola, interior191Stodola2];
   for (const neighbor of houses.slice(1)) neighbor.group.position.x = 40;
   scene.add(...houses.map(house => house.group));
-  const context = {THREE, scene, interior, interior191Stodola, interior191Stodola2, iconVisiblePick,
+  const context = {THREE, scene, terraceLevel193: -.02, interior, interior191Stodola, interior191Stodola2, iconVisiblePick,
     createPergolaFabric193, createPergolaFabric191, createPergolaFabric191Stodola2,
     document: {getElementById: () => button}, renderer, requestDraw() {}};
   const start = html.indexOf('interior.pergolaFabric=createPergolaFabric193(');

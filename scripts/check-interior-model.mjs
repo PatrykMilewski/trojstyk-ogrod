@@ -17,8 +17,8 @@ test('published interior renderer matches source', { skip: sourceOnly }, () => {
 const { addIconInterior } = await load(interiorSource);
 const { createWalkMotion, createWalkCollision, mergeInteriorNavigation } = await load(await readFile(new URL('../src/model/walk.js', import.meta.url), 'utf8'));
 const data = JSON.parse(await readFile(new URL('../trzy-domy-3d/interior-data.json', import.meta.url), 'utf8'));
-test('room dimensions agree with the basic Icon product card and enclose the finished floor outlines', () => {
-  const areas = [35.87, 6.37, 4.32, 61.31, 5.39, 10.35, 3.37, 12.63, 13.14,
+test('room dimensions agree with the Icon A03/A04 and enclose the finished floor outlines', () => {
+  const areas = [35.87, 6.37, 4.32, 61.04, 5.39, 10.35, 3.37, 12.63, 13.14,
     16.93, 5.95, 14.23, 16.02, 6.47, 5.52, 5.12, 13.57];
   assert.deepEqual(data.rooms.map(room => room.area), areas);
   const spansMm = [[5950, 6030], [3110, 2460], [2700, 1600], [8400, 8040], [4490, 1200],
@@ -39,7 +39,8 @@ test('published interior dimensions match source', { skip: sourceOnly }, () => {
   assert.deepEqual(JSON.parse(embedded[1]), data, 'Interior dimensions must match published runtime');
 });
 const interiorScene = new THREE.Scene();
-const { navigation, localToWorld } = addIconInterior({ THREE, scene: interiorScene, house, data });
+const interior = addIconInterior({ THREE, scene: interiorScene, house, data });
+const { navigation, localToWorld } = interior;
 test('finished air valves sit against real room surfaces with a clear face and no exposed ductwork',()=>{
   const group=interiorScene.getObjectByName('icon-193-interior');
   group.updateMatrixWorld(true);
@@ -49,23 +50,79 @@ test('finished air valves sit against real room surfaces with a clear face and n
     if(part.isMesh&&!part.name.startsWith('hrv-')) surfaces.push(part);
     if(part.name.startsWith('hrv-')) assert.match(part.name,/-(bezel|annulus|valve)$/);
   });
-  assert.equal(valves.filter(valve=>valve.userData.side==='supply').length,7);
-  assert.equal(valves.filter(valve=>valve.userData.side==='extract').length,9);
+  assert.equal(valves.filter(valve=>valve.userData.side==='supply').length,8);
+  assert.equal(valves.filter(valve=>valve.userData.side==='extract').length,11);
+  const total=side=>valves.reduce((sum,v)=>sum+(v.userData.side===side?v.userData.flowM3h:0),0);
+  assert.equal(total('supply'),365);
+  assert.equal(total('extract'),370);
   for(const valve of valves){
     const normal=new THREE.Vector3(0,1,0).applyQuaternion(valve.quaternion).transformDirection(group.matrixWorld);
-    const origin=valve.getWorldPosition(new THREE.Vector3()).addScaledVector(normal,.15);
-    const ray=new THREE.Raycaster(origin,normal.negate(),0,.19);
-    const hits=ray.intersectObjects(surfaces,false);
-    assert.ok(hits.length&&Math.abs(hits[0].distance-.173)<.006,
-      valve.name+' supporting surface '+hits[0]?.object.name+' at '+hits[0]?.distance);
+    for(const [x,z] of [[0,0],[.093,0],[-.093,0],[0,.093],[0,-.093]]){
+      const origin=valve.localToWorld(new THREE.Vector3(x,0,z)).addScaledVector(normal,.15);
+      const ray=new THREE.Raycaster(origin,normal.clone().negate(),0,.19);
+      const hits=ray.intersectObjects(surfaces,false);
+      assert.ok(hits.length&&Math.abs(hits[0].distance-.173)<.006,
+        valve.name+' supporting surface '+hits[0]?.object.name+' at '+hits[0]?.distance);
+    }
   }
+});
+test('S03–05 connects all 19 valves, both silencers, facade grilles and a separate hood reserve',async()=>{
+  const sources=await Promise.all(['indoor-services','ventilation'].map(file=>
+    readFile(new URL('../src/model/'+file+'.js', import.meta.url),'utf8')));
+  const {createIndoorServices,addVentilation193}=await load(sources.join('\n'));
+  const systems=createIndoorServices(THREE,null,data);
+  const group=addVentilation193(THREE,systems,interior,data);
+  assert.equal(systems.visible,false);
+  assert.equal(group.parent,systems);
+  assert.deepEqual(group.children.map(floor=>floor.userData.level),['ground','upper']);
+  const ducts=group.children.flatMap(floor=>floor.children);
+  const branches=ducts.filter(o=>o.name.startsWith('vent-terminal-'));
+  assert.equal(branches.length,19);
+  for(const branch of branches){
+    const {id,to,side,flowM3h}=branch.userData;
+    const valve=interior.group.getObjectByName('hrv-'+id+'-valve');
+    const marker=group.getObjectByName('vent-marker-'+id);
+    assert.deepEqual(marker.position.toArray(),to);
+    assert(marker.quaternion.equals(valve.quaternion));
+    assert.deepEqual([to,side,flowM3h],[valve.userData.port,valve.userData.side,valve.userData.flowM3h]);
+    assert.equal(branch.parent.userData.level,to[2]>3.2?'upper':'ground');
+  }
+  for(const duct of ducts){
+    duct.geometry.computeBoundingSphere();
+    assert(Number.isFinite(duct.geometry.boundingSphere.radius),duct.name);
+    assert.equal(duct.material.depthTest,false);
+    assert.deepEqual(new THREE.Raycaster().intersectObject(duct),[]);
+  }
+  const route=id=>group.getObjectByName('vent-'+id).userData;
+  const grille=id=>interior.group.getObjectByName('air-grille-'+id).userData.port;
+  assert.deepEqual(route('intake').from,grille('intake'));
+  assert.deepEqual(route('exhaust').to,grille('exhaust'));
+  assert.deepEqual(route('hood-reserve').to,grille('hood'));
+  assert.equal(route('hood-reserve').reserve,true);
+  assert.deepEqual(route('intake').to,[3.8722,6.981,2.80]);
+  assert.deepEqual(route('exhaust').from,[4.0474,6.839,2.80]);
+  for(const [side,y] of [['supply',6.865],['extract',7.15]]){
+    assert.deepEqual(route(side+'-manifold').from,[5.45,y,2.55]);
+  }
+  const header=route('extract-header'),shaft=route('extract-shaft');
+  assert.deepEqual(header.from,route('extract-manifold').to);
+  assert.deepEqual(header.to,shaft.from);
+  assert.deepEqual(header.to,route('terminal-lazienka-dol').from);
+  assert.deepEqual(shaft.to,route('terminal-lazienka-gora').from);
+  const [,front,right]=data.rooms.find(r=>r.id==='1.3').box;
+  for(const id of ['extract-shaft','terminal-lazienka-gora']){
+    const vertices=group.getObjectByName('vent-'+id).geometry.attributes.position;
+    for(let i=0;i<vertices.count;i++)
+      assert(vertices.getY(i)<front||vertices.getX(i)>right,id+' must clear the open room and collar ties');
+  }
+  for(const i of [1,2])assert(route('garage-'+i).passive);
 });
 const stairs = [[7.4, 8.8, 0], [8.39, 9.23, 0], [8.39, 11.31, 1.6], [8.39, 11.8, 1.6],
   [9.35, 11.8, 1.6], [9.35, 11.31, 1.6], [9.35, 9.23, 3.2], [9.35, 8.6, 3.2], [8.7, 8.6, 3.2]];
 const routes = {
   '0.1': [[7.4, 5.5], [5.5, 5.5]],
   '0.2': [[7.4, 5.5], [1.60, 5.5], [1.60, 7.5]],
-  '0.3': [[7.4, 5.5], [5.1, 5.5], [5.1, 7.5]],
+  '0.3': [[7.4, 5.5], [5.1, 5.5], [5.1, 7.42], [5.73, 7.42]],
   '0.4': [[7.4, 8.8], [7.1, 9.75], [5, 9.75]],
   '0.5': [[7.4, 8.6]],
   '0.6': [[7.5, 6]],
@@ -187,7 +244,9 @@ test('room 1.3 opens to its pitched roof with a wall-mounted supply valve and an
     assert.ok(Math.abs(ray.intersectObjects(lining)[0].point.z-expected) < 1e-5);
   }
   const valve = object('hrv-pokoj-2-valve');
-  assert.ok(new THREE.Vector3(0,1,0).applyQuaternion(valve.quaternion).y > .999);
+  const normal=new THREE.Vector3(0,1,0).applyQuaternion(valve.quaternion);
+  assert.ok(normal.x>.70&&normal.z<-.70&&Math.abs(normal.y)<1e-6);
+  assert.deepEqual(valve.userData.port.slice(0,2),[3.63,9.44]);
   const woven = object('play-net-woven-bed-back');
   assert.ok(woven.isInstancedMesh && woven.count > 100);
   const hits = [];
@@ -199,11 +258,20 @@ test('room 1.3 opens to its pitched roof with a wall-mounted supply valve and an
   assert(!group.children.some(part=>/^play-net-(guard|post-base)/.test(part.name)));
   const localBounds=part=>new THREE.Box3().setFromPoints(Array.from({length:part.geometry.attributes.position.count},
     (_,i)=>new THREE.Vector3().fromBufferAttribute(part.geometry.attributes.position,i).applyMatrix4(part.matrix)));
-  for(const [i,y] of [6.55,8.05,9.55].entries()){
+  const core=localBounds(object('bedroom-core-rz7'));
+  const cabinet=data.furniture.find(item=>item.id==='bedroom-two-wardrobe-side');
+  assert(Math.abs(core.min.x-cabinet.box[2])<1e-6);
+  assert(Math.abs(core.max.z-7.16)<1e-6 && Math.abs(core.min.z-3.20)<1e-6);
+  assert(navigation.obstacles.some(o=>o.id==='bedroom-core-rz7'));
+  for(const [x,y] of [[4.7,8.35],[4.7,8.50],[4.7,8.57]]){
+    const ray=new THREE.Raycaster(new THREE.Vector3(...localToWorld([x,y,5.8])),new THREE.Vector3(0,0,1),0,.4);
+    assert.equal(ray.intersectObjects(group.children.filter(p=>p.name.startsWith('play-net-'))).length,0);
+  }
+  for(const [i,y] of [6.74,7.48,9.27,10.14].entries()){
     const tie=localBounds(object('bedroom-collar-tie-1.3-'+i));
     const wrap=localBounds(object('play-net-tie-lashing-'+i+'-0-0'));
     assert.ok(Math.abs((tie.min.y+tie.max.y)/2-y)<1e-6);
-    assert.ok(Math.abs(tie.max.z-6.04)<1e-6 && Math.abs(tie.min.z-5.86)<1e-6);
+    assert.ok(Math.abs(tie.max.z-6.06)<1e-6 && Math.abs(tie.min.z-5.86)<1e-6);
     assert.ok(wrap.min.z<tie.min.z && wrap.max.z>=tie.max.z-1e-6);
     assert.ok(Math.abs(wrap.min.y-tie.min.y)<.022);
     const top=navigation.floors.find(f=>f.id==='play-net-tie-top-'+i).z;
@@ -211,7 +279,7 @@ test('room 1.3 opens to its pitched roof with a wall-mounted supply valve and an
   }
   for(const side of [0,1]){
     const stile=localBounds(object('play-ladder-stile-'+side));
-    assert.ok(stile.min.z>data.levels.upper+.10 && stile.max.z>6.04+.6);
+    assert.ok(stile.min.z>data.levels.upper+.10 && stile.max.z>6.06+.6);
     assert.ok(stile.min.y>5.87 && stile.max.y<5.95);
     assert.ok(stile.max.x-stile.min.x<.07,'vertical stile');
     for(let i=0;i<3;i++)assert.ok(Math.abs(localBounds(object('play-ladder-wall-plate-'+side+'-'+i)).min.y-5.78)<1e-6);
@@ -219,7 +287,7 @@ test('room 1.3 opens to its pitched roof with a wall-mounted supply valve and an
   const valveBox=localBounds(object('hrv-pokoj-2-bezel'));
   for(const part of group.children.filter(p=>p.name.startsWith('play-ladder-')))
     assert(!valveBox.intersectsBox(localBounds(part)),part.name+' clears the supply terminal');
-  assert.ok(Math.abs(object('play-ladder-rung-10').position.z-6.04)<1e-6);
+  assert.ok(Math.abs(object('play-ladder-rung-10').position.z-6.06)<1e-6);
   const wallBearing=localToWorld([3.85,4.78]).map((v,k)=>v-localToWorld([3.85,5.78])[k]);
   assert(wallBearing[0]<-.70 && wallBearing[1]>.68,'Bars are on the geographic NW wall');
   const deckParts=group.children.filter(o=>/^(play-net-|bedroom-collar-tie-1.3)/.test(o.name));
@@ -228,8 +296,9 @@ test('room 1.3 opens to its pitched roof with a wall-mounted supply valve and an
     assert.equal(ray.intersectObjects(deckParts).length,0,'Clear opening at '+[x,y]);
   }
   for(const [id,expected] of [
-    ['entry-left',[2.56,5.78,3.40,6.495]],['entry-right',[4.24,5.78,4.77,6.495]],
-    ['middle',[2.56,6.605,4.77,7.995]],['back',[2.56,8.105,4.77,9.495]],['end',[2.56,9.605,4.77,10.18]]
+    ['entry-left',[2.58,5.78,3.40,6.70]],['entry-right',[4.24,5.78,4.77,6.70]],
+    ['middle',[2.58,6.78,4.77,7.44]],['back',[2.58,7.52,4.65,9.23]],
+    ['core-front',[4.65,7.52,4.77,8.33]],['core-rear',[4.65,8.59,4.77,9.23]],['end',[2.58,9.31,4.77,10.10]]
   ]){
     const weave=object('play-net-woven-bed-'+id);
     weave.computeBoundingBox();
@@ -243,11 +312,11 @@ test('room 1.3 opens to its pitched roof with a wall-mounted supply valve and an
   }
   const enclosure=[object('u-bath-room2'),object('u-room2-hall'),object('u-room2-void'),...lining];
   for(const [start,end] of [
-    ...[5.80,6.78,7.72,8.74,9.62,10.16].flatMap(y=>[[[3.0,y],[2.56,y]],[[4.30,y],[4.77,y]]]),
+    ...[5.80,6.78,7.72,8.74,9.62,10.16].flatMap(y=>[[[3.0,y],[2.58,y]],[[4.30,y],[4.77,y]]]),
     ...[2.60,3.35,4.20,4.73].flatMap(x=>[[[x,6.1],[x,5.78]],[[x,9.86],[x,10.18]]])
   ]){
-    const origin=new THREE.Vector3(...localToWorld([...start,6.04]));
-    const direction=new THREE.Vector3(...localToWorld([...end,6.04])).sub(origin),distance=direction.length();
+    const origin=new THREE.Vector3(...localToWorld([...start,6.06]));
+    const direction=new THREE.Vector3(...localToWorld([...end,6.06])).sub(origin),distance=direction.length();
     const hit=new THREE.Raycaster(origin,direction.normalize(),0,distance+.015).intersectObjects(enclosure)[0];
     assert(hit && Math.abs(hit.distance-distance)<1e-5,'Finished enclosure at '+end);
   }
@@ -261,14 +330,14 @@ test('the wall bars lead from the entrance through the opening onto the net and 
   const approach=[[5.6,8.6],[5.6,7.39],[3.48,7.39],[3.48,6.12]];
   follow(motion,approach,3.2);
   assert.ok(motion.togglePosture('crouching'));
-  const climb=[[3.86,6.12,4.62],[4.24,6.12,6.04],[4.38,6.12,6.04],[4.38,7.0,6.04],[4.03,9.70,6.04]];
+  const climb=[[3.86,6.12,4.63],[4.24,6.12,6.06],[4.38,6.12,6.06],[4.38,7.0,6.06],[4.03,9.70,6.06]];
   follow(motion,climb);
   assert.equal(motion.togglePosture('crouching'),false);
   const target=localToWorld([4.03,10.65]),start=motion.getState().position;
   motion.move(1,0,1,Math.atan2(target[0]-start[0],target[1]-start[1]));
   const stopped=motion.getState(),edge=localToWorld([4.03,10.18]);
   assert.ok(Math.abs(Math.hypot(stopped.position[0]-edge[0],stopped.position[1]-edge[1])-.28)<1e-5);
-  assert.ok(Math.abs(stopped.floorHeightM-6.04)<1e-6);
+  assert.ok(Math.abs(stopped.floorHeightM-6.06)<1e-6);
   follow(motion,[...climb].reverse());
   follow(motion,[...approach].reverse(),3.2);
   assert.ok(motion.togglePosture('crouching'));

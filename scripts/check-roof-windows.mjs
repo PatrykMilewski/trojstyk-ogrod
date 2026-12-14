@@ -104,7 +104,9 @@ test('actual Icon interior lining callback opens every window through both real 
       assert.equal(hits(combined,origin,direction,2).length,0,`${opening.id}: actual roof or lining blocks sun`);
     }
   }
-  assert(html.includes('cutRoof:(geometry,matrix)=>cutRoofGeometry(THREE,geometry,roofCuts.filter(o=>o.parcel==="193"),matrix)'),
+  assert(html.includes('const sharedRoofCuts=[...roofOpenings,...rainRoofCuts193(house.metadata,iconPlanPoint)];'));
+  assert(html.includes('const liningCuts193=sharedRoofCuts.filter(o=>o.parcel==="193");'));
+  assert(html.includes('cutRoof:(geometry,matrix)=>cutRoofGeometry(THREE,geometry,liningCuts193,matrix)'),
     'generated model must pass the real lining cut callback');
 });
 
@@ -124,7 +126,7 @@ test('finished attic slopes, collar height and eight skylight reveals follow the
     ['open side of corridor mouth',5.5,7.97,7.24],['beside gallery glass',5.5,10.20,6.48],
     ['mezzanine 1.4',7.5,8.6,7.59],['laundry 1.5',7.25,7.2,5.86],
     ['private bathroom 1.6',10.45,7.03,5.86],['dressing room 1.7',12.05,7.03,5.86],
-    ['suite 1.8',11.8,8.77,7.42],['stairwell',8.6,9.8,6.39],['living void',4.25,14.3,7.73],
+    ['suite 1.8',11.8,8.77,7.42],['stairwell',8.6,9.8,6.39],['living void',4.25,14.3,7.73-.15*Math.SQRT2],
     ['knee wall',.50,.84,3.98],['main eaves',1.12,.84,4.60],['main slope',1.92,.84,5.40],
     ['wing eaves',12,11.59,4.60],['wing slope',12,10.79,5.40],['low laundry extension',6.58,4.03,5.40]
   ];
@@ -152,6 +154,35 @@ test('finished attic slopes, collar height and eight skylight reveals follow the
   const canopy=interior.group.getObjectByName('light-fixture-upper-hall-canopy');
   const up=new THREE.Vector3(0,1,0).applyQuaternion(canopy.quaternion);
   close(up.z,1);close(canopy.position.z+.0125,5.82);
+  const object=id=>interior.group.getObjectByName(id);
+  const gardenReturn=object('living-gable-plaster-return'),glass=object('garden-gable-glass-0');
+  const alongY=new THREE.Vector3(0,1,0).transformDirection(interior.group.matrix).toArray();
+  for(const x of [1.01,2.4,3.8,4.25,4.92,6.1,7.49]){
+    const top=7.16-Math.abs(x-4.25);
+    const toGarden=(part,z)=>hits([part],interior.localToWorld([x,16,z]),alongY,1.3);
+    const visible=toGarden(glass,top-.004);
+    assert(visible.length);
+    assert.equal(toGarden(gardenReturn,top-.004).length,0,'Plaster does not mask the pane');
+    const roof=hits(lining,interior.localToWorld([x,16.86,3.3]),[0,0,1],5)[0];
+    close(roof.point.z-top,.57-.15*Math.SQRT2);
+    for(const z of [top+.002,roof.point.z-.002])close(toGarden(gardenReturn,z)[0].distance,visible[0].distance);
+    assert.equal(toGarden(gardenReturn,roof.point.z+.002).length,0,'Return stops at D02');
+  }
+  for(const x of [.9,3.55,4.21,6.2,7.55]){
+    const z=interior.navigation.ceilingHeight(interior.localToWorld([x,10.32]));
+    const transition=hits(lining,interior.localToWorld([x,10.22,z+.10]),alongY,.25);
+    close(transition[0].distance,.10);
+  }
+  const frame=object('living-frame-heb180');
+  frame.geometry.computeBoundingBox();
+  close(frame.geometry.boundingBox.getCenter(new THREE.Vector3()).applyMatrix4(frame.matrix).y,12.64);
+  close(hits([frame],interior.localToWorld([4.25,12.64,4]),[0,0,1])[0].point.z,5.84);
+  for(const i of [0,1]){
+    const purlin=object('living-purlin-pl3-'+i);
+    const size=purlin.geometry.parameters;
+    close(size.width,.14);close(size.height,4.99);close(size.depth,.28);
+    close(purlin.position.z-size.depth/2,6.06);
+  }
   for(const opening of own){
     const reveal=createRoofWindowGlazing(THREE,opening).getObjectByName(opening.id+'-reveal');
     assert(reveal?.castShadow && reveal.receiveShadow);
@@ -163,10 +194,13 @@ test('finished attic slopes, collar height and eight skylight reveals follow the
   }
 });
 
-test('Icon skylights follow the catalogue attic schedule and meet the physical roof',async()=>{
+test('Icon skylights follow A05 and A09 and meet the physical roof',async()=>{
   const interior=JSON.parse(await readFile(new URL('../trzy-domy-3d/interior-data.json',import.meta.url),'utf8'));
   const own=openings.filter(o=>o.parcel==='193');
   assert.deepEqual(own.map(o=>o.roomId),['1.1','1.2','1.3','1.3','1.3','1.5','1.6','1.7']);
+  assert(own.every(o=>o.widthM===.78 && o.heightM===1.60));
+  assert.deepEqual(own.map(o=>o.localCenter),[[7.22,1.71],[1.07,4.69],[1.07,7.10],[1.07,8],[1.07,8.9],
+    [8.27,5.48],[10.43,5.48],[12.91,5.48]]);
   const original=meshes(models[0],false);
   const {addIconInterior}=await load(await readFile(new URL('../src/model/interior.js',import.meta.url),'utf8'));
   const roomPlacement=addIconInterior({THREE,scene:new THREE.Scene(),house,data:interior}).group.matrix.clone().invert();
@@ -269,7 +303,7 @@ test('12 SW and 8 SE modules fit the actual Icon roof, every rooflight, seam and
   for(const rail of rails)assert(feet.filter(foot=>contains(rail,point(foot,0,0,.0275))).length>=2,'Rail rests on multiple feet');
 });
 
-test('eight independent inside blackout blinds follow their glazing and exclude the other parcels', async () => {
+test('eight independent exterior screens and interior blackout blinds follow only the /193 roof glazing', async () => {
   const {createRoofBlinds193} = await load(moduleSource);
   const modelSource = await readFile(new URL('../src/model/interior.js',import.meta.url), 'utf8');
   const {iconVisiblePick, addIconInterior} = await load(modelSource + '\nexport {iconVisiblePick};');
@@ -277,9 +311,10 @@ test('eight independent inside blackout blinds follow their glazing and exclude 
   for (const opening of openings) scene.add(createRoofWindowGlazing(THREE, opening));
   const controls = createRoofBlinds193(THREE, scene, openings, roots => iconVisiblePick({THREE, scene}, roots));
   const getBlind = opening => scene.getObjectByName(opening.id + '-blind');
+  const getScreen = opening => scene.getObjectByName(opening.id + '-screen');
   const own = openings.filter(o => o.parcel === '193');
   assert.equal(own.length, 8);
-  assert(openings.filter(o => o.parcel !== '193').every(o => !getBlind(o)));
+  assert(openings.filter(o => o.parcel !== '193').every(o => !getBlind(o) && !getScreen(o)));
   const ray = new THREE.Raycaster();
   const camera = new THREE.PerspectiveCamera(62, 1, .02, 10);
   const advance = () => controls.update(performance.now() + 1000);
@@ -305,7 +340,7 @@ test('eight independent inside blackout blinds follow their glazing and exclude 
     camera.lookAt(target);
     const tap = () => controls.toggleAt({x: 0, y: 0}, camera);
     const down = new THREE.Vector3(0, 0, -1);
-    for (const y of [.12, .5, .95, 1.42]) for (const x of [-.32, 0, .32]) {
+    for (const y of [.12, .5, .95, 1.54]) for (const x of [-.35, 0, .35]) {
       assert.equal(rayThrough(blind, x, y, normal).length, 0, 'Open blind gives a clear view');
     }
     const blocker = new THREE.Mesh(new THREE.SphereGeometry(.12), material);
@@ -313,13 +348,39 @@ test('eight independent inside blackout blinds follow their glazing and exclude 
     scene.add(blocker);
     assert.equal(tap(), false, 'An intervening opaque object prevents operating the blind');
     scene.remove(blocker);
-    assert(tap());
+    const screen = getScreen(opening), mesh = screen.getObjectByName(screen.name + '-fabric');
+    assert.equal(mesh.visible,false);
+    assert(mesh.material.transparent && mesh.material.alphaMap);
+    for(const p of opening.vertices) {
+      const q = screen.worldToLocal(new THREE.Vector3(...p));
+      assert(q.z < -.035, 'Exterior mesh clears the glazing frame');
+    }
+    assert(tap(), 'Glazing operates the exterior screen');
+    assert(advance());
+    assert.equal(screen.userData.extension,1);
+    assert.equal(blind.userData.extension,0);
+    assert(own.filter(o => o!==opening).every(o => getScreen(o).userData.extension===0));
+    scene.updateMatrixWorld(true);
+    for (const x of [-.35,0,.35]) for (const y of [.12,.8,1.54]) {
+      assert(rayThrough(screen,x,y,normal).some(hit=>hit.object===mesh), 'Mesh covers the opening');
+    }
+    camera.position.copy(target).addScaledVector(normal,.6);
+    camera.lookAt(target);
+    assert(tap(), 'Exterior screen retracts from outdoors');
+    assert(advance());
+    assert.equal(mesh.visible,false);
+    camera.position.copy(target).addScaledVector(normal,-.6);
+    camera.lookAt(blind.getObjectByName(blind.name+'-grip').getWorldPosition(new THREE.Vector3()));
+    assert(tap(), 'Handle still operates the inside blackout blind');
     controls.update(performance.now() + 220);
     assert(blind.userData.extension > .2 && blind.userData.extension < .9);
+    camera.lookAt(blind.localToWorld(new THREE.Vector3(0,.15,0)));
     assert(tap(), 'Reverse the blind while it is moving');
     assert(advance());
     assert.equal(blind.userData.extension, 0);
+    camera.lookAt(blind.getObjectByName(blind.name+'-grip').getWorldPosition(new THREE.Vector3()));
     assert(tap());
+    camera.lookAt(target);
     assert(advance());
     assert.equal(blind.userData.extension, 1);
     assert.equal(controls.update(performance.now() + 1200), false);
@@ -347,7 +408,7 @@ test('eight independent inside blackout blinds follow their glazing and exclude 
   camera.position.set(...interior.localToWorld([2.20, 7.22, data.levels.upper + 1.7]));
   camera.up.set(0, 0, 1);
   camera.lookAt(new THREE.Vector3(...own.find(o => o.id === 'icon-rooflight-1.3-1').center));
-  assert(controls.toggleAt({x: 0, y: 0}, camera), 'The bedroom preview can operate the first blind through the finished lining');
+  assert(controls.toggleAt({x: 0, y: 0}, camera), 'The bedroom preview can operate the first screen through the finished lining');
   advance();
-  assert.equal(getBlind(own.find(o => o.id === 'icon-rooflight-1.3-1')).userData.extension, 1);
+  assert.equal(getScreen(own.find(o => o.id === 'icon-rooflight-1.3-1')).userData.extension, 1);
 });

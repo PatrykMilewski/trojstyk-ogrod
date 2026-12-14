@@ -103,27 +103,22 @@ export function createHeatingCabinets(THREE,services,makePicker) {
  for(const level of ['ground','upper']){
   const system=services.getObjectByName('underfloor-'+level);
   for(const [bank,config] of system.userData.cabinets.entries()){
-   const {x,y,face,alongY,location}=config;
+   const {x,y,face,alongY,location,sheet}=config;
    const rail=system.getObjectByName('manifold-'+bank+'-0.55');
    const span=Math.hypot(rail.userData.to[0]-x,rail.userData.to[1]-y),base=rail.userData.from[2]-.55;
    const root=new THREE.Group();root.name='heating-cabinet-'+level+'-'+bank;group.add(root);
-   root.userData={level,location,ports:rail.userData.ports,open:false};
+   root.userData={level,location,sheet,ports:rail.userData.ports,open:false};
    root.position.set(x,y,base);root.rotation.z=alongY?Math.PI/2:0;root.scale.y=alongY?-face:face;
    const hardware=new THREE.Group();hardware.name='manifold-hardware';root.add(hardware);
    const tails=new THREE.Group();tails.name=root.name+'-connections';group.add(tails);
    const pipes=system.children.filter(mesh=>mesh.userData.bank===bank&&mesh.userData.rail);
-   for(const pipe of pipes)heatingCabinetTails(THREE,tails,pipe,config.wardrobe?base:base+.046,finish);
+   for(const pipe of pipes)heatingCabinetTails(THREE,tails,pipe,base+.046,finish);
    const ports=pipes.filter(mesh=>mesh.userData.rail==='supply').map(mesh=>alongY?mesh.userData.from[1]-y:mesh.userData.from[0]-x);
    for(const u of [span*.16,span*.84]){
     parts.box(hardware,'rail-bracket',u,-.035,.46,.020,.042,.255,finish.zinc);
-    if(config.wardrobe){
-     parts.box(hardware,'floor-mount-post',u,-.067,.292,.024,.024,.584,finish.zinc);
-     parts.box(hardware,'floor-mount-foot',u,-.067,.004,.080,.080,.008,finish.zinc);
-    }
    }
    heatingCabinetRail(hardware,parts,finish,span,ports,true,.55);
    heatingCabinetRail(hardware,parts,finish,span,ports,false,.38);
-   if(config.wardrobe)continue;
    const door=heatingCabinetShell(THREE,root,parts,finish,config,span);
    hardware.visible=tails.visible=false;
    doors.set(door,()=>{root.userData.open=!root.userData.open;hardware.visible=tails.visible=root.userData.open;

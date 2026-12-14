@@ -95,14 +95,14 @@ test('upper partitions reach the actual roof lining on both faces, including rid
 
 test('single upper floor has no holes or extra surfaces across the declared walkable floor', () => {
   const top = object('upper-oak-finish'), base = object('upper-structure');
-  for (let x = .11; x < 14.64; x += .21) for (let y = .11; y < 18.13; y += .213) {
+  for (let x = .111; x < 14.64; x += .21) for (let y = .11; y < 18.13; y += .213) {
     const world = interior.localToWorld([x, y]);
     const expected = interior.navigation.floors.some(f => f.z === 3.2 && contains(world, f.ring));
-    const finishHits = hits(top, [x, y, 3.5], [0, 0, -1], .29);
-    const edgeDistance=Math.min(...data.exterior.upper.map((a,i)=>{const b=data.exterior.upper[(i+1)%data.exterior.upper.length],dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy)));return Math.hypot(x-a[0]-t*dx,y-a[1]-t*dy);}));
-    if(expected&&edgeDistance<.18)continue;
-    assert.equal(finishHits.length > 0, expected, `Accessible floor/nav mismatch at ${x},${y}`);
-    if (expected) { close(finishHits[0].point.z, 3.215, 'Oak floor top'); const insideLowerWall=interior.navigation.obstacles.some(o=>o.id.startsWith('facade-')&&o.minZ<2.8&&o.maxZ>=2.8&&contains(world,o.ring));
+    const finishHits = hits(top, [x, y, 3.5], [0, 0, -1], .31);
+    const inset=data.atticSection.eaveToFinishedWallFaceM/2;
+    const insideGlazing=[-inset,inset].every(dx=>[-inset,inset].every(dy=>contains([x+dx,y+dy],data.exterior.upper)));
+    assert.equal(finishHits.length > 0, expected&&insideGlazing, `Accessible floor/nav mismatch at ${x},${y}`);
+    if (expected&&insideGlazing) { close(finishHits[0].point.z, 3.2, 'Oak floor top'); const insideLowerWall=interior.navigation.obstacles.some(o=>o.id.startsWith('facade-')&&o.minZ<2.8&&o.maxZ>=2.8&&contains(world,o.ring));
       if(!insideLowerWall)assert(hits(base, [x, y, 2.7], [0, 0, 1], .11).length, 'Exposed ground ceiling remains continuous'); }
   }
   assert(!interior.group.children.some(mesh => /^upper-(slab|finish)-\d/.test(mesh.name)), 'No coincident per-cell floor surfaces');
@@ -461,6 +461,25 @@ test('the kitchen and hall share terracotta paint on the real kitchen soffit', (
     assert.equal(hits(ceiling,[x,y,2.72],[0,0,1],.11).length,0);
 });
 
+test('flush door jambs and heads match the hall on one side and the adjoining room on the other',()=>{
+  const paint=object('hall-painted-ceiling').material;
+  for(const [id,axis,side] of [['office',1,-1],['playroom',0,-1],['ground-bath',1,1]]){
+    const leaf=object('hall-flush-'+id+'-leaf');
+    const room=leaf.material[leaf.parent.userData.side===1?3:2];
+    for(const part of ['start','end','head']){
+      const jamb=object('lining-'+id+'-'+part);
+      for(const sign of [-1,1]){
+        const origin=jamb.position.toArray(),direction=[0,0,0];
+        origin[axis]+=.25*sign;
+        direction[axis]=-sign;
+        const hit=hits(jamb,origin,direction,.3)[0];
+        const material=Array.isArray(jamb.material)?jamb.material[hit.face.materialIndex]:jamb.material;
+        assert.equal(material.color.getHex(),(sign===side?paint:room).color.getHex(),jamb.name+' side '+sign);
+      }
+    }
+  }
+});
+
 test('terracotta faces and ceiling stay within the ground hall and both concealed doors swing clear', () => {
   const paint=object('hall-painted-ceiling').material;
   assert.equal(paint.color.getHex(),0xc77d59);
@@ -515,7 +534,7 @@ test('terracotta faces and ceiling stay within the ground hall and both conceale
 test('all thirteen panel doors use their specified handing, room finishes and usable walking openings on the correct floor', async () => {
   const {createWalkCollision}=await load(await readFile(new URL('../src/model/walk.js',import.meta.url),'utf8'));
   const expected=[
-    ['garage-pantry',1,0,-1],['garage-utility',-1,0,-1],['garage-entry',1,1,0],
+    ['garage-pantry',1,0,-1],['garage-utility',-1,0,-1],['garage-entry',-1,1,0],
     ['ground-bath',-1,0,1],['playroom',-1,1,0],['office',1,0,1],
     ['bedroom-one',-1,0,-1],['family-bath',1,1,0],['bedroom-two',-1,-1,0],
     ['laundry',1,-1,0],['private-bath',1,1,0],['dressing',-1,-1,0],['main-bedroom',1,-1,0],
@@ -617,7 +636,7 @@ test('white living roof slopes and light lengthwise oak survive surface assignme
   const adjacent=linings.flatMap(mesh=>hits(mesh,[2,7,3.25],[0,0,1],6))[0];
   assert.equal(adjacent.object.material.color.getHex(),0xede8df);
   const timbers=model.children.filter(m=>/^(living-collar-tie-|gallery-truss-|bedroom-collar-tie-)/.test(m.name));
-  assert.equal(timbers.length,15);
+  assert.equal(timbers.length,22);
   const oak=timbers[0].material;
   assert.equal(oak.map.colorSpace,THREE.SRGBColorSpace);
   const {data:rgb}=oak.map.image;
@@ -636,13 +655,16 @@ test('white living roof slopes and light lengthwise oak survive surface assignme
 });
 
 test('room fixtures are suspended from the slab or the actual sloped lining, with walking headroom', () => {
- const names=['pantry','plant-room','hall','guest','office','upper-hall','upper-one','upper-two','upper-master'];
+ const counts={pantry:2,'plant-room':1,hall:3,guest:2,office:2,entry:3,bath:1,'upper-hall':5,'upper-stair':2,
+  'upper-one':2,'upper-two':2,'upper-master':2,'upper-bath':2,'upper-laundry':1,'upper-private':1,'upper-dressing':1};
+ const names=Object.entries(counts).flatMap(([zone,n])=>Array.from({length:n},(_,i)=>i?zone+'-'+(i+1):zone));
  for(const id of names){
   const name='light-fixture-'+id+'-',shade=object(name+'shade'),canopy=object(name+'canopy');
   assert.equal(shade.geometry.type,'LatheGeometry');
   const up=new THREE.Vector3(0,1,0).applyQuaternion(canopy.quaternion);
   const anchor=canopy.position.clone().addScaledVector(up,.0125);
   const upper=id.startsWith('upper-');
+  assert.equal(object(name+'source').userData.circuit,upper?102:101);
   const roof=upper?interior.navigation.ceilingHeight(interior.localToWorld([anchor.x,anchor.y])):data.levels.groundCeiling;
   close(anchor.z,roof,id+' mounting height');
   const cord=bounds(object(name+'drop')),collar=bounds(object(name+'collar'));

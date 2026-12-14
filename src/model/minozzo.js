@@ -117,7 +117,7 @@ function minozzoSeating(THREE,group,piece,materials) {
   }
 }
 
-export function createMinozzoSet(THREE,terraceZ=.08) {
+export function createMinozzoSet(THREE,terraceZ=-.02) {
   const group=new THREE.Group(), obstacles=[], materials=minozzoMaterials(THREE);
   group.name='minozzo-terrace-set';group.position.z=terraceZ;
   for(const piece of minozzoPieces) {

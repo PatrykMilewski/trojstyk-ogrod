@@ -229,7 +229,7 @@ test('granite curbs follow only the garden edges, with clear gates, thresholds a
     const ray=new THREE.Raycaster(new THREE.Vector3(...iconPlanPoint(house.metadata,x,y,1)),new THREE.Vector3(0,0,-1));
     return ray.intersectObject(curb)[0];
   };
-  for(const [x,y,z] of [[.66,-2.711,.080],[6.46,-3.811,.080],[7.314,-1.15,.080],[8.45,-.411,.080],[8.45,2.711,.080+.035*2.711/4.21]]){
+  for(const [x,y,z] of [[.66,-2.711,.080],[6.46,-3.811,.080],[7.314,-1.15,.080],[8.45,-.411,.080],[8.45,2.711,.080-.043*2.711/3.1575]]){
     const hit=hitAt(x,y);
     assert(hit && Math.abs(hit.point.z-z)<.0001,'Granite edging at '+[x,y]);
   }
@@ -250,10 +250,11 @@ test('standalone scene installs the Icon granite paving and edging',async()=>{
   assert(html.includes(curbSource.replaceAll('export function','function').trim()));
   assert.match(html,/region\(plot\.entry,[^;]*'entry','193'\)/);
   assert.match(html,/region\(plot\.driveway,[^;]*'driveway','193'\)/);
+  assert.match(html,/scene\.add\(createIconEntryDrain193\(THREE,plot\.entry/);
   assert.match(html,/scene\.add\(createIconGraniteCurbs\(THREE,plot,/);
 });
 
-test('entry pavers meet the driveway at grade across the entire joint and rise continuously to the front door',async()=>{
+test('entry pavers meet the driveway at grade across the entire joint and drain away from the door',async()=>{
   const {gradeIconEntry193}=await load(await readFile(new URL('../src/model/granite-curbs.js',import.meta.url),'utf8'));
   const {iconPlanPoint}=await load(await readFile(new URL('../src/model/roof-windows.js',import.meta.url),'utf8'));
   const plot=site.variants.find(item=>item.id==='aktualny');
@@ -264,11 +265,11 @@ test('entry pavers meet the driveway at grade across the entire joint and rise c
     if(kind==='entry')gradeIconEntry193(mesh,ring);
     mesh.updateMatrixWorld();return mesh;
   };
-  const entry=paving('entry',.08),drive=paving('driveway',.045);
+  const entry=paving('entry',.004),drive=paving('driveway',.045);
   for(const x of [6.901,7.2,7.7,8.15,8.499])for(const y of [-.001,.001,.4,1.6,3.7,4.209]){
     const origin=new THREE.Vector3(...iconPlanPoint(house.metadata,x,y,1));
     const hits=new THREE.Raycaster(origin,new THREE.Vector3(0,0,-1)).intersectObjects([drive,entry]);
-    const expected=.045+.035*Math.max(0,y)/4.21;
+    const expected=y<=3.1575?.045-.043*Math.max(0,y)/3.1575:.002+.002*(y-3.1575)/1.0525;
     assert(hits.length>0 && Math.abs(hits[0].point.z-expected)<.000001,`Missing paved grade at ${x},${y}`);
   }
   // A near-horizontal ray from either side of the old 35 mm open riser strikes the continuous surface.
@@ -318,4 +319,22 @@ test('the shared sand retains its cadastral /193 footprint and the narrowed /191
   };
   compare('193',original.ring);
   compare('191',original.ring.map(([x,y])=>[Math.min(x,24.20),y]));
+});
+
+test('the lowered deck and its rear return are free of turf and map overlays on /193',async()=>{
+  const {iconDeckCut193}=await load(groundSource);
+  const terrace=site.variants.find(v=>v.id==='aktualny').terrace.coordinates[0];
+  const cuts=iconDeckCut193(footprints,terrace);
+  const outline=cuts.find(item=>item.parcel==='193').ring;
+  const turf=groundSurfaceGeometry(THREE,{ring:neighbors.parcels['193'].coordinates[0],exclusions:[outline]});
+  const map=mapGroundGeometry(THREE,[-180,-180,180,180],[outline]);
+  const deck=new THREE.ShapeGeometry(new THREE.Shape(terrace.map(p=>new THREE.Vector2(...p))));
+  let samples=0;
+  for(let x=-3.1;x<10;x+=.31)for(let y=-6.1;y<13;y+=.31){
+    if(!rayHit(deck,[x,y]))continue;
+    assert(!rayHit(turf,[x,y])&&!rayHit(map,[x,y]));
+    samples++;
+  }
+  assert(samples>400);
+  assert(html.includes('iconDeckCut193(interiorGroundExclusions,plot.terrace.coordinates[0])'));
 });

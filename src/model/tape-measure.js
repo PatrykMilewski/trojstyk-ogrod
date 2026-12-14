@@ -264,7 +264,7 @@ export function setupTapeMeasure({THREE, scene, canvas, getCamera, ignoredRoots 
   canvas.addEventListener('pointerdown', pointAt);
   canvas.addEventListener('pointerleave', () => hover(null));
   doc.addEventListener('keydown', event => {
-    if (!active || event.key !== 'Escape') return;
+    if (!active || event.key !== 'Escape' || event.target?.closest?.('dialog[open]')) return;
     event.preventDefault(); event.stopImmediatePropagation();
     if (draft) { cancel(); sync(); } else activate(false);
   }, true);
