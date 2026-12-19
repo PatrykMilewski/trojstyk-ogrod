@@ -48,7 +48,7 @@ def context_building_rows(buildings):
 
 
 visible_houses = [h for h in registry['houses'] if h['parcel'] != '191']
-visible_houses.extend(dict(h, parcel='191') for h in registry['parcel191Designs'])
+visible_houses.extend(dict(h, parcel='191') for h in registry['parcel191Designs'] if not h.get('archived'))
 content = section('Domy', table(['Działka / projekt', 'Gabaryt katalogowy W × D (m)', 'Najwyższy punkt modelu Z (m)'], [
     [f"/{h['parcel']} · {h['name']}", dimensions(h['catalogueEnvelopeM'].values()), number(h['modelMaxZM'])]
     for h in visible_houses]))
@@ -291,7 +291,7 @@ content += section('Odsunięcia projektowanych domów /190, /191 i /193', table(
     ['/191 od SE — wymagane minimum', number(registry['clearances']['parcel191SoutheastM'])],
 ]) + table(['Dom /191', 'Ściana od SE (m)', 'Ściana od NW (m)', 'Ściana od drogi (m)'], [
     [h['name'], *[number(h['wallSetbacksM'][edge]) for edge in ('southeast', 'northwest', 'road')]]
-    for h in registry['parcel191Designs']]))
+    for h in registry['parcel191Designs'] if not h.get('archived')]))
 surroundings = registry['surroundingVegetation']
 content += section('Otaczające pola i drzewa przy /41', '<p>Pozycje drzew i granice pól oszacowano z ortofotomapy. Trzy drzewa przy domu /41 tworzą ciaśniejszą grupę; pnie ukryte pod połączonymi koronami nie są widoczne, więc ich położenie pozostaje założeniem. Wysokości drzew przyjęto według wskazania użytkownika; nie są pomiarem. Zboże jest scenariuszem wizualnym.</p>' + table(
     ['Drzewo', 'Wysokość (m)', 'Promień korony (m)', 'Środek X / Y modelu (m)'], [

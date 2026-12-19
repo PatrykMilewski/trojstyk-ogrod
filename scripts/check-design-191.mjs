@@ -73,7 +73,7 @@ test('design changes keep the selector, house navigation, shelter and terrace in
  const select={options:['felicje','felicje-adaptacja','stodola'].map(value=>({value}))};
  const binSite={ramps:[{}],floors:[{id:'bin-shelter-floor',z:0,ring:[[0,0],[0,1],[1,1],[1,0]]}]};
  let lastSources=[];
- const context={THREE,inside,loadFelicjeVariant(){},loadFirstStodola(){},interior:model(),interior191:felicje,interior191Felicje:felicje,interior191Adapt:model(),
+ const context={THREE,inside,switchConcept191(){},loadFelicjeVariant(){},loadFirstStodola(){},interior:model(),interior191:felicje,interior191Felicje:felicje,interior191Adapt:model(),
   interior191Stodola:interior,florydaInterior:model(),choose191Design:select,terrace191Mesh,terrace191StodolaMesh,
   binSite,binShelter:{ceilingHeight:()=>1.9},renderer:{shadowMap:{}},requestDraw(){},ensureStodolaFurniture(){},
   mapLayers:{setParcelFootprint(ring){this.footprint=ring;}},felicje191GroundRing,stodola191GroundRing,
@@ -385,15 +385,30 @@ test('both Stodoła /191 versions apply PR #1 styling (brown door, white switche
   const roofSpan=attic.halfSpanM??data.void.box[2]/2;
   const roofTan=Math.tan((attic.pitchDeg??45)*Math.PI/180);
   const roofRidgeZ=data.levels.upper+(attic.kneeClearHeightM??0.78)+(roofSpan-(attic.eaveToFinishedWallFaceM??0.50))*roofTan;
-  for(let i=0;i<3;i++){
-   const rod=model.group.getObjectByName('island-globe-rod-'+i);
-   const canopy=model.group.getObjectByName('island-globe-canopy-'+i);
-   assert.ok(rod&&rod.visible,label+': island-globe-rod-'+i+' must exist and be visible');
-   assert.ok(canopy&&canopy.visible,label+': island-globe-canopy-'+i+' must exist and be visible');
-   const expectedRoofZ=roofRidgeZ-Math.abs(rod.position.x-roofSpan)*roofTan;
-   const rodTop=rod.position.z+rod.geometry.parameters.height/2;
-   assert.ok(rodTop>=expectedRoofZ&&rodTop>6.0,label+': island-globe-rod-'+i+' top ('+rodTop.toFixed(3)+') must reach pitched roof ceiling ('+expectedRoofZ.toFixed(3)+')');
-   assert.ok(Math.abs(canopy.position.z-expectedRoofZ)<=0.02,label+': island-globe-canopy-'+i+' must sit at pitched roof ceiling');
+  if(label==='Stodoła'){
+   for(let i=0;i<3;i++){
+    const rod=model.group.getObjectByName('island-globe-rod-'+i);
+    const canopy=model.group.getObjectByName('island-globe-canopy-'+i);
+    assert.ok(rod&&rod.visible,label+': island-globe-rod-'+i+' must exist and be visible');
+    assert.ok(canopy&&canopy.visible,label+': island-globe-canopy-'+i+' must exist and be visible');
+    const expectedRoofZ=roofRidgeZ-Math.abs(rod.position.x-roofSpan)*roofTan;
+    const rodTop=rod.position.z+rod.geometry.parameters.height/2;
+    assert.ok(rodTop>=expectedRoofZ&&rodTop>6.0,label+': island-globe-rod-'+i+' top ('+rodTop.toFixed(3)+') must reach pitched roof ceiling ('+expectedRoofZ.toFixed(3)+')');
+    assert.ok(Math.abs(canopy.position.z-expectedRoofZ)<=0.02,label+': island-globe-canopy-'+i+' must sit at pitched roof ceiling');
+   }
+  }else{
+   for(const [prefix,cnt,minTop] of [['kitchen-viz-dome',2,6.0],['dining-viz-dome',2,5.0]]){
+    for(let i=0;i<cnt;i++){
+     const rod=model.group.getObjectByName(prefix+'-rod-'+i);
+     const canopy=model.group.getObjectByName(prefix+'-canopy-'+i);
+     assert.ok(rod&&rod.visible,label+': '+prefix+'-rod-'+i+' must exist and be visible');
+     assert.ok(canopy&&canopy.visible,label+': '+prefix+'-canopy-'+i+' must exist and be visible');
+     const expectedRoofZ=roofRidgeZ-Math.abs(rod.position.x-roofSpan)*roofTan;
+     const rodTop=rod.position.z+rod.geometry.parameters.height/2;
+     assert.ok(rodTop>=expectedRoofZ&&rodTop>minTop,label+': '+prefix+'-rod-'+i+' top ('+rodTop.toFixed(3)+') must reach pitched roof ceiling ('+expectedRoofZ.toFixed(3)+')');
+     assert.ok(Math.abs(canopy.position.z-expectedRoofZ)<=0.02,label+': '+prefix+'-canopy-'+i+' must sit at pitched roof ceiling');
+    }
+   }
   }
   const door=model.group.getObjectByName('entry-main-door-leaf');
   assert.ok(door,label+': front entrance door must exist');
@@ -405,10 +420,22 @@ test('both Stodoła /191 versions apply PR #1 styling (brown door, white switche
   for(const partName of ['kitchen-marble-backsplash','fireplace-corner-glass-front','fireplace-firewood-log','mezzanine-glass-balustrade']){
    assert.ok(model.group.getObjectByName(partName),label+': Steps 6-8 detail '+partName+' must exist');
   }
-  for(const marblePart of ['kitchen-island-top','kitchen-back-top','kitchen-marble-backsplash']){
-   const obj=model.group.getObjectByName(marblePart);
-   assert.ok(obj&&obj.material,label+': '+marblePart+' must exist');
-   assert.equal(obj.material.color.getHexString(),'f5efe6',label+': '+marblePart+' must share Calacatta Gold marble (#f5efe6)');
+  if(label==='Stodoła'){
+   for(const marblePart of ['kitchen-island-top','kitchen-back-top','kitchen-marble-backsplash']){
+    const obj=model.group.getObjectByName(marblePart);
+    assert.ok(obj&&obj.material,label+': '+marblePart+' must exist');
+    assert.equal(obj.material.color.getHexString(),'f5efe6',label+': '+marblePart+' must share Calacatta Gold marble (#f5efe6)');
+   }
+  }else{
+   for(const marblePart of ['kitchen-viz-island-top','kitchen-back-top']){
+    const obj=model.group.getObjectByName(marblePart);
+    assert.ok(obj&&obj.material&&obj.visible,label+': '+marblePart+' must exist and use Calacatta Gold marble');
+    assert.equal(obj.material.color.getHexString(),'f5efe6',label+': '+marblePart+' must share Calacatta Gold marble (#f5efe6)');
+   }
+   assert.equal(model.group.getObjectByName('kitchen-island-top')?.visible,false,label+': old rectangular kitchen-island-top must be hidden');
+   const bsObj=model.group.getObjectByName('kitchen-marble-backsplash');
+   assert.equal(bsObj?.userData?.finish,'cream-zellige',label+': backsplash uses cream zellige');
+   assert.equal(bsObj?.material?.color?.getHexString(),'ece4d7',label+': backsplash is glossy cream zellige (#ece4d7)');
   }
   const filler=model.group.getObjectByName('office-under-stair-1-filler');
   const door0=model.group.getObjectByName('office-under-stair-1-door-0');
@@ -449,7 +476,7 @@ test('every furniture asset referenced in Stodoła and Stodoła2 exists on disk 
  );
  const base=new URL('../trzy-domy-3d/models/furniture/',import.meta.url);
  for(const [label,list,fpY] of [['Stodoła',stodolaFurniturePlacements,12.55],['Stodoła2',stodola2FurniturePlacements,12.25]]){
-  assert.ok(list.length>=15,label+' should include custom + CC0 furniture placements');
+  assert.ok(list.length>=(label==='Stodoła'?15:12),label+' should include custom + CC0 furniture placements');
   const fpBox=[0.52,fpY-0.625,1.06,fpY+0.625];
   for(const item of list){
    const rel=item.asset.endsWith('.glb')?item.asset:`${item.asset}/${item.asset}_1k.gltf`;
@@ -645,8 +672,8 @@ test('Stodoła /191 living room updates (recliner, herringbone floor, green rug,
  const s2Data=JSON.parse(await read('../trzy-domy-3d/stodola2-191-data.json'));
  const s1=addStodola191Interior({THREE,scene:new THREE.Scene(),house:stodola191,data:stodola191InteriorData,parcel:'191',facadeColor:'#c8b28d',includeOutdoorEquipment:false,includeSiteEquipment:false});
  const s2=addStodola2191Interior({THREE,scene:new THREE.Scene(),house:buildHouse191Stodola2(stodola191),data:s2Data,parcel:'191',facadeColor:'#c8b28d',includeOutdoorEquipment:false,includeSiteEquipment:false});
- const {stodolaFurniturePlacements,stodola2FurniturePlacements,stodolaRecliner,stodola2Recliner}=runInNewContext(
-  section('const stodolaFurniturePlacements=','// Stylizacja wnętrza Stodoły')+'\n({stodolaFurniturePlacements,stodola2FurniturePlacements,stodolaRecliner,stodola2Recliner})',
+ const {stodolaFurniturePlacements,stodola2FurniturePlacements,stodolaRecliner,stodola2Armchair,stodola2SideTable,stodola2CoffeeObstacle,stodola2DiningObstacle,stodola2OliveLiving,stodola2OliveDining,stodola2ArcLamp}=runInNewContext(
+  section('const stodolaFurniturePlacements=','// Stylizacja wnętrza Stodoły')+'\n({stodolaFurniturePlacements,stodola2FurniturePlacements,stodolaRecliner,stodola2Armchair,stodola2SideTable,stodola2CoffeeObstacle,stodola2DiningObstacle,stodola2OliveLiving,stodola2OliveDining,stodola2ArcLamp})',
   {}
  );
  const obbCorners=(cx,cy,[sx,sy],yaw)=>{
@@ -661,30 +688,140 @@ test('Stodoła /191 living room updates (recliner, herringbone floor, green rug,
   }
   return true;
  };
- for(const [label,data,list,rec] of [['Stodoła',stodola191InteriorData,stodolaFurniturePlacements,stodolaRecliner],['Stodoła2',s2Data,stodola2FurniturePlacements,stodola2Recliner]]){
-  assert.equal(list.some(item=>item.id==='living-armchair'),false,label+': old armchair GLB removed');
-  assert.equal(list.some(item=>item.id==='living-oak-shelves'),false,label+': side shelves next to TV removed');
-  assert.equal(list.some(item=>item.id==='stump-side-table'),false,label+': stump behind recliner removed');
-  assert.equal(list.some(item=>item.id==='brass-arc-lamp'),false,label+': center floor lamp removed');
-  const sofa=list.find(item=>item.id==='sofa');
-  const ctab=list.find(item=>item.id==='coffee-table');
+ {
+  const list=stodolaFurniturePlacements,rec=stodolaRecliner,data=stodola191InteriorData;
+  assert.equal(list.some(item=>item.id==='living-armchair'),false,'Stodoła: old armchair GLB removed');
+  assert.equal(list.some(item=>item.id==='living-oak-shelves'),false,'Stodoła: side shelves next to TV removed');
+  assert.equal(list.some(item=>item.id==='stump-side-table'),false,'Stodoła: stump behind recliner removed');
+  assert.equal(list.some(item=>item.id==='brass-arc-lamp'),false,'Stodoła: center floor lamp removed');
+  const sofa=list.find(item=>item.id==='sofa'),ctab=list.find(item=>item.id==='coffee-table');
   const stools=[0,1,2].map(i=>list.find(item=>item.id==='bar-stool-'+i));
   const island=data.furniture.find(item=>item.id==='kitchen-island');
   const islandMid=(island.box[0]+island.box[2])/2;
-  assert.ok(Math.abs(stools[1].position[0]-islandMid)<=0.02,label+': middle bar stool centered on island');
-  assert.ok(Math.abs((stools[1].position[0]-stools[0].position[0])-(stools[2].position[0]-stools[1].position[0]))<=0.02,label+': bar stools evenly spaced');
-  assert.ok(sofa&&sofa.materialColors&&sofa.materialColors.CreamLinen==='#9e8a72',label+': sofa uses darker warm beige materialColors');
-  assert.ok(sofa.position[0]>=3.55&&ctab.position[0]>=2.40,label+': sofa and coffee table moved further from TV');
-  assert.ok(rec.position[0]>=2.45&&rec.position[1]<12.60,label+': recliner moved back and further from TV cleanly');
+  assert.ok(Math.abs(stools[1].position[0]-islandMid)<=0.02,'Stodoła: middle bar stool centered on island');
+  assert.ok(Math.abs((stools[1].position[0]-stools[0].position[0])-(stools[2].position[0]-stools[1].position[0]))<=0.02,'Stodoła: bar stools evenly spaced');
+  assert.ok(sofa&&sofa.materialColors&&sofa.materialColors.CreamLinen==='#9e8a72','Stodoła: sofa uses darker warm beige materialColors');
+  assert.ok(sofa.position[0]>=3.55&&ctab.position[0]>=2.40,'Stodoła: sofa and coffee table moved further from TV');
+  assert.ok(rec.position[0]>=2.45&&rec.position[1]<12.60,'Stodoła: recliner moved back and further from TV cleanly');
   const recBox=obbCorners(rec.position[0],rec.position[1],rec.walkSize,rec.yaw);
-  assert.equal(satOverlap(recBox,obbCorners(stools[0].position[0],stools[0].position[1],stools[0].walkSize,0)),false,label+': recliner clears bar-stool-0');
-  assert.equal(satOverlap(recBox,obbCorners(sofa.position[0],sofa.position[1],sofa.walkSize,0)),false,label+': recliner clears sofa');
-  assert.equal(satOverlap(recBox,obbCorners(ctab.position[0],ctab.position[1],ctab.size,0)),false,label+': recliner clears coffee-table');
+  assert.equal(satOverlap(recBox,obbCorners(stools[0].position[0],stools[0].position[1],stools[0].walkSize,0)),false,'Stodoła: recliner clears bar-stool-0');
+  assert.equal(satOverlap(recBox,obbCorners(sofa.position[0],sofa.position[1],sofa.walkSize,0)),false,'Stodoła: recliner clears sofa');
+  assert.equal(satOverlap(recBox,obbCorners(ctab.position[0],ctab.position[1],ctab.size,0)),false,'Stodoła: recliner clears coffee-table');
+ }
+ {
+  const list=stodola2FurniturePlacements,data=s2Data;
+  const sofa=list.find(item=>item.id==='sofa');
+  const stools=[0,1,2].map(i=>list.find(item=>item.id==='bar-stool-'+i));
+  const island=data.furniture.find(item=>item.id==='kitchen-island');
+  const islandMid=(island.box[0]+island.box[2])/2;
+  assert.ok(Math.abs(stools[1].position[0]-islandMid)<=0.02,'Stodoła2: middle bar stool centered on island');
+  assert.ok(Math.abs((stools[1].position[0]-stools[0].position[0])-(stools[2].position[0]-stools[1].position[0]))<=0.02,'Stodoła2: bar stools evenly spaced');
+  assert.equal(sofa?.materialColors?.CreamLinen,'#ece5d9','Stodoła2: sofa uses cream linen (#ece5d9)');
+  assert.equal(sofa?.materialColors?.SandPillow,'#637887','Stodoła2: sofa uses slate-blue pillows (#637887)');
+  const sofaBox=obbCorners(sofa.position[0],sofa.position[1],sofa.walkSize,0);
+  const stool0Box=obbCorners(stools[0].position[0],stools[0].position[1],stools[0].walkSize,0);
+  const armBox=obbCorners(stodola2Armchair.position[0],stodola2Armchair.position[1],stodola2Armchair.walkSize,stodola2Armchair.yaw);
+  const sideBox=obbCorners(stodola2SideTable.position[0],stodola2SideTable.position[1],stodola2SideTable.size,0);
+  const coffeeBox=obbCorners(stodola2CoffeeObstacle.position[0],stodola2CoffeeObstacle.position[1],stodola2CoffeeObstacle.size,0);
+  const spawnBox=obbCorners(5.15,12.15,[0.30,0.30],0);
+  for(const [name,box] of [['armchair',armBox],['sideTable',sideBox],['coffeeTables',coffeeBox]]){
+   assert.equal(satOverlap(box,sofaBox),false,'Stodoła2: '+name+' clears sofa');
+   assert.equal(satOverlap(box,stool0Box),false,'Stodoła2: '+name+' clears bar-stool-0');
+   assert.equal(satOverlap(box,spawnBox),false,'Stodoła2: '+name+' clears startup walk spawn [5.15, 12.15]');
+  }
+  assert.equal(satOverlap(armBox,sideBox),false,'Stodoła2: armchair clears travertine side table');
+  assert.equal(satOverlap(armBox,coffeeBox),false,'Stodoła2: armchair clears coffee tables');
+  assert.equal(satOverlap(obbCorners(stodola2DiningObstacle.position[0],stodola2DiningObstacle.position[1],stodola2DiningObstacle.size,0),spawnBox),false,'Stodoła2: dining table clears startup spawn');
+  assert.ok(stodola2OliveLiving&&stodola2OliveDining&&stodola2ArcLamp,'Stodoła2: olive trees and arc lamp obstacles defined');
  }
  const styleSource=section('const stodolaFurniturePlacements=','function setupRobotVacuum(');
  runInNewContext(styleSource+'\nstyleFirstStodola();',{THREE,interior191Stodola:s1,interior191Stodola2:s2,stodola191InteriorData,stodola2191InteriorData:s2Data});
  for(const [label,built] of [['Stodoła',s1],['Stodoła2',s2]]){
-  assert.ok(built.group.getObjectByName('living-recliner')?.visible,label+': custom light-brown recliner exists');
+  if(label==='Stodoła'){
+   assert.ok(built.group.getObjectByName('living-recliner')?.visible,label+': custom light-brown recliner exists');
+  }else{
+   assert.equal(built.group.getObjectByName('living-recliner'),undefined,label+': old recliner omitted in Stodoła 2 visualization');
+   for(const vName of [
+    'kitchen-travertine-floor','kitchen-viz-island','kitchen-viz-island-top','kitchen-viz-vitrine',
+    'kitchen-viz-farmhouse-sink','kitchen-viz-upper-ext','kitchen-viz-under-led','kitchen-viz-wood-soffit',
+    'vestibule-viz-muntins','kitchen-viz-dome-0','kitchen-viz-dome-1','dining-viz-dome-0','dining-viz-dome-1',
+    'dining-viz-table','living-slate-armchair','living-travertine-sidetable','living-viz-coffee-tables',
+    'living-viz-arc-lamp','olive-viz-living','olive-viz-dining','curtain-viz-garden-left','curtain-viz-terrace-left',
+    'mezzanine-viz-painting','mezzanine-viz-armchair','mezzanine-viz-lamp-table','stair-viz-rods','stair-viz-vase'
+   ]){
+    assert.ok(built.group.getObjectByName(vName)?.visible,label+': visualization object '+vName+' must exist and be visible');
+   }
+   assert.equal(built.group.getObjectByName('fireplace-zellige-breast')?.material?.color?.getHexString(),'e2d8ca',label+': fireplace uses warm beige travertine plaster (#e2d8ca)');
+   assert.equal(built.group.getObjectByName('vestibule-screen-left-jamb')?.material?.color?.getHexString(),'637887',label+': vestibule screen frame uses slate-blue (#637887)');
+   assert.equal(built.group.getObjectByName('stair-lower-left-perforated-infill')?.visible,false,label+': perforated stair infill hidden');
+   assert.ok(built.group.getObjectByName('living-globe-rod-10')?.visible,label+': 11 living room bubble globes exist');
+
+   // Interactive island drawers (12) + curved outward-opening end doors (4)
+   assert.ok(built.islandStorage,label+': islandStorage controller exists');
+   const stItems=built.islandStorage.list();
+   assert.equal(stItems.length,16,label+': island has 12 drawers + 4 curved end doors');
+   for(let col=0;col<4;col++)for(let row=0;row<3;row++){
+    const drw=built.group.getObjectByName('kitchen-viz-island-drawer-'+col+'-'+row);
+    assert.ok(drw&&drw.visible,label+': island drawer '+col+'-'+row+' exists');
+    let dynOk=true;
+    drw.traverse(n=>{if(!n.userData?.dynamic)dynOk=false;});
+    assert.equal(dynOk,true,label+': island drawer '+col+'-'+row+' marked dynamic');
+   }
+   built.group.updateMatrixWorld(true);
+   const testDrawer=built.group.getObjectByName('kitchen-viz-island-drawer-1-1');
+   const drwFront=built.group.getObjectByName('kitchen-viz-island-drawer-1-1-front');
+   const drwCenter=new THREE.Box3().setFromObject(drwFront).getCenter(new THREE.Vector3());
+   const dCam=new THREE.PerspectiveCamera(60,1,0.1,50);
+   dCam.position.set(...built.localToWorld([3.84,9.75,1.40]));
+   dCam.lookAt(drwCenter);
+   dCam.updateMatrixWorld(true);
+   const drwNdc=drwCenter.clone().project(dCam);
+   assert.equal(built.appliances.toggleAt({x:drwNdc.x,y:drwNdc.y},dCam),true,label+': clicking island drawer toggles it');
+   built.appliances.update(1000);
+   built.appliances.update(1450);
+   assert.ok(testDrawer.position.y<10.0,label+': open island drawer slides outward along -Y ('+testDrawer.position.y.toFixed(2)+')');
+   assert.equal(built.appliances.toggleAt({x:drwCenter.clone().project(dCam).x,y:drwCenter.clone().project(dCam).y},dCam),true,label+': clicking open drawer toggles it shut');
+   built.islandStorage.toggle('kitchen-viz-island-drawer-1-1');
+   built.islandStorage.toggle('kitchen-viz-island-drawer-1-1');
+   built.appliances.update(2000);built.appliances.update(2450);
+   assert.ok(Math.abs(testDrawer.position.y-10.35)<0.005,label+': closed drawer returns to y=10.35');
+
+   const islandCtr=new THREE.Vector2(4.19,10.86);
+   for(const [eName,expectedSign,tipX,tipY] of [
+    ['kitchen-viz-island-end-left-kitchen',1,-0.51,0.51],
+    ['kitchen-viz-island-end-left-salon',-1,-0.51,-0.51],
+    ['kitchen-viz-island-end-right-kitchen',-1,0.51,0.51],
+    ['kitchen-viz-island-end-right-salon',1,0.51,-0.51]
+   ]){
+    const doorGrp=built.group.getObjectByName(eName);
+    assert.ok(doorGrp&&doorGrp.visible,label+': '+eName+' exists');
+    assert.equal(doorGrp.userData.dynamic,true,label+': '+eName+' marked dynamic');
+    const closedTip=new THREE.Vector2(doorGrp.position.x+tipX,doorGrp.position.y+tipY);
+    const closedDist=closedTip.distanceTo(islandCtr);
+    assert.equal(built.islandStorage.toggle(eName),true,label+': '+eName+' opens on toggle');
+    built.appliances.update(3000);built.appliances.update(3450);
+    assert.ok(Math.sign(doorGrp.rotation.z)===expectedSign&&Math.abs(Math.abs(doorGrp.rotation.z)-1.75)<0.01,
+     label+': '+eName+' swings outward with angle '+doorGrp.rotation.z.toFixed(2));
+    const c=Math.cos(doorGrp.rotation.z),s=Math.sin(doorGrp.rotation.z);
+    const openTip=new THREE.Vector2(doorGrp.position.x+tipX*c-tipY*s,doorGrp.position.y+tipX*s+tipY*c);
+    assert.ok(openTip.distanceTo(islandCtr)>closedDist+0.15,label+': '+eName+' free edge swings strictly outward away from island');
+    assert.equal(built.islandStorage.toggle(eName),false,label+': '+eName+' closes on second toggle');
+    built.appliances.update(4000);built.appliances.update(4450);
+   }
+
+   // Verify office under-stair door still toggles through wrapped built.appliances
+   const offDoor=built.group.getObjectByName('office-under-stair-1-door-0');
+   const offPivot=offDoor.parent.parent;
+   built.group.updateMatrixWorld(true);
+   const offCenter=new THREE.Box3().setFromObject(offDoor).getCenter(new THREE.Vector3());
+   const offCam=new THREE.PerspectiveCamera(60,1,0.1,50);
+   offCam.position.set(...built.localToWorld([12.0,9.8,1.2]));
+   offCam.lookAt(offCenter);offCam.updateMatrixWorld(true);
+   const offNdc=offCenter.clone().project(offCam);
+   assert.equal(built.appliances.toggleAt({x:offNdc.x,y:offNdc.y},offCam),true,label+': office-under-stair-1-door-0 still toggles via wrapped appliances');
+   built.appliances.update(performance.now()+400);
+   assert.notEqual(offPivot.rotation.z,0,label+': office-under-stair door rotates after toggle + update');
+  }
   assert.ok(built.group.getObjectByName('mezzanine-stair-side-cap-rail')?.visible,label+': mezzanine stair side oak cap rail exists');
   assert.ok(built.group.getObjectByName('mezzanine-stair-front-cap-rail')?.visible,label+': mezzanine stair front oak cap rail exists');
   // 3 oak-framed couple photos above the stairs on u-suite-hall
@@ -765,7 +902,7 @@ test('Stodoła /191 living room updates (recliner, herringbone floor, green rug,
   built.group.traverse(o=>{
    if(o.isMesh&&o.userData?.furnitureId==='living-rug'&&o.material?.color)rugColor=o.material.color.getHexString();
   });
-  assert.equal(rugColor,'4e6f52',label+': living room rug must be green (#4e6f52)');
+  assert.equal(rugColor,label==='Stodoła'?'4e6f52':'e2dacd',label+': living room rug must match variant styling');
   assert.ok(built.fireplace,label+': interactive fireplace controller must exist');
   assert.equal(built.fireplace.isLit(),false,label+': fireplace starts unlit');
   const flames=built.group.getObjectByName('fireplace-flames');
