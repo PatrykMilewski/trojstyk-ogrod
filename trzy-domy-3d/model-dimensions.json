@@ -1814,10 +1814,10 @@
   "integrity": {
     "geometryBaselineCommit": "3dc4fefce08a22fc9edbc84a297002ebad27caeb",
     "inputsSha256": "f757d9dd5b4621c95fee35e4bbc5abdb52529d25c5e6437165448f2efdd529d4",
-    "proceduralCodeSha256": "ea7b4a80a0e64a1ba67c42bbba04107e1440b9211b9037b1db1324d4d590f562",
+    "proceduralCodeSha256": "24ed0fa7bffc47c347897e8154774d6713e55c54f027bf4bf9649aef76521759",
     "scope": "Hash danych obejmuje granice, powierzchnie, wszystkie siatki domów i ustawienie wyposażenia. Hash kodu obejmuje proceduralne wyposażenie, rośliny, ludzi i psy; jest celowo czuły także na inne zmiany tego kodu.",
     "planSha256": "023cc029dfa558a1ff298b470b67631b43a06a9b0dd0e93c8c06c93dc1d53350",
-    "runtimeSha256": "d18c26b7e264a06e2b738fe144f62e833d5132789386fa891ca4ac4584636641"
+    "runtimeSha256": "894d5be5f6100e2182a669e544a13beb0def7b64695753950b53712bf13b05f9"
   },
   "revisionNotes": [
     "Domy /190 i /191 odbito względem rzeczywistego modelu 2026-11-16.2, bez zmiany skali.",
@@ -4599,8 +4599,32 @@
   },
   "parcel191Designs": [
     {
+      "id": "nasza-icon",
+      "name": "Nasza ICON (L)",
+      "source": "icon-study/aktualny/Nasza-ICON-podcien.pdf",
+      "catalogueEnvelopeM": {"width": 13.64, "depth": 15.59},
+      "modelMaxZM": 8.177,
+      "wallSetbacksM": {"southeast": 15.597, "northwest": 4, "road": 5}
+    },
+    {
+      "id": "nasza-icon-2",
+      "name": "Nasza ICON 2 – cofnięte skrzydło",
+      "source": "icon-study/skrzydlo-b/Nasza-ICON-B.pdf",
+      "catalogueEnvelopeM": {"width": 13.84, "depth": 15.59},
+      "modelMaxZM": 8.177,
+      "wallSetbacksM": {"southeast": 15.299, "northwest": 4, "road": 5}
+    },
+    {
+      "id": "hk166",
+      "name": "HOMEKONCEPT 166 G2 W02",
+      "source": "https://homekoncept.com.pl/produkt/homekoncept-166-g2-wariant-02/",
+      "catalogueEnvelopeM": {"width": 15.14, "depth": 13.85},
+      "modelMaxZM": 8.617,
+      "wallSetbacksM": {"southeast": 14.196, "northwest": 4, "road": 5}
+    },
+    {
       "id": "stodola2",
-      "name": "Stodoła 2 (wariant domyślny)",
+      "name": "Stodoła 2 – optymalizacja",
       "source": "catalogue-193",
       "catalogueEnvelopeM": {
         "width": 15.34,
@@ -4615,6 +4639,7 @@
     },
     {
       "id": "stodola",
+      "archived": true,
       "name": "Stodoła Icon",
       "source": "catalogue-193",
       "catalogueEnvelopeM": {
@@ -4630,6 +4655,7 @@
     },
     {
       "id": "felicje",
+      "archived": true,
       "name": "Dom w felicjach 4 (G2) z pompą ciepła i rekuperacją",
       "source": "felicje4-191",
       "catalogueEnvelopeM": {
