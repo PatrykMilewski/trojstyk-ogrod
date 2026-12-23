@@ -531,10 +531,10 @@ test('terracotta faces and ceiling stay within the ground hall and both conceale
   }
 });
 
-test('all thirteen panel doors use their specified handing, room finishes and usable walking openings on the correct floor', async () => {
+test('all twelve panel doors use their specified handing, room finishes and usable walking openings on the correct floor', async () => {
   const {createWalkCollision}=await load(await readFile(new URL('../src/model/walk.js',import.meta.url),'utf8'));
   const expected=[
-    ['garage-pantry',1,0,-1],['garage-utility',-1,0,-1],['garage-entry',-1,1,0],
+    ['garage-utility',-1,0,-1],['garage-entry',-1,1,0],
     ['ground-bath',-1,0,1],['playroom',-1,1,0],['office',1,0,1],
     ['bedroom-one',-1,0,-1],['family-bath',1,1,0],['bedroom-two',-1,-1,0],
     ['laundry',1,-1,0],['private-bath',1,1,0],['dressing',-1,-1,0],['main-bedroom',1,-1,0],
@@ -732,7 +732,7 @@ test('surface finishing and static batching preserve smooth walls, flush painted
     assert.equal(leaf.material[side===1?3:2],get(wall).material[2]);
   }
   const doors=model.group.children.filter(o=>o.userData.kind==='walk-door');
-  assert.equal(doors.length,18);
+  assert.equal(doors.length,17);
   for(const door of doors){
     const {x,y,ux,uy,width,slide,closedYaw}=door.userData;
     model.updateHallDoors(new THREE.Vector3(...model.localToWorld([x+ux*width/2,y+uy*width/2,door.position.z+1.7])));
@@ -755,7 +755,7 @@ test('the house can omit the optional pantry cabinet and retain its walking door
   const noPantry={...data,furniture:data.furniture.filter(item=>item.id!=='kitchen-pantry')};
   const model=addIconInterior({THREE,scene:new THREE.Scene(),house,data:noPantry});
   assert(!model.group.getObjectByName('concealed-pantry-door'));
-  assert.equal(model.group.children.filter(o=>o.userData.kind==='walk-door').length,17);
+  assert.equal(model.group.children.filter(o=>o.userData.kind==='walk-door').length,16);
   model.updateHallDoors(new THREE.Vector3(...model.localToWorld([1.5,8.52,1.7])));
   model.updateHallDoors(null);
 });
@@ -764,6 +764,7 @@ test('the house can omit the optional pantry cabinet and retain its walking door
 test('pantry and garage paint covers only the interior faces and ceilings of each room', () => {
   const probes=[
     ['garage','facade-main-side',[1,4,1],[-1,0,0]],['garage','facade-garage',[.8,1,1],[0,-1,0]],
+    ['garage','garage-back',[1.6,6,1],[0,1,0]],['pantry','garage-back',[1.6,7.1,1],[0,-1,0]],
     ['garage','garage-back',[3,6,1],[0,1,0]],['garage','facade-garage-side',[6,3,1],[1,0,0]],
     ['garage','entry-garage-jamb-return',[6,4.46,1],[1,0,0]],['garage','garage-hall',[6,6.1,1],[1,0,0]],
     ['pantry','garage-back',[3,7.1,1],[0,-1,0]],['pantry','kitchen-back',[3,8.1,1],[0,1,0]],

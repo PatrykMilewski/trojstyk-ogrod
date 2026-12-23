@@ -12,10 +12,11 @@ export function addIconInterior(options) {
  const finishes=iconPlantPalette(context);
  iconPlantSilencers(context,finishes);
  iconPlantWaterFixtures(context,finishes);
- iconPlantRadiators(context,finishes);
+ iconBathroomRadiator(context,finishes);
  iconPlantOutdoorUnit(context,finishes);
  iconSeatedLounge(context);
  options.fitGarage?.(context);
+ const carDoors=iconCarDoorControl(context);
  const projector=iconLivingProjector(context);
  const appliances=iconApplianceControls(context);
  const officeWindow=iconOfficeWindowControl(context);
@@ -41,7 +42,7 @@ export function addIconInterior(options) {
  const sitePower=iconSitePowerEquipment(context,driveGate);
  const updateHallDoors=iconHallDoorMotion(context);
  const {group,navigation,data,world} = context;
- return {group,navigation,rooms:data.rooms,metadata:data.metadata,localToWorld:world,updateHallDoors,projector,appliances,officeWindow,exteriorLights,sitePower,driveGate,intercom,robotCabinet,garageDoor};
+ return {group,navigation,rooms:data.rooms,metadata:data.metadata,localToWorld:world,updateHallDoors,projector,appliances,officeWindow,exteriorLights,sitePower,driveGate,intercom,robotCabinet,garageDoor,carDoors};
 }
 
 const iconInteriorContains = (p,r)=>{let yes=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const a=r[i],b=r[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])yes=!yes;}return yes;};
@@ -3348,6 +3349,42 @@ function iconIntercomControls(context,{station,monitor,camera,terminals,screen,d
  return {station,monitor,camera,terminals,toggleAt,updateFeed,get active(){return active;}};
 }
 
+function iconCarDoorControl(context){
+ const positions=['','⅓','⅔','pełne otwarcie'];
+ const sideDoor={axis:'z',duration:350,closed:'zamknięte'};
+ const openings={
+  front:{...sideDoor,label:'Przednie drzwi'},
+  rear:{...sideDoor,label:'Tylne drzwi'},
+  hatch:{axis:'x',duration:750,label:'Klapa bagażnika',closed:'zamknięta'}
+ };
+ const cars=context.group.children.filter(o=>o.userData.kind==='garage-vehicle');
+ const doors=cars.flatMap(car=>car.children.filter(o=>o.userData.kind==='vehicle-door'||o.userData.kind==='vehicle-hatch'));
+ const pick=iconVisiblePick(context,doors),moving=new Map();
+ function toggleAt(ndc,camera,notify){
+  const door=pick(ndc,camera);
+  if(!door)return false;
+  const state=door.userData;
+  state.step=(state.step+1)%positions.length;
+  const degrees=context.data.garageFitout.doorAnglesDeg[state.row]*state.step/(positions.length-1);
+  const {axis,duration,label,closed}=openings[state.row];
+  const target=(state.kind==='vehicle-hatch'?1:-state.side)*degrees*Math.PI/180;
+  moving.set(door,{axis,from:door.rotation[axis],target,start:performance.now(),duration});
+  const position=positions[state.step]||closed;
+  notify?.(label+' · '+position+(state.step?' · ok. '+Math.round(degrees)+'° (szacunek)':''));
+  return true;
+ }
+ function update(now){
+  if(!moving.size)return false;
+  for(const [door,{axis,from,target,start,duration}] of moving){
+   const t=context.THREE.MathUtils.smoothstep(now-start,0,duration);
+   door.rotation[axis]=from+(target-from)*t;
+   if(t===1)moving.delete(door);
+  }
+  return true;
+ }
+ return {toggleAt,update};
+}
+
 function iconVisiblePick({THREE,scene},roots) {
  const ray=new THREE.Raycaster(),direction=new THREE.Vector3(),segment=new THREE.Box3(),instanceBounds=new THREE.Box3();
  function blocks(object){
@@ -6074,7 +6111,7 @@ function iconPlantBoard(context,{width:w,depth:d,item,part},s,p) {
   s.disc('gland-'+id,u,v,0,.015,.015,z,p.black);
 }
 
-function iconGarageWallbox(context,{width:w,depth:d,item,part,line},s,p) {
+function iconGarageWallbox(context,{width:w,item,part,line,point},s,p) {
  const c=w/2;
  part('wall-mount',[.061,0,w-.061,.052],.419,.392,p.graphite);
  s.cushion('enclosure',c,.099,.623,w-.034,.145,.454,.053,p.enamel);
@@ -6085,11 +6122,13 @@ function iconGarageWallbox(context,{width:w,depth:d,item,part,line},s,p) {
  s.disc('ac-inlet',u,v,z,.016,.016,.038,p.black);
  line('cable-hook',[c,.092,.36],[c,.159,.36],.035,p.graphite);
  line('plug-socket',[.257,.147,.529],[.257,.180,.529],.047,p.black);
- s.cushion('type-2-handle',.257,.181,.493,.074,.054,.150,.020,p.enamel,-.18);
- s.tube('coiled-ev-cable',[[.116,.110,.413],[.062,.121,.256],[.067,.14,.100],[.145,.147,.055],
+ const plug=s.cushion('type-2-handle',.257,.181,.493,.074,.054,.150,.020,p.enamel,-.18);
+ const tip=[.257,.191,.436];
+ const coil=s.tube('coiled-ev-cable',[[.116,.110,.413],[.062,.121,.256],[.067,.14,.100],[.145,.147,.055],
   [.262,.15,.079],[.297,.156,.156],[.272,.154,.297],[.208,.148,.367],[.160,.157,.365],
   [.08,.166,.256],[.082,.174,.111],[.155,.176,.076],[.248,.179,.096],[.285,.184,.17],
-  [.258,.185,.303],[.249,.189,.369],[.257,.191,.436]],.010,p.black);
+  [.258,.185,.303],[.249,.189,.369],tip],.010,p.black);
+ context.wallboxLead={start:point(...tip),plug,coil};
 }
 
 function iconPlantInverter(context,{width:w,depth:d,item,part},s,p) {
@@ -6180,7 +6219,7 @@ function iconPlantWaterFixtures({beam,box,data,mats},p) {
  }
 }
 
-function iconPlantRadiators({beam,box,obstacle,data},p) {
+function iconBathroomRadiator({beam,obstacle,data},p) {
  const base=data.levels.upper+.19;
  for(const x of [3.71,4.17]){
   beam('bath-radiator-upright-'+x,[x,5.55,base],[x,5.55,base+1.45],.020,p.enamel);
@@ -6193,18 +6232,6 @@ function iconPlantRadiators({beam,box,obstacle,data},p) {
  }
  beam('bath-radiator-heater',[4.17,5.55,base],[4.17,5.55,base-.083],.029,p.graphite);
  obstacle('bath-radiator',[3.69,5.52,4.19,5.64],base-.083,base+1.45);
- // The rear garage wall is occupied by the garden tools in the adapted layout.
- box('garage-panel-radiator',[.535,.84,.64,2.04],.14,.6,p.enamel);
- for(let i=0;i<37;i++){
-  const y=.86+i*.032;
-  box('garage-radiator-fin-'+i,[.64,y,.646,y+.017],.15,.58,p.enamel);
-  box('garage-radiator-vent-'+i,[.55,y,.625,y+.017],.74,.001,p.graphite);
- }
- for(const y of [.93,1.95]){
-  beam('garage-radiator-valve-'+y,[.58,y,0],[.58,y,.14],.013,p.silver);
-  box('garage-radiator-bracket-'+y,[.50,y-.015,.535,y+.015],.22,.42,p.silver);
- }
- obstacle('garage-radiator',[.5,.84,.646,2.04],0,.74);
 }
 
 function iconPlantOutdoorUnit(context,p) {
@@ -6279,6 +6306,7 @@ const iconGroundRoomBuilders={
  'pantry-bror-85':iconBrorRack,
  'pantry-bror-65':iconBrorRack,
  'pantry-vacuum-bay':iconPantryVacuum,
+ 'pantry-fitted-extension':iconFittedPantryShelves,
  'pantry-fitted-garage':iconFittedPantryShelves,
  'pantry-fitted-end':iconFittedPantryShelves,
  'pantry-fitted-kitchen':iconFittedPantryShelves,

@@ -629,23 +629,11 @@
       "thickness": 0.2,
       "doors": [
         [
-          0.65,
-          1.55
-        ],
-        [
           4.18,
           5.08
         ]
       ],
       "doorLeaves": [
-        {
-          "id": "garage-pantry",
-          "hinge": "start",
-          "opensTo": "right",
-          "flushFace": "right",
-          "leftFinish": "wall",
-          "rightFinish": "garage"
-        },
         {
           "id": "garage-utility",
           "hinge": "end",
@@ -1143,7 +1131,7 @@
       "The finished 45° slopes follow the 0.78 m knee height and the 1.40/2.20 m contours. Sheet 6 shows plasterboard 2.66 m above the upper floor from the rear wall of room 1.1 to the living void. The model applies the +5.86 m cap in rooms 1.2, 1.5, 1.6 and 1.7. The supplied mezzanine visualization also shows a ceiling over the narrow approach in hall 1.4. Its modeled extent follows the adjacent wall faces and its level (+5.82 m) meets the lowest corner of the adjoining slope. The gallery beside the balustrade is open to the roof.",
       "The 0.90 m private-bathroom door runs from x=9.94 to 10.84 m. The dimension chain on page 5 gives 1.03 / 0.90 / 0.71 m.",
       "Eight roof windows open through both the exterior and the dimensioned interior roof lining. O13 and O14 are 78 × 160 cm per A09. Their centres are estimated from A05.",
-      "The plant room door and the garage-side pantry door swing into the garage. The garage entrance swings into the vestibule on the jamb farther from the front door. The concealed kitchen-side pantry door swings into the kitchen. Other door handing and the two opposing pocket doors in the main suite follow the catalogue floor plans. Values describe the original plan before the site mirror. The main entry, vestibule glass door, concealed pantry front and terrace slider open on approach. Individual paint colours, hardware and pocket tracks are visual design assumptions.",
+      "The plant room door swings into the garage. The pantry is entered only from the kitchen. The former garage opening is filled in, with shelving inside and a workbench on the garage face. The garage entrance swings into the vestibule on the jamb farther from the front door. The concealed kitchen-side pantry door swings into the kitchen. Other door handing and the two opposing pocket doors in the main suite follow the catalogue floor plans. Values describe the original plan before the site mirror. The main entry, vestibule glass door, concealed pantry front and terrace slider open on approach. Individual paint colours, hardware and pocket tracks are visual design assumptions.",
       "Furniture inventory records approximate source footprints and front direction; beds face from head to foot. Dimensions are visual traces, typically uncertain by15–30cm, not product or execution dimensions.",
       "Room2 upper partition beside the void is solid; the hall alone has a guardrail. Laundry entry is through the side hall; its rear partition is solid as drawn.",
       "Private bathroom front sanitary fixture symbols overlap a rooflight in the public plan. Shower and WC remain explicit approximations; two wall basins follow the visible source.",
@@ -1183,6 +1171,7 @@
       "user-cat-rug": "User-supplied tufted cat rug, 120 × 180 cm.",
       "rugvista-bo-dog": "Rugvista Bo Dog 95 × 160 cm, cream beige / dark grey. https://www.rugvista.pl/p/bo-dog-95x160-cm-nieregularny-kremowy-bez-ciemnoszary-dywan-welniany-RVD44034",
       "rugvista-ohara": "Rugvista Ohara 200 × 300 cm, rust red. https://www.rugvista.pl/p/ohara-200x300-cm-rdzawa-czerwien-duzy-dywan-RVD48817",
+      "pantry-extension": "Dodatkowe półki w miejscu zamurowanego przejścia do garażu, na głębokość sąsiedniej zabudowy.",
       "pantry-card-04": "Karta produktu Stodoła Icon, wersja podstawowa, rys. 04, spiżarnia 0.2. Rozstaw półek i rozkład zapasów według aranżacji."
     },
     "furnitureCoordinateUncertaintyM": 0.3,
@@ -1289,6 +1278,20 @@
       ],
       "facing": "-y",
       "source": "samsung-jet-85-pro",
+      "elevation": 0.008
+    },
+    {
+      "id": "pantry-fitted-extension",
+      "type": "pantry-shelving",
+      "room": "0.2",
+      "box": [
+        1.07,
+        6.73,
+        2.1,
+        7.08
+      ],
+      "facing": "+y",
+      "source": "pantry-extension",
       "elevation": 0.008
     },
     {
@@ -1573,9 +1576,9 @@
       "room": "0.1",
       "box": [
         0.5,
-        4.7,
+        1.71,
         0.723,
-        5.08
+        2.09
       ],
       "facing": "+x",
       "source": "user-electrical",
@@ -3104,13 +3107,23 @@
     ],
     "workbench": {
       "footprint": [
+        0.5,
         6.08,
+        2.9,
+        6.53
+      ],
+      "facing": "-y",
+      "topHeight": 0.87,
+      "modules": 2
+    },
+    "sideWallCabinets": {
+      "footprint": [
+        6.125,
         1.12,
         6.45,
         4.68
       ],
       "facing": "-x",
-      "topHeight": 0.87,
       "modules": 2,
       "upperCabinetTop": 2.39
     },
@@ -3129,40 +3142,48 @@
       "wall": "garage-back",
       "railHeight": 1.39,
       "spanX": [
-        2.16,
+        2.94,
         4.58
       ],
       "tools": [
         {
           "id": "cordless-trimmer",
-          "x": 2.43
-        },
-        {
-          "id": "bow-rake",
-          "x": 2.97
+          "x": 3.1
         },
         {
           "id": "spade",
-          "x": 3.45
+          "x": 3.44
         },
         {
           "id": "scoop-shovel",
-          "x": 3.88
+          "x": 3.76
+        },
+        {
+          "id": "bow-rake",
+          "x": 4.01,
+          "headUp": true
         },
         {
           "id": "leaf-rake",
-          "x": 4.34
+          "x": 4.36
         }
       ]
     },
+    "doorAnglesDeg": {
+      "front": 61,
+      "rear": 61,
+      "hatch": 94.6
+    },
+    "chargingVehicle": "garage-rav4",
     "bikes": [
       {
         "id": "garage-tourer",
         "center": [
-          0.77,
-          3.65,
-          0.16
+          0.715,
+          3.25,
+          1.63
         ],
+        "headingDeg": -10,
         "barWidth": 0.54,
         "wheelbase": 1.075,
         "wheelRadius": 0.345,
@@ -3171,10 +3192,11 @@
       {
         "id": "garage-hybrid",
         "center": [
-          0.77,
-          3.65,
-          1.4
+          0.715,
+          5.13,
+          1.63
         ],
+        "headingDeg": -10,
         "barWidth": 0.54,
         "wheelbase": 1.05,
         "wheelRadius": 0.341,

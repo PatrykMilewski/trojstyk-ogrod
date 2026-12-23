@@ -157,6 +157,15 @@ test('radiant loops and leads stay on their storey, connect to a port and includ
  assert.deepEqual([...served].sort(),data.rooms.map(r=>r.id).sort());
 });
 
+test('garage heating uses two floor loops and only the upstairs towel rail has radiator feeds',()=>{
+ const loops=at('underfloor-ground').children.filter(o=>o.userData.kind==='heating-loop'&&o.userData.room==='0.1');
+ assert.equal(loops.length,2);
+ const garage=data.rooms.find(room=>room.id==='0.1').box;
+ for(const loop of loops)for(const p of pipeCenterline(loop))assert(inside(p.x,p.y,garage));
+ assert(!at('underfloor-ground').children.some(o=>o.name.startsWith('radiator-')));
+ for(const z of [.55,.38])assert(at('radiator-upper-'+z));
+});
+
 test('each zoned manifold has both primary connections and the pantry has a dedicated pair of ports',()=>{
  const network=endpointNetwork(at('underfloor'),name=>/^(manifold-|heating-primary-|upper-heating-)/.test(name));
  for(const [level,ports] of [['ground',[15]],['upper',[12]]]){

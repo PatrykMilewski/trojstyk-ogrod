@@ -330,6 +330,13 @@ test('the 200 l heating buffer stands on the tiled floor with a continuous jacke
   for(const i of [0,1])assert(shell.intersectsBox(part('connection-'+i)),'Heating port meets jacket');
 });
 
+test('the garage has no panel radiator, fittings or obstacle, and the upstairs towel rail remains',()=>{
+  const garagePart=/^garage-(panel-)?radiator/;
+  assert(!interior.group.children.some(o=>garagePart.test(o.name)));
+  assert(!interior.navigation.obstacles.some(o=>garagePart.test(o.id)));
+  assert(interior.group.getObjectByName('bath-radiator-heater'));
+});
+
 test('MUST battery, distribution board and three-phase charger clear equipment, parking and door sweeps',()=>{
   const battery=itemBounds('utility-battery'),inverter=itemBounds('utility-pv-inverter');
   const charger=itemBounds('garage-wallbox'),board=itemBounds('utility-distribution-board');
@@ -346,8 +353,9 @@ test('MUST battery, distribution board and three-phase charger clear equipment, 
   for(const suffix of ['fascia','charge-indicator','coiled-ev-cable','type-2-handle'])
     assert(interior.group.getObjectByName('garage-wallbox-'+suffix)?.isMesh);
   const garage=data.garageFitout;
-  const lastBike=garage.bikes.at(-1),bikeRear=lastBike.center[1]+lastBike.wheelbase/2+lastBike.wheelRadius;
-  assert(charger.min.y>bikeRear && charger.min.y-bikeRear<.40);
+  const front=data.rooms.find(room=>room.id==='0.1').box[1];
+  close(charger.getCenter(new THREE.Vector3()).y-front,1.4,'charger by garage entrance');
+  assert(charger.min.y>front&&charger.max.y<2.1);
   assert(charger.max.x<garage.parkingBays[0][0]);
   const car=garage.vehicles.find(v=>v.location==='garaż'),[mid,cy]=car.center;
   const vehicle=new THREE.Box3(new THREE.Vector3(mid-car.mirrorWidth/2,cy-car.length/2,0),
@@ -355,11 +363,11 @@ test('MUST battery, distribution board and three-phase charger clear equipment, 
   const garageBox=([x0,y0,x1,y1],height)=>new THREE.Box3(new THREE.Vector3(x0,y0,0),new THREE.Vector3(x1,y1,height));
   const doorEdge=data.walls.find(wall=>wall.id==='garage-back').a[1]-.13;
   assert(doorEdge-vehicle.max.y>.95);
-  assert(garage.workbench.footprint[0]>garage.parkingBays[1][2]);
+  assert(garage.parkingBays.every(bay=>garage.workbench.footprint[1]>bay[3]));
   const obstructions=[['battery',battery],['board',board],['EV charger',charger],['parked car',vehicle],
-    ['workbench',garageBox(garage.workbench.footprint,garage.workbench.upperCabinetTop)],
+    ['workbench',garageBox(garage.workbench.footprint,garage.workbench.topHeight)],
     ...garage.parkingBays.map((bay,i)=>['parking bay '+(i+1),garageBox(bay,car.height)])];
-  for(const id of ['garage-pantry','garage-utility','garage-entry']){
+  for(const id of ['garage-utility','garage-entry']){
     const pivot=interior.group.getObjectByName('hall-flush-'+id);
     for(let i=0;i<=30;i++){
       const pose=new THREE.Matrix4().makeRotationZ(pivot.userData.closedYaw+pivot.userData.swing*Math.PI*i/60);
@@ -1339,7 +1347,7 @@ test('visible collar ties finish against the roof in the gallery and three vault
   }
 });
 
-test('the closed painted portal joins the ceiling-height kitchen and admits walking to the garage', () => {
+test('the closed painted portal joins the ceiling-height kitchen and admits walking into the pantry', () => {
   const door = bounds(interior.group.getObjectByName('kitchen-pantry-closed-leaf'));
   close(door.min.x,1.053,'Left door reveal');
   close(door.max.x,1.947,'Right door reveal');
@@ -1354,7 +1362,7 @@ test('the closed painted portal joins the ceiling-height kitchen and admits walk
   }
   const walk = createWalkCollision(interior.navigation.obstacles.filter(o=>o.minZ<1.7 && o.maxZ>0));
   const point = (x,y)=>interior.localToWorld([x,y]).slice(0,2);
-  for(const xs of [[1.5,9.8,1.5,7.45],[1.5,7.45,1.60,7.45],[1.60,7.45,1.60,5.5]])
+  for(const xs of [[1.5,9.8,1.5,7.45],[1.5,7.45,1.60,7.45]])
     assert(!walk.pathBlocked(point(xs[0],xs[1]),point(xs[2],xs[3])),'Hidden route '+xs);
   for(const x of [.75,2.15])assert(walk.pathBlocked(point(x,9.7),point(x,8.0)),'Fixed cabinet at '+x);
 });
@@ -2423,23 +2431,35 @@ test('shallow fitted pantry shelves follow the U on sheet 04 and keep the contro
   }
 });
 
-test('pantry fittings leave both door swings accessible', () => {
+test('six new shelves fill the former opening without overlapping the BROR or the existing worktop', () => {
+  const id='pantry-fitted-extension',extension=itemBounds(id);
+  assert(!interior.group.getObjectByName('hall-flush-garage-pantry'));
+  assert(extension.min.x>itemBounds('pantry-bror-85').max.x&&extension.min.x<1.15);
+  close(extension.max.x,itemBounds('pantry-fitted-garage').min.x,'continuous pantry storage');
+  close(extension.min.y,6.73,'new wall face');
+  close(extension.max.y,7.08,'matching depth');
+  assert.equal(parts(id).filter(o=>/-shelf-\d+$/.test(o.name)).length,6);
+  const wall=interior.navigation.obstacles.filter(o=>o.id.startsWith('garage-back-')&&o.minZ<1.7);
+  const collision=createWalkCollision(wall,.05);
+  const at=y=>interior.localToWorld([1.6,y,0]).slice(0,2);
+  assert(collision.pathBlocked(at(6.4),at(6.9)),'the wall itself closes the opening');
+});
+
+test('pantry fittings leave the concealed kitchen door swing accessible', () => {
   const stocks=data.furniture.filter(item=>item.room==='0.2').map(item=>itemBounds(item.id));
   const inverse=interior.group.matrix.clone().invert();
-  for(const id of ['hall-flush-garage-pantry','concealed-pantry-door']){
-    const pivot=interior.group.getObjectByName(id);
-    for(let i=0;i<=24;i++){
-      pivot.rotation.z=pivot.userData.closedYaw+i/24*pivot.userData.swing*Math.PI/2;
-      interior.group.updateMatrixWorld(true);
-      pivot.traverse(piece=>{
-        if(!piece.isMesh)return;
-        piece.geometry.computeBoundingBox();
-        const sweep=piece.geometry.boundingBox.clone().applyMatrix4(inverse.clone().multiply(piece.matrixWorld));
-        assert(stocks.every(stock=>!stock.intersectsBox(sweep)),piece.name+' clears all storage throughout its swing');
-      });
-    }
-    pivot.rotation.z=pivot.userData.closedYaw;
+  const pivot=interior.group.getObjectByName('concealed-pantry-door');
+  for(let i=0;i<=24;i++){
+    pivot.rotation.z=pivot.userData.closedYaw+i/24*pivot.userData.swing*Math.PI/2;
+    interior.group.updateMatrixWorld(true);
+    pivot.traverse(piece=>{
+      if(!piece.isMesh)return;
+      piece.geometry.computeBoundingBox();
+      const sweep=piece.geometry.boundingBox.clone().applyMatrix4(inverse.clone().multiply(piece.matrixWorld));
+      assert(stocks.every(stock=>!stock.intersectsBox(sweep)),piece.name+' clears all storage throughout its swing');
+    });
   }
+  pivot.rotation.z=pivot.userData.closedYaw;
   interior.group.updateMatrixWorld(true);
 });
 
@@ -2474,10 +2494,11 @@ test('the wall-charged Jet is first on the right in the mirrored kitchen entranc
   }
 });
 
-test('both moving doors clear a continuous kitchen–pantry–garage walking route', () => {
-  const doors=['kitchen-pantry-closed-leaf','hall-flush-garage-pantry-leaf'].map(name=>interior.group.getObjectByName(name));
+test('the kitchen door clears a walking route to the new pantry shelves', () => {
+  const leaf=interior.group.getObjectByName('kitchen-pantry-closed-leaf');
+  leaf.geometry.computeBoundingBox();
   const collision=createWalkCollision(interior.navigation.obstacles.filter(o=>o.minZ<1.7 && o.maxZ>.03),.36);
-  const local=[[1.50,9.81],[1.50,7.98],[1.62,7.55],[1.62,6.03]];
+  const local=[[1.50,9.81],[1.50,7.98],[1.62,7.55]];
   const route=local.map(p=>new THREE.Vector3(...interior.localToWorld([...p,1.30])));
   for(let i=1;i<route.length;i++){
     const a=route[i-1],b=route[i];
@@ -2485,10 +2506,7 @@ test('both moving doors clear a continuous kitchen–pantry–garage walking rou
     for(let t=0;t<=20;t++){
       const walker=a.clone().lerp(b,t/20);
       interior.updateHallDoors(walker);interior.group.updateMatrixWorld(true);
-      for(const leaf of doors){
-        leaf.geometry.computeBoundingBox();
-        assert(leaf.geometry.boundingBox.distanceToPoint(leaf.worldToLocal(walker.clone()))>.36,leaf.name+' clears walking body');
-      }
+      assert(leaf.geometry.boundingBox.distanceToPoint(leaf.worldToLocal(walker.clone()))>.36,leaf.name+' clears walking body');
     }
   }
   interior.updateHallDoors(null);

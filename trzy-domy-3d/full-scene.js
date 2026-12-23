@@ -2806,6 +2806,8 @@ function serviceUnderfloor(THREE,levels,data,pipe) {
     const split=[riserX,7.84,data.levels.groundCeiling];
     pipe(levels.ground,'upper-heating-riser-'+barZ,[underRiser,split],color,.022);
     pipe(group,'upper-heating-riser-head-'+barZ,[split,riser],color,.022);
+    const rx=side?4.17:3.71,branchZ=base-.18-.034*side;
+    pipe(group,'radiator-upper-'+barZ,[riser,[riserX,7.84,branchZ],[rx,7.84,branchZ],[rx,5.55,branchZ],[rx,5.55,base]],color,.016);
    }else{
     const module=[5.10-(side?.48:.37),8.19,.80];
     pipe(group,'heating-buffer-'+barZ,[module,[module[0],8.19,source[2]],[sourceX,8.19,source[2]],source],color,.025);
@@ -2817,9 +2819,6 @@ function serviceUnderfloor(THREE,levels,data,pipe) {
     const z=base+barZ,start=upper?riser:header;
     const valveOffset=.062+.024*side;
     const feedX=x-(alongY?0:valveOffset),feedY=y-(alongY?valveOffset:0);
-    const [rx,ry]=upper?[side?4.17:3.71,5.55]:[.58,side?1.95:.93];
-    const branchZ=base-.18-.034*side;
-    pipe(group,'radiator-'+level+'-'+barZ,[start,[start[0],start[1],branchZ],[rx,start[1],branchZ],[rx,ry,branchZ],[rx,ry,base]],color,.016);
     pipe(group,rail+'-feed',[start,[start[0],feedY,mainZ],[feedX,feedY,mainZ],[feedX,feedY,z],[x,y,z]],color,.022,{bank,rail:side?'primary-return':'primary-supply'});
     pipe(group,rail,[[x,y,z],[x+(alongY?0:n*iconHeatingPortSpacing),y+(alongY?n*iconHeatingPortSpacing:0),z]],color,.033,{ports:n,bank});
    }
@@ -9286,6 +9285,7 @@ function draw(){
  if(interior?.robotVacuum?.update?.(now))requestDraw();
  if(interior191?.robotVacuum?.update?.(now))requestDraw();
  if(interior.garageDoor.update(now,walk?.getState().active?activeCamera:null)){renderer.shadowMap.needsUpdate=true;requestDraw();}
+ if(interior.carDoors.update(now)){renderer.shadowMap.needsUpdate=true;requestDraw();}
  if(interior191?.garageDoor?.update(now,walk?.getState().active?activeCamera:null)){renderer.shadowMap.needsUpdate=true;requestDraw();}
  if(interior.driveGate?.update(now,activeCamera)){renderer.shadowMap.needsUpdate=true;requestDraw();}
  interior.updateHallDoors(activeCamera.isPerspectiveCamera?activeCamera.position:null);
@@ -12505,28 +12505,34 @@ function iconGarageTubeInstances(THREE,group,segments,material) {
 }
 
 function iconGarageCabinet(context,spec) {
- if(spec.facing==='-x'){
-  const {THREE}=context,[fx0,fy0,fx1,fy1]=spec.footprint;
-  const sub=new THREE.Group();sub.name='garage-workbench-group';
-  sub.position.set(fx0,fy1,0);sub.rotation.z=-Math.PI/2;
-  context.group.add(sub);
-  const wrapped={
-   ...context,group:sub,
-   box:(...a)=>{const m=context.box(...a);sub.add(m);return m;},
-   beam:(...a)=>{const m=context.beam(...a);sub.add(m);return m;},
-   obstacle:()=>{}
-  };
-  iconGarageCabinet(wrapped,{...spec,footprint:[0,0,fy1-fy0,fx1-fx0],facing:undefined});
-  context.obstacle('garage-workbench',spec.footprint,0,spec.upperCabinetTop);
-  return;
- }
- const {THREE,box,mats}=context,[x,y,ex,ey]=spec.footprint;
+ const {THREE}=context,[x,y,ex,ey]=spec.footprint,side=spec.facing==='-x';
+ const group=new THREE.Group(),id=spec.topHeight?'garage-workbench':'garage-side-cabinets';
+ group.name=id+'-group';
+ group.position.set(x,side?ey:y,0);
+ if(side)group.rotation.z=-Math.PI/2;
+ context.group.add(group);
+ const footprint=side?[0,0,ey-y,ex-x]:[0,0,ex-x,ey-y];
+ const block=(name,...args)=>group.add(context.box(id+'-'+name,...args));
+ const beam=(...args)=>group.add(context.beam(...args));
  const mat=(color,metalness=.3)=>new THREE.MeshStandardMaterial({color,roughness:.51,metalness});
  const lacquer=mat('#3f5857'), steel=mat('#606969',.56), light=mat('#bdc2bb',.72);
- const block=(name,b,z,h,m)=>box('garage-workbench-'+name,b,z,h,m);
+ const modules=spec.modules??1,local={...spec,footprint,modules,moduleWidth:footprint[2]/modules};
+ const finishes={steel,light,lacquer};
+ if(spec.topHeight){
+  iconGarageBase(local,block,context.mats,finishes);
+  iconGarageToolPanel({...context,group,beam},local,finishes,block);
+  context.obstacle(id,spec.footprint,0,spec.topHeight);
+ }
+ if(spec.upperCabinetTop){
+  iconGarageUpperCabinets(local,block,finishes);
+  context.obstacle(id+'-upper',side?[ex-.325,y,ex,ey]:[x,ey-.325,ex,ey],1.82,spec.upperCabinetTop);
+ }
+}
+
+function iconGarageBase(spec,block,mats,{steel,light,lacquer}) {
+ const {footprint:[x,y,ex,ey],modules,moduleWidth}=spec;
  block('base',[x+.035,y+.062,ex-.035,ey],.012,.072,mats.metal);
  block('carcass',[x,y+.03,ex,ey],.084,.734,steel);
- const modules=spec.modules??1,moduleWidth=(ex-x)/modules;
  for(let bay=0;bay<modules;bay++){
   const start=x+bay*moduleWidth;
   for(let i=0;i<6;i++){
@@ -12541,14 +12547,16 @@ function iconGarageCabinet(context,spec) {
   }
  }
  block('beech-top',[x,y,ex,ey],.818,spec.topHeight-.818,mats.oak);
+}
+
+function iconGarageUpperCabinets(spec,block,{steel,light,lacquer}) {
+ const {modules,moduleWidth,footprint:[,,,ey]}=spec;
  for(let i=0;i<modules*2;i++){
-  const left=x+moduleWidth*i/2,right=x+moduleWidth*(i+1)/2;
+  const left=moduleWidth*i/2,right=moduleWidth*(i+1)/2;
   block('upper-case-'+i,[left+.004,ey-.29,right-.004,ey],1.82,spec.upperCabinetTop-1.82,steel);
   block('upper-door-'+i,[left+.016,ey-.308,right-.016,ey-.29],1.835,.54,lacquer);
   block('upper-grip-'+i,[left+.1,ey-.325,right-.1,ey-.308],1.87,.014,light);
  }
- iconGarageToolPanel(context,spec,{steel,light},block);
- context.obstacle('garage-workbench',spec.footprint,0,spec.upperCabinetTop);
 }
 
 function iconGarageToolPanel(context,spec,{steel,light},block) {
@@ -12624,8 +12632,10 @@ function iconGardenShovel({THREE,mesh,rod},p,scoop){
  if(!scoop)for(const side of [-1,1])rod([side*.034,-.034,.705],[side*.106,-.052,.705],.010,p.steel);
 }
 
-function iconGarageRake({rod},p,fan){
- const socket=fan?.89:.52;
+function iconGarageRake(frame,p,tool){
+ const fan=tool.id==='leaf-rake',socket=fan?.89:.52;
+ const orient=([x,y,z])=>[x,y,tool.headUp?2.35-z:z];
+ const rod=(a,b,r,m)=>frame.rod(orient(a),orient(b),r,m);
  rod([0,0,socket],[0,0,fan?1.96:1.91],.016,p.wood);
  rod([0,0,socket-.057],[0,0,socket+.054],.020,p.steel);
  if(fan){
@@ -12684,7 +12694,7 @@ function iconGardenToolRack(context,spec){
    frame.rod([side*.027,.001,z-.014],[side*.020,-.016,z+.014],.011,p.dark);
   }
   if(tool.id==='cordless-trimmer')iconGarageTrimmer(frame,p);
-  else if(tool.id==='bow-rake'||tool.id==='leaf-rake')iconGarageRake(frame,p,tool.id==='leaf-rake');
+  else if(tool.id==='bow-rake'||tool.id==='leaf-rake')iconGarageRake(frame,p,tool);
   else iconGardenShovel(frame,p,tool.id==='scoop-shovel');
   frame.flush();
   const bounds=new THREE.Box3().setFromObject(model,true);
@@ -12775,7 +12785,12 @@ function rav4Context(THREE,spec) {
   const part=mesh(name,new THREE.SphereGeometry(1,28,16),finish);
   part.position.set(...at);part.scale.set(...radii);return part;
  }
- return {THREE,spec,car,mesh,skin,tube,oval,photo,glass,paint,roof,trim,tyre,metal,alloy,liner};
+ function pad(name,at,size,material){
+  const part=mesh('rav4-'+name,new THREE.BoxGeometry(...size),material);
+  part.position.set(...at);
+  return part;
+ }
+ return {THREE,spec,car,mesh,skin,tube,oval,pad,photo,glass,paint,roof,trim,tyre,metal,alloy,liner};
 }
 
 // Each station describes the bonnet/roof edge, its half-width and the side-window sill.
@@ -12878,22 +12893,110 @@ function rav4HandlePoint(sections,u,v){
  }
  throw new Error('RAV4 door handle lies outside the side panel');
 }
-function rav4DoorHandles(ctx,sections,side){
- const camera=rav4SideCameras[side];
- for(const [u,v] of camera.handles){
-  const vertices=[],uv=[];
-  for(const radius of [1,.84,.60,.01]){
-   const ring=[],tex=[];
-   for(let j=0;j<=20;j++){
-    const angle=j*Math.PI/10,px=u+17*radius*Math.cos(angle),py=v+2.6*radius*Math.sin(angle);
-    const point=rav4HandlePoint(sections,px,py);
-    const relief=.0007+.016*Math.sqrt(1-radius*radius);
-    point[0]=side*Math.min(ctx.spec.bodyWidth/2,side*point[0]+relief);
-    ring.push(point);tex.push(rav4ViewUV(camera.view,px/1000,py/camera.height));
-   }
-   vertices.push(ring);uv.push(tex);
+function rav4DoorHandle(ctx,sections,side,index){
+ const camera=rav4SideCameras[side],[u,v]=camera.handles[index];
+ const vertices=[],uv=[];
+ for(const radius of [1,.84,.60,.01]){
+  const ring=[],tex=[];
+  for(let j=0;j<=20;j++){
+   const angle=j*Math.PI/10,px=u+17*radius*Math.cos(angle),py=v+2.6*radius*Math.sin(angle);
+   const point=rav4HandlePoint(sections,px,py);
+   const relief=.0007+.016*Math.sqrt(1-radius*radius);
+   point[0]=side*Math.min(ctx.spec.bodyWidth/2,side*point[0]+relief);
+   ring.push(point);tex.push(rav4ViewUV(camera.view,px/1000,py/camera.height));
   }
-  ctx.skin('rav4-door-handle',vertices,ctx.photo,(i,j)=>uv[i][j],true);
+  vertices.push(ring);uv.push(tex);
+ }
+ ctx.skin('rav4-door-handle',vertices,ctx.photo,(i,j)=>uv[i][j],true);
+}
+
+const rav4Doors=[
+ {row:'front',start:-.816,end:.196},
+ {row:'rear',start:.238,end:1.168}
+];
+
+function rav4PanelCut(a,b,z){
+ const t=(z-a.point[2])/(b.point[2]-a.point[2]);
+ const mix=(p,q)=>p.map((v,i)=>rav4Mix(v,q[i],t));
+ return {point:mix(a.point,b.point),uv:mix(a.uv,b.uv)};
+}
+
+function rav4DoorSection(row){
+ const bottom=rav4PanelCut(row[1],row[2],Math.max(.43,row[0].point[2]+.021));
+ const top=rav4PanelCut(row[6],row[7],Math.max(row[7].point[2]-.054,rav4Mix(row[6].point[2],row[7].point[2],.32)));
+ return {sill:[row[0],row[1],bottom],panel:[bottom,...row.slice(2,7),top],roof:[top,row[7]]};
+}
+
+function rav4Outline(grid){
+ return [
+  ...grid.map(r=>r[0]),...grid.at(-1).slice(1),
+  ...grid.map(r=>r.at(-1)).reverse().slice(1),...grid[0].slice(0,-1).reverse()
+ ];
+}
+
+function rav4DoorLining(ctx,rows,side){
+ const inset=rows.map(row=>row.map(([x,y,z])=>[x-side*(z>1.18 ? .028 : .067),y,z]));
+ ctx.skin('rav4-door-lining',inset,ctx.trim,null,side<0);
+ ctx.skin('rav4-door-edge',[rav4Outline(rows),rav4Outline(inset)],ctx.paint);
+ const y=rows[0][0][1]+.34;
+ ctx.oval('rav4-armrest',[side*.823,y,.83],[.072,.235,.045],ctx.liner);
+ ctx.tube('rav4-interior-pull',[[side*.842,y-.11,.98],[side*.80,y,.975],[side*.842,y+.04,.97]],.012,ctx.metal);
+}
+
+function rav4SidePanels(ctx,sections,side){
+ const photo=(name,grid)=>ctx.skin(name,grid.map(row=>row.map(p=>p.point)),ctx.photo,(i,j)=>grid[i][j].uv,side>0);
+ const span=(start,end)=>sections.filter(([p])=>p.point[1]>=start&&p.point[1]<=end);
+ const [front,rear]=rav4Doors;
+ photo('rav4-body',span(-Infinity,front.start));
+ photo('rav4-pillar',span(front.end,rear.start));
+ photo('rav4-quarter',span(rear.end,Infinity));
+ for(const [index,{row,start,end}] of rav4Doors.entries()){
+  const slices=span(start,end).map(rav4DoorSection);
+  photo('rav4-door-sill',slices.map(s=>s.sill));
+  photo('rav4-roof-edge',slices.map(s=>s.roof));
+  const hinge=new ctx.THREE.Group();
+  hinge.name='rav4-door-'+row+'-'+side;
+  hinge.position.set(side*.873,start,0);
+  hinge.userData={kind:'vehicle-door',dynamic:true,side,row,step:0};
+  ctx.car.add(hinge);
+  const first=ctx.car.children.length;
+  const panel=slices.map(s=>s.panel);
+  photo('rav4-door-skin',panel);
+  rav4DoorLining(ctx,panel.map(r=>r.map(p=>p.point)),side);
+  rav4DoorHandle(ctx,sections,side,index);
+  if(row==='front')rav4Mirror(ctx,side);
+  rav4MountParts(hinge,ctx.car.children.slice(first));
+ }
+}
+
+function rav4MountParts(hinge,parts){
+ for(const part of parts){
+  part.position.sub(hinge.position);
+  part.userData.dynamic=true;
+  hinge.add(part);
+ }
+}
+
+function rav4Cabin(ctx){
+ const {THREE,mesh,oval,liner,trim,pad}=ctx;
+ pad('floor',[0,.12,.348],[1.76,2.1,.136],liner);
+ pad('dashboard',[0,-.8,.89],[1.68,.32,.38],trim);
+ const wheel=mesh('rav4-steering-wheel',new THREE.TorusGeometry(.171,.017,8,36),liner);
+ wheel.rotation.x=1.21;wheel.position.set(.45,-.58,1.003);
+ oval('rav4-steering-hub',[.45,-.61,1.003],[.091,.066,.071],trim);
+ for(const x of [.30,.60])ctx.tube('rav4-steering-spoke',[[x,-.58,1.003],[.45,-.61,1.003]],.018,liner);
+ pad('console',[0,-.28,.6],[.26,.98,.36],liner);
+ for(const side of [-1,1]){
+  const x=side*.45;
+  for(const y of [-.25,.68]){
+   pad('seat-base',[x,y,.502],[.48,.46,.17],liner);
+   oval('seat',[x,y,.597],[.292,.32,.088],trim);
+   const back=oval('seat-back',[x,y+.239,.886],[.281,.104,.375],trim);
+   back.rotation.x=-.14;
+   oval('head-rest',[x,y+.294,1.30],[.138,.087,.119],liner);
+  }
+  ctx.tube('rav4-pillar-trim',[[side*.842,.217,.43],[side*.845,.217,1.17],[side*.665,.217,1.577]],.034,liner);
+  pad('threshold',[side*.80,-.015,.375],[.17,1.62,.105],trim);
  }
 }
 
@@ -12906,10 +13009,11 @@ function rav4Sides(ctx) {
   for(const d of rav4ArchOffsets)stations.add(axle+d);
   for(const sign of [-1,1])stations.add(axle+sign*(rav4ArchOffsets.at(-1)+.06));
  }
+ for(const {start,end} of rav4Doors){stations.add(start);stations.add(end);}
  const ys=[...stations].sort((a,b)=>a-b);
  for(const side of [-1,1]){
   const sections=ys.map(y=>rav4Side(y,side));
-  ctx.skin('rav4-body',sections.map(row=>row.map(p=>p.point)),ctx.photo,(i,j)=>sections[i][j].uv,side>0);
+  rav4SidePanels(ctx,sections,side);
   for(const axle of rav4Axles){
    const arch=[],liner=[];
    for(const offset of rav4ArchOffsets){
@@ -12929,7 +13033,6 @@ function rav4Sides(ctx) {
    return [[x,y,z],[x-side*.008,y,z-.012],[x-side*.045,y,z-.022],[side*.72,y,z-.018]];
   });
   ctx.skin('rav4-rocker',sill,ctx.trim,null,side<0);
-  rav4DoorHandles(ctx,sections,side);
  }
  ctx.skin('rav4-undertray',[[[-.75,-2.14,.28],[.75,-2.14,.28]],[[-.75,2.13,.28],[.75,2.13,.28]]],ctx.trim,null,true);
 }
@@ -12953,6 +13056,7 @@ const rav4FrontRows=[
  [.931,-2.225,.2059,.5184,.4690,.5228,.7320,.5184],
  [.957,-2.200,.2164,.5016,.4690,.5122,.7216,.5016],
 ];
+const rav4HatchBottom=.706;
 const rav4RearRows=[
  [.265,2.246,.3107,.6966,.5681,.6917,.7632,.6917],
  [.320,2.300,.3100,.6811,.5681,.6724,.7668,.6782],
@@ -12961,7 +13065,7 @@ const rav4RearRows=[
  [.535,2.256,.3050,.6095,.5681,.6027,.7739,.6027],
  [.570,2.281,.3050,.5969,.5681,.5921,.7747,.5901],
  [.616,2.269,.3057,.5795,.5681,.5747,.7747,.5756],
- [.706,2.239,.3078,.5505,.5681,.5456,.7747,.5447],
+ [rav4HatchBottom,2.239,.3078,.5505,.5681,.5456,.7747,.5447],
  [.782,2.231,.3100,.5244,.5681,.5234,.7732,.5176],
  [.854,2.224,.3114,.4982,.5681,.4982,.7718,.4953],
  [.940,2.224,.3129,.4702,.5681,.4673,.7711,.4663],
@@ -13035,13 +13139,76 @@ function rav4FasciaCorners(ctx,part,end,stations,ticks){
 function rav4Faces(ctx) {
  const finish=rav4FasciaFinish(ctx);
  const ticks=Array.from({length:65},(_,j)=>(j-32)/32);
- for(const [end,table,name,view] of [[-1,rav4FrontRows,'rav4-grille',5],[1,rav4RearRows,'rav4-tailgate',2]]){
+ for(const [end,table,view] of [[-1,rav4FrontRows,5],[1,rav4RearRows,2]]){
   const edge=rav4EndSection(end<0?-2.16:2.12);
   const heights=[...new Set([...table.map(row=>row[0]),...edge.map(row=>row[0])])].sort((a,b)=>a-b);
   const stations=heights.map(z=>[z,...rav4Sample(table,z)]);
-  const rows=stations.map(row=>ticks.map(t=>rav4CapRow(end,row,t,edge)));
-  const part=ctx.skin(name,rows,finish,(i,j)=>rav4ViewUV(view,...rav4TransverseUV(stations[i].slice(2),-end*ticks[j])),end>0);
-  rav4FasciaCorners(ctx,part,end,stations,ticks);
+  function panel(name,levels,columns){
+   const rows=levels.map(row=>columns.map(t=>rav4CapRow(end,row,t,edge)));
+   const uv=(i,j)=>rav4ViewUV(view,...rav4TransverseUV(levels[i].slice(2),-end*columns[j]));
+   const part=ctx.skin(name,rows,finish,uv,end>0);
+   rav4FasciaCorners(ctx,part,end,levels,columns);
+   return rows;
+  }
+  if(end<0){
+   panel('rav4-grille',stations,ticks);
+   continue;
+  }
+  const upper=stations.filter(([z])=>z>=rav4HatchBottom);
+  panel('rav4-bumper',stations.filter(([z])=>z<=rav4HatchBottom),ticks);
+  for(const side of [-1,1])panel('rav4-rear-corner',upper,ticks.filter(t=>side*t>=.75));
+  const rows=panel('rav4-tailgate',upper,ticks.filter(t=>Math.abs(t)<=.75));
+  rav4HatchLining(ctx,rows);
+  const lip=rows[0];
+  ctx.skin('rav4-loading-sill',[lip,lip.map(([x])=>[x,2.035,.702])],ctx.trim);
+  for(const side of [-1,1]){
+   const edgeLine=rows.map(row=>side===1?row.at(-1):row[0]);
+   const inner=edgeLine.map(([x,,z])=>[x,2.02,z]);
+   ctx.skin('rav4-cargo-jamb',[edgeLine,inner,inner.map(([,y,z])=>[side*.708,y,z])],ctx.trim);
+   ctx.tube('rav4-hatch-seal',inner,.012,ctx.liner);
+  }
+ }
+}
+
+function rav4HatchLining({skin,trim},rows){
+ const inside=rows.map(row=>row.map(([x,,z])=>[x,2.048+.08*(z-rav4HatchBottom),z]));
+ skin('rav4-hatch-lining',inside,trim);
+ skin('rav4-hatch-rim',[rav4Outline(rows),rav4Outline(inside)],trim);
+}
+
+function rav4Hatch(ctx){
+ const {THREE,car,tube,pad,liner}=ctx;
+ const hinge=new THREE.Group();
+ hinge.name='rav4-hatch';
+ hinge.position.set(0,1.88,1.596);
+ hinge.userData={kind:'vehicle-hatch',dynamic:true,row:'hatch',step:0};
+ car.add(hinge);
+ const parts=['tailgate','hatch-lining','hatch-rim','rear-glass','spoiler'].map(name=>car.getObjectByName('rav4-'+name));
+ for(const side of [-1,1]){
+  const rail=[[.67,1.888,1.58],[.72,1.98,1.423],[.805,2.11,1.15]];
+  parts.push(tube('rav4-glass-trim',rail.map(([x,y,z])=>[side*x,y,z]),.018,liner));
+ }
+ const grip=pad('hatch-pull',[0,2.059,.842],[.27,.002,.054],liner);
+ grip.rotation.x=-.08;
+ parts.push(grip);
+ rav4MountParts(hinge,parts);
+}
+
+function rav4CargoBay(ctx){
+ const {pad,skin,trim,liner,metal}=ctx;
+ pad('cargo-floor',[0,1.555,.665],[1.47,1.0,.068],liner);
+ pad('cargo-latch',[0,2.125,.712],[.112,.055,.008],metal);
+ for(const side of [-1,1]){
+  const seat=pad('cargo-backrest',[side*.333,1.05,.935],[.655,.089,.51],trim);
+  seat.rotation.x=-.14;
+  pad('cargo-arch',[side*.689,1.50,.81],[.26,.83,.26],trim);
+  pad('cargo-side',[side*.743,1.6,.931],[.102,.96,.466],liner);
+  const pillar=[1.58,1.68,1.8,1.88,1.98,2.06,2.12].map(y=>{
+   const [z,w]=rav4UpperProfile(y);
+   return [[side*.699,Math.min(y,2.076),1.147],[side*(w-.027),y,z-.016]];
+  });
+  skin('rav4-cargo-pillar',pillar,trim);
+  pad('cargo-light',[side*.688,1.85,1.046],[.012,.11,.033],metal);
  }
 }
 
@@ -13162,25 +13329,27 @@ function rav4Wheels(ctx) {
  }
 }
 
-function rav4Accessories(ctx) {
- const {spec,mesh,THREE,skin,oval,tube,trim,roof,metal}=ctx;
- const outer=spec.mirrorWidth/2;
+function rav4Mirror({spec,tube,skin,trim,roof,metal},side){
+ const outer=spec.mirrorWidth/2,sx=x=>side*x;
+ tube('rav4-mirror-arm',[[sx(.855),-.694,1.085],[sx(.924),-.664,1.145],[sx(outer-.113),-.650,1.207]],.027,trim);
+ const corners=[[-.077,-.046],[.055,-.052],[.092,-.034],[.099,.010],[.084,.041],
+  [.044,.057],[-.052,.059],[-.089,.041],[-.099,.010],[-.096,-.027],[-.077,-.046]];
+ const shell=(y,scale)=>corners.map(([x,z])=>[sx(outer-.099+x*scale),y,1.226+z*scale]);
+ skin('rav4-mirror',[shell(-.745,.05),shell(-.734,.55),shell(-.700,.91),
+  shell(-.645,1),shell(-.602,.97),shell(-.595,.90)],roof,null,side<0);
+ skin('rav4-mirror-glass',[shell(-.595,.90),shell(-.599,.82),shell(-.594,.01)],metal,null,side<0);
+}
+
+function rav4Accessories({spec,mesh,THREE,skin,tube,trim,roof}) {
  for(const side of [-1,1]){
   const sx=x=>side*x;
-  tube('rav4-mirror-arm',[[sx(.855),-.694,1.085],[sx(.924),-.664,1.145],[sx(outer-.113),-.650,1.207]],.027,trim);
-  const corners=[[-.077,-.046],[.055,-.052],[.092,-.034],[.099,.010],[.084,.041],
-   [.044,.057],[-.052,.059],[-.089,.041],[-.099,.010],[-.096,-.027],[-.077,-.046]];
-  const shell=(y,scale)=>corners.map(([x,z])=>[sx(outer-.099+x*scale),y,1.226+z*scale]);
-  skin('rav4-mirror',[shell(-.745,.05),shell(-.734,.55),shell(-.700,.91),
-   shell(-.645,1),shell(-.602,.97),shell(-.595,.90)],roof,null,side<0);
-  skin('rav4-mirror-glass',[shell(-.595,.90),shell(-.599,.82),shell(-.594,.01)],metal,null,side<0);
   const path=[[.12,1.599],[.27,1.635],[.48,1.649],[.9,1.651],[1.35,1.651],[1.65,1.636],[1.76,1.600]];
   tube('rav4-roof-rail',path.map(([y,z])=>[sx(.593),y,z]),.018,trim);
  }
  const fin=mesh('rav4-shark-fin',new THREE.SphereGeometry(1,24,16),roof);
  fin.scale.set(.029,.086,.036);fin.position.set(0,1.37,spec.height-.036);
  const spoiler=[[-.80,1.880,1.604],[-.65,1.925,1.613],[0,1.948,1.628],[.65,1.925,1.613],[.80,1.880,1.604]];
- skin('rav4-spoiler',[spoiler.map(([x,y,z])=>[x*.99,y-.105,z-.004]),spoiler,spoiler.map(([x,y,z])=>[x,y-.006,z-.035])],roof);
+ skin('rav4-spoiler',[spoiler.map(([x,y,z])=>[x*.865,1.88,z-.004]),spoiler,spoiler.map(([x,y,z])=>[x,y-.006,z-.035])],roof);
  // The flush charging door lies on the left front wing. Its crease follows the painted surface.
  const flap=[[.913,-1.136,.801],[.918,-1.134,.93],[.917,-1.115,.959],[.914,-.916,.967],
   [.915,-.891,.947],[.913,-.895,.811],[.915,-.920,.790],[.914,-1.112,.787],[.913,-1.136,.801]];
@@ -13189,31 +13358,59 @@ function rav4Accessories(ctx) {
 
 function iconRav4Model(THREE,spec,mirrorPlan) {
  const ctx=rav4Context(THREE,spec);
- rav4Sides(ctx);rav4Faces(ctx);rav4Deck(ctx);rav4Wheels(ctx);rav4Accessories(ctx);
+ rav4Sides(ctx);rav4Faces(ctx);rav4Deck(ctx);rav4Wheels(ctx);rav4Accessories(ctx);rav4Cabin(ctx);
+ rav4Hatch(ctx);rav4CargoBay(ctx);
  ctx.car.name=spec.id;ctx.car.userData={...spec,kind:'garage-vehicle'};
  if(mirrorPlan)ctx.car.scale.x=-1;
  return ctx.car;
 }
 
+function iconHangBicycle({THREE,group,beam,obstacle,mats},spec){
+ const bike=iconBicycle(THREE,spec);
+ bike.rotation.z=(spec.headingDeg??0)*Math.PI/180;
+ const {min,max}=new THREE.Box3().setFromObject(bike,true);
+ group.add(bike);
+ for(const dy of [-.16,.025]){
+  const {x,y,z}=new THREE.Vector3(.035,dy,.83).applyMatrix4(bike.matrix);
+  beam(spec.id+'-hook-'+dy,[.475,y,z],[x,y,z],.013,mats.metal);
+  beam(spec.id+'-peg-'+dy,[x,y,z],[x,y,z+.09],.013,mats.dark);
+ }
+ obstacle(spec.id,[min.x,min.y,max.x,max.y],min.z,max.z);
+}
+
+function iconConnectWallbox({THREE,group,beam,mats,mesh,wallboxLead},car){
+ const {plug,coil}=wallboxLead;
+ const flap=car.getObjectByName('rav4-charge-flap');
+ flap.geometry.computeBoundingBox();
+ car.updateMatrix();flap.updateMatrix();
+ const socket=flap.geometry.boundingBox.getCenter(new THREE.Vector3()).applyMatrix4(flap.matrix).applyMatrix4(car.matrix);
+ const {x,y,z}=socket,base=x-.13;
+ const connection=new THREE.Group();connection.name='ev-connection';group.add(connection);
+ connection.add(beam('ev-inlet',[x+.018,y,z],[x-.025,y,z],.071,mats.dark),
+  beam('ev-connector',[x-.025,y,z],[base,y,z],.045,coil.material),plug);
+ plug.position.set(base,y,z-.045);
+ plug.rotation.set(0,.35,-Math.PI/2);
+ const start=new THREE.Vector3(...wallboxLead.start);
+ const cable=new THREE.CatmullRomCurve3([
+  start,new THREE.Vector3(start.x+.054,start.y,start.z-.17),
+  new THREE.Vector3((start.x+base)/2,y-.09,.55),
+  new THREE.Vector3(base-.064,y,.68),new THREE.Vector3(base-.023,y,z-.103)
+ ]);
+ connection.add(mesh(new THREE.TubeGeometry(cable,36,.010,10,false),coil.material,'ev-charging-lead'));
+}
+
 function addIconGarage(context) {
- const {THREE,group,box,beam,obstacle,mats,data}=context,spec=data.garageFitout;
+ const {THREE,group,box,mats,data}=context,spec=data.garageFitout;
  iconGarageCabinet(context,spec.workbench);
+ if(spec.sideWallCabinets)iconGarageCabinet(context,spec.sideWallCabinets);
  if(spec.gardenToolRack)iconGardenToolRack(context,spec.gardenToolRack);
  if(spec.overheadStorage)iconGarageOverheadStorage(context,spec.overheadStorage);
  for(const vehicle of spec.vehicles){
   const car=iconRav4Model(THREE,vehicle,group.matrix.determinant()<0);
   car.position.set(...vehicle.center);car.rotation.z=vehicle.headingDeg*Math.PI/180;group.add(car);
+  if(context.wallboxLead&&vehicle.id===spec.chargingVehicle)iconConnectWallbox(context,car);
  }
- for(const bike of spec.bikes){
-  group.add(iconBicycle(THREE,bike));
-  const [cx,cy,z]=bike.center;
-  for(const dy of [-.16,.025]){
-   beam(bike.id+'-hook-'+dy,[.475,cy+dy,z+.83],[cx+.035,cy+dy,z+.83],.013,mats.metal);
-   beam(bike.id+'-peg-'+dy,[cx+.035,cy+dy,z+.83],[cx+.035,cy+dy,z+.92],.013,mats.dark);
-  }
-  const halfX=bike.barWidth/2,halfY=bike.wheelbase/2+bike.wheelRadius;
-  obstacle(bike.id,[cx-halfX,cy-halfY,cx+halfX,cy+halfY],z,z+bike.wheelRadius+1.0);
- }
+ for(const bike of spec.bikes)iconHangBicycle(context,bike);
  for(const x of [1.85,4.95]){
   box('garage-linear-'+x,[x-.035,2.14,x+.035,3.26],2.761,.033,mats.lamp);
   const light=new THREE.PointLight('#fff5dd',15,6,2);light.position.set(x,2.70,2.63);group.add(light);
@@ -13333,10 +13530,11 @@ function addIconInterior(options) {
  const finishes=iconPlantPalette(context);
  iconPlantSilencers(context,finishes);
  iconPlantWaterFixtures(context,finishes);
- iconPlantRadiators(context,finishes);
+ iconBathroomRadiator(context,finishes);
  iconPlantOutdoorUnit(context,finishes);
  iconSeatedLounge(context);
  options.fitGarage?.(context);
+ const carDoors=iconCarDoorControl(context);
  const projector=iconLivingProjector(context);
  const appliances=iconApplianceControls(context);
  const officeWindow=iconOfficeWindowControl(context);
@@ -13362,7 +13560,7 @@ function addIconInterior(options) {
  const sitePower=iconSitePowerEquipment(context,driveGate);
  const updateHallDoors=iconHallDoorMotion(context);
  const {group,navigation,data,world} = context;
- return {group,navigation,rooms:data.rooms,metadata:data.metadata,localToWorld:world,updateHallDoors,projector,appliances,officeWindow,exteriorLights,sitePower,driveGate,intercom,robotCabinet,garageDoor};
+ return {group,navigation,rooms:data.rooms,metadata:data.metadata,localToWorld:world,updateHallDoors,projector,appliances,officeWindow,exteriorLights,sitePower,driveGate,intercom,robotCabinet,garageDoor,carDoors};
 }
 
 const iconInteriorContains = (p,r)=>{let yes=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const a=r[i],b=r[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])yes=!yes;}return yes;};
@@ -16669,6 +16867,42 @@ function iconIntercomControls(context,{station,monitor,camera,terminals,screen,d
  return {station,monitor,camera,terminals,toggleAt,updateFeed,get active(){return active;}};
 }
 
+function iconCarDoorControl(context){
+ const positions=['','⅓','⅔','pełne otwarcie'];
+ const sideDoor={axis:'z',duration:350,closed:'zamknięte'};
+ const openings={
+  front:{...sideDoor,label:'Przednie drzwi'},
+  rear:{...sideDoor,label:'Tylne drzwi'},
+  hatch:{axis:'x',duration:750,label:'Klapa bagażnika',closed:'zamknięta'}
+ };
+ const cars=context.group.children.filter(o=>o.userData.kind==='garage-vehicle');
+ const doors=cars.flatMap(car=>car.children.filter(o=>o.userData.kind==='vehicle-door'||o.userData.kind==='vehicle-hatch'));
+ const pick=iconVisiblePick(context,doors),moving=new Map();
+ function toggleAt(ndc,camera,notify){
+  const door=pick(ndc,camera);
+  if(!door)return false;
+  const state=door.userData;
+  state.step=(state.step+1)%positions.length;
+  const degrees=context.data.garageFitout.doorAnglesDeg[state.row]*state.step/(positions.length-1);
+  const {axis,duration,label,closed}=openings[state.row];
+  const target=(state.kind==='vehicle-hatch'?1:-state.side)*degrees*Math.PI/180;
+  moving.set(door,{axis,from:door.rotation[axis],target,start:performance.now(),duration});
+  const position=positions[state.step]||closed;
+  notify?.(label+' · '+position+(state.step?' · ok. '+Math.round(degrees)+'° (szacunek)':''));
+  return true;
+ }
+ function update(now){
+  if(!moving.size)return false;
+  for(const [door,{axis,from,target,start,duration}] of moving){
+   const t=context.THREE.MathUtils.smoothstep(now-start,0,duration);
+   door.rotation[axis]=from+(target-from)*t;
+   if(t===1)moving.delete(door);
+  }
+  return true;
+ }
+ return {toggleAt,update};
+}
+
 function iconVisiblePick({THREE,scene},roots) {
  const ray=new THREE.Raycaster(),direction=new THREE.Vector3(),segment=new THREE.Box3(),instanceBounds=new THREE.Box3();
  function blocks(object){
@@ -19395,7 +19629,7 @@ function iconPlantBoard(context,{width:w,depth:d,item,part},s,p) {
   s.disc('gland-'+id,u,v,0,.015,.015,z,p.black);
 }
 
-function iconGarageWallbox(context,{width:w,depth:d,item,part,line},s,p) {
+function iconGarageWallbox(context,{width:w,item,part,line,point},s,p) {
  const c=w/2;
  part('wall-mount',[.061,0,w-.061,.052],.419,.392,p.graphite);
  s.cushion('enclosure',c,.099,.623,w-.034,.145,.454,.053,p.enamel);
@@ -19406,11 +19640,13 @@ function iconGarageWallbox(context,{width:w,depth:d,item,part,line},s,p) {
  s.disc('ac-inlet',u,v,z,.016,.016,.038,p.black);
  line('cable-hook',[c,.092,.36],[c,.159,.36],.035,p.graphite);
  line('plug-socket',[.257,.147,.529],[.257,.180,.529],.047,p.black);
- s.cushion('type-2-handle',.257,.181,.493,.074,.054,.150,.020,p.enamel,-.18);
- s.tube('coiled-ev-cable',[[.116,.110,.413],[.062,.121,.256],[.067,.14,.100],[.145,.147,.055],
+ const plug=s.cushion('type-2-handle',.257,.181,.493,.074,.054,.150,.020,p.enamel,-.18);
+ const tip=[.257,.191,.436];
+ const coil=s.tube('coiled-ev-cable',[[.116,.110,.413],[.062,.121,.256],[.067,.14,.100],[.145,.147,.055],
   [.262,.15,.079],[.297,.156,.156],[.272,.154,.297],[.208,.148,.367],[.160,.157,.365],
   [.08,.166,.256],[.082,.174,.111],[.155,.176,.076],[.248,.179,.096],[.285,.184,.17],
-  [.258,.185,.303],[.249,.189,.369],[.257,.191,.436]],.010,p.black);
+  [.258,.185,.303],[.249,.189,.369],tip],.010,p.black);
+ context.wallboxLead={start:point(...tip),plug,coil};
 }
 
 function iconPlantInverter(context,{width:w,depth:d,item,part},s,p) {
@@ -19501,7 +19737,7 @@ function iconPlantWaterFixtures({beam,box,data,mats},p) {
  }
 }
 
-function iconPlantRadiators({beam,box,obstacle,data},p) {
+function iconBathroomRadiator({beam,obstacle,data},p) {
  const base=data.levels.upper+.19;
  for(const x of [3.71,4.17]){
   beam('bath-radiator-upright-'+x,[x,5.55,base],[x,5.55,base+1.45],.020,p.enamel);
@@ -19514,18 +19750,6 @@ function iconPlantRadiators({beam,box,obstacle,data},p) {
  }
  beam('bath-radiator-heater',[4.17,5.55,base],[4.17,5.55,base-.083],.029,p.graphite);
  obstacle('bath-radiator',[3.69,5.52,4.19,5.64],base-.083,base+1.45);
- // The rear garage wall is occupied by the garden tools in the adapted layout.
- box('garage-panel-radiator',[.535,.84,.64,2.04],.14,.6,p.enamel);
- for(let i=0;i<37;i++){
-  const y=.86+i*.032;
-  box('garage-radiator-fin-'+i,[.64,y,.646,y+.017],.15,.58,p.enamel);
-  box('garage-radiator-vent-'+i,[.55,y,.625,y+.017],.74,.001,p.graphite);
- }
- for(const y of [.93,1.95]){
-  beam('garage-radiator-valve-'+y,[.58,y,0],[.58,y,.14],.013,p.silver);
-  box('garage-radiator-bracket-'+y,[.50,y-.015,.535,y+.015],.22,.42,p.silver);
- }
- obstacle('garage-radiator',[.5,.84,.646,2.04],0,.74);
 }
 
 function iconPlantOutdoorUnit(context,p) {
@@ -19600,6 +19824,7 @@ const iconGroundRoomBuilders={
  'pantry-bror-85':iconBrorRack,
  'pantry-bror-65':iconBrorRack,
  'pantry-vacuum-bay':iconPantryVacuum,
+ 'pantry-fitted-extension':iconFittedPantryShelves,
  'pantry-fitted-garage':iconFittedPantryShelves,
  'pantry-fitted-end':iconFittedPantryShelves,
  'pantry-fitted-kitchen':iconFittedPantryShelves,
@@ -25710,6 +25935,17 @@ const openAtticHeights=setupIconAtticHeights({
  data:interiorData,section:iconAtticSection(interiorData),button:document.getElementById('show-attic-heights')
 });
 tapeMeasure=setupTapeMeasure({THREE,scene,canvas:renderer.domElement,getCamera:()=>activeCamera,ignoredRoots:[dimensionLines,tankDimensions]});
+const doorStatus=document.createElement('output');
+doorStatus.style.cssText='position:fixed;bottom:18%;left:50%;transform:translateX(-50%);z-index:20;pointer-events:none;background:#fffdf6f2;color:#233b32;padding:9px 16px;border-radius:12px;width:max-content;max-width:90vw;text-align:center;font:500 14px/1.5 system-ui';
+document.body.append(doorStatus);
+doorStatus.hidden=true;
+let doorStatusTimer;
+function showCarDoorStatus(message){
+ doorStatus.textContent=message;
+ doorStatus.hidden=false;
+ clearTimeout(doorStatusTimer);
+ doorStatusTimer=setTimeout(()=>{doorStatus.hidden=true;},2200);
+}
 bindModelTap(renderer.domElement, ndc=>{
  if(tapeMeasure.tap(ndc))return;
  const handle=pickWasteFeature(ndc,activeCamera);
@@ -25720,6 +25956,7 @@ bindModelTap(renderer.domElement, ndc=>{
  if(tapBlind193(ndc,activeCamera))return;
  if(interior.roofBlinds.toggleAt(ndc,activeCamera)){requestDraw();return;}
  if(interior.intercom?.toggleAt(ndc,activeCamera)){requestDraw();return;}
+ if(interior.carDoors.toggleAt(ndc,activeCamera,showCarDoorStatus)){requestDraw();return;}
  if(interior.garageDoor.toggleAt(ndc,activeCamera)){requestDraw();return;}
  if(interior.driveGate?.toggleAt(ndc,activeCamera)){requestDraw();return;}
  if(interior.pergolaFabric.toggleAt(ndc,activeCamera)||(interior191Stodola?.group.visible&&interior191Stodola.pergolaFabric?.toggleAt(ndc,activeCamera))||(interior191Stodola2.group.visible&&interior191Stodola2.pergolaFabric?.toggleAt(ndc,activeCamera))){renderer.shadowMap.needsUpdate=true;requestDraw();return;}

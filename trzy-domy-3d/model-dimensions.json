@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "modelVersion": "2026-12-14.3",
+  "modelVersion": "2026-12-23.4",
   "title": "Stały rejestr wymiarów — trzy domy i trójstyk",
   "units": {
     "length": "m",
@@ -1817,7 +1817,7 @@
     "proceduralCodeSha256": "ea7b4a80a0e64a1ba67c42bbba04107e1440b9211b9037b1db1324d4d590f562",
     "scope": "Hash danych obejmuje granice, powierzchnie, wszystkie siatki domów i ustawienie wyposażenia. Hash kodu obejmuje proceduralne wyposażenie, rośliny, ludzi i psy; jest celowo czuły także na inne zmiany tego kodu.",
     "planSha256": "023cc029dfa558a1ff298b470b67631b43a06a9b0dd0e93c8c06c93dc1d53350",
-    "runtimeSha256": "d18c26b7e264a06e2b738fe144f62e833d5132789386fa891ca4ac4584636641"
+    "runtimeSha256": "e8509fc78eb522a2b875b336fad7097a3f404c1083597559197fc471a9a128a8"
   },
   "revisionNotes": [
     "Domy /190 i /191 odbito względem rzeczywistego modelu 2026-11-16.2, bez zmiany skali.",
@@ -1934,7 +1934,11 @@
     "Dom /193. Rysunki Icon 26S10, skosy G-K, więźba, stolarka, żaluzje, poziomy posadzek, łazienka 0.7 i schematy instalacji. Zachowano uzgodnione adaptacje.",
     "Dom /193. Ościeża w holu, bufor CO, progi i podłogi przy oknach, blenda O3, wnęka O5/O9 oraz obsługa żaluzji kliknięciem.",
     "Dom /193. Żaluzje parteru z otwartymi lamelami, odsłonięte szczyty, refleksole dachowe i czarne krany elewacyjne.",
-    "Dom /193. Ciągła okładzina sufitu sypialni 1.8 pod wywiewką K3."
+    "Dom /193. Ciągła okładzina sufitu sypialni 1.8 pod wywiewką K3.",
+    "Dom /193. Pełna ściana między garażem i spiżarnią, dodatkowe półki i narożny warsztat z blatem 240 × 45 cm. Wzdłuż samochodów zostały tylko szafki wiszące.",
+    "Dom /193. W garażu pozostaje ogrzewanie podłogowe. Rowery wiszą wyżej i bliżej warsztatu, a wallbox przy bramie zasila Toyotę przy przednim błotniku.",
+    "Dom /193. Oba rowery wiszą wysoko obok siebie. Kliknięcie drzwi każdej Toyoty zmienia stopień otwarcia. Kąty są orientacyjne.",
+    "Dom /193. Wszystkie trzy Toyoty mają otwierane klapy bagażnika z trzema pozycjami otwarcia."
   ],
   "contextParcels": [
     {
@@ -3700,7 +3704,7 @@
   },
   "interior": {
     "dataFile": "interior-data.json",
-    "dataSha256": "864daddfdd0a2b5383fbacf2bf286ce214e1bcf3e96806d68438ddc38bb68bd8",
+    "dataSha256": "0b1d2c69e4b0ac09de6ac585064b8aa95490e7c6e632bef54cd8db8d2902f0d6",
     "source": "Stodoła Icon 26S10, 04.2026 • A03–A10, K03–05, K15, S01–05, E01–05. Adaptacja /193.",
     "floorHeightsM": [
       0,

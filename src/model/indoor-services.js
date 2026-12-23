@@ -297,6 +297,8 @@ function serviceUnderfloor(THREE,levels,data,pipe) {
     const split=[riserX,7.84,data.levels.groundCeiling];
     pipe(levels.ground,'upper-heating-riser-'+barZ,[underRiser,split],color,.022);
     pipe(group,'upper-heating-riser-head-'+barZ,[split,riser],color,.022);
+    const rx=side?4.17:3.71,branchZ=base-.18-.034*side;
+    pipe(group,'radiator-upper-'+barZ,[riser,[riserX,7.84,branchZ],[rx,7.84,branchZ],[rx,5.55,branchZ],[rx,5.55,base]],color,.016);
    }else{
     const module=[5.10-(side?.48:.37),8.19,.80];
     pipe(group,'heating-buffer-'+barZ,[module,[module[0],8.19,source[2]],[sourceX,8.19,source[2]],source],color,.025);
@@ -308,9 +310,6 @@ function serviceUnderfloor(THREE,levels,data,pipe) {
     const z=base+barZ,start=upper?riser:header;
     const valveOffset=.062+.024*side;
     const feedX=x-(alongY?0:valveOffset),feedY=y-(alongY?valveOffset:0);
-    const [rx,ry]=upper?[side?4.17:3.71,5.55]:[.58,side?1.95:.93];
-    const branchZ=base-.18-.034*side;
-    pipe(group,'radiator-'+level+'-'+barZ,[start,[start[0],start[1],branchZ],[rx,start[1],branchZ],[rx,ry,branchZ],[rx,ry,base]],color,.016);
     pipe(group,rail+'-feed',[start,[start[0],feedY,mainZ],[feedX,feedY,mainZ],[feedX,feedY,z],[x,y,z]],color,.022,{bank,rail:side?'primary-return':'primary-supply'});
     pipe(group,rail,[[x,y,z],[x+(alongY?0:n*iconHeatingPortSpacing),y+(alongY?n*iconHeatingPortSpacing:0),z]],color,.033,{ports:n,bank});
    }
